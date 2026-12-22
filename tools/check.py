@@ -9,7 +9,10 @@ ref=[json.loads(line) for line in (d/(name+'.ref')).open()]
 got=pq.read_table(sys.argv[2])
 assert len(ref)==len(got)
 counts=collections.Counter()
-for i,(row,a) in enumerate(zip(ref,got.to_pylist())):
+by_id={r["id"]:r for r in ref}
+assert len(by_id)==len(ref)
+for i,a in enumerate(got.to_pylist()):
+    row=by_id.pop(a["document_id"])
     assert row['id']==a.pop('document_id')
     if 'values' not in row: counts['ref_errors']+=1;continue
     diff={k:(row['values'].get(k),v) for k,v in a.items() if k not in row['values'] or not equal(row['values'][k],v)}

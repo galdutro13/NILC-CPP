@@ -1,3 +1,5 @@
+#include <lm/model.hh>
+#include <python/score_sentence.hh>
 #include "nilc/engine.hpp"
 #include <bits/stdc++.h>
 #include <json-c/json.h>
@@ -279,6 +281,7 @@ struct Network {
 #include "stats.hpp"
 #include "extra.hpp"
 struct Model {
+  unique_ptr<lm::base::Model> language;
   Lexicon lex;
   Network net;
   Punkt pt, en;
@@ -316,6 +319,7 @@ struct Model {
     if (!j)
       throw runtime_error("Missing model config");
     lex.load(dir);
+    language.reset(lm::ngram::LoadVirtual((dir+"/lm.bin").c_str()));
     net.load(j, dir + "/weights");
     pt.load(at(j, "pt"));
     en.load(at(j, "en"));
@@ -370,6 +374,8 @@ struct Model {
       cerr << "DOC\n";
     Stats stats;
     Extra extra;
+    Mean entropy;
+    static const Regex quotes("``"),nums(R"(\d+([,.]\d*)?)"),parens(R"(\(.*?\))"),invalid(R"([^\x{0}-\x{FF}]|(?!(?:%))\p{P})"),spaces(R"([ \t]+)");
     if(raw.size()>INT_MAX)throw length_error("document too large");
     for(int32_t i=0,n=raw.size();i<n;){UChar32 cp; U8_NEXT(raw.data(),i,n,cp);if(cp<0)throw invalid_argument("UTF-8");}
     auto text = strip(raw);
@@ -392,6 +398,8 @@ struct Model {
       paragraphs++;
       for (auto &sent : sentences(line, pt)) {
         ns++;
+        auto clean=trim.sub(spaces.sub(invalid.sub(parens.sub(nums.sub(quotes.sub(sent,"\""),"<NUM>")," ")," ")," "),"");
+        if(!clean.empty())entropy.add(-1./icu::UnicodeString::fromUTF8(clean).countChar32()*lm::base::ScoreSentence(language.get(),clean.c_str()));
         vector<string> tokens;
         for (auto t : sentences(sent, en)) {
           int idx = 0;
@@ -441,6 +449,7 @@ struct Model {
         stats.finish(tokens.size());
         extra.finish();
       }
+      extra.lsa.close();
     }
     auto div = [](double x, double y) { return y ? x / y : 0.; };
     Result m = {{"paragraphs", paragraphs},
@@ -460,9 +469,10 @@ struct Model {
     static const Regex sub(R"((?s)<subtitle>.*?</subtitle>)");
     m["subtitles"] = div(sub.split(raw).size(), ns);
     stats.publish(m);
+    m["cross_entropy"]=entropy.value();
     extra.publish(m,lex,stats,text);
     for (auto &[k, v] : m) {
-      if(k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
+      if((k.ends_with("_std")&&k.starts_with("lsa_"))||k=="lsa_span_mean"||k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
       char buf[64];
       auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
       from_chars(buf, r.ptr, v);

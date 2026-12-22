@@ -1,5 +1,9 @@
 #pragma once
+#include "lsa.hpp"
+#include "readability.hpp"
 struct Extra{
+  Readability read;
+  Semantics lsa;
   Mean freqs[5],mins[5],amb[5],hyp;
   Overlap ov[3];
   vector<string> prep,indef;
@@ -10,6 +14,8 @@ struct Extra{
     counts.resize(l.names.size());tokens+=words.size();
     vector<string> w;
     for(auto& s:words)w.push_back(lower(s));
+    read.sentence(l,w,labels,tags);
+    lsa.add(l,w);
     for(size_t i=0;i<w.size();i++){
       auto p=l.patterns.find(w[i]);if(p==l.patterns.end())continue;
       for(auto &[id,pat]:p->second){
@@ -24,6 +30,7 @@ struct Extra{
   }
   void add(const Lexicon& l,const string& raw,const string& tag,bool noun,bool pro,bool cw){
     auto w=lower(raw);
+    read.add(l,raw,w,cw);
     static const unordered_set<string> atonos={"me","te","o","a","nos","vos","os","as","lhe","lhes"};
     bool suffix=false;
     if(last.contains('-'))for(auto e:{"-me","-te","-o","-no","-lo","-a","-na","-la","-nos","-vos","-os","-los","-as","-nas","-las","-lhe","-lhes"})suffix|=last.ends_with(e);
@@ -59,6 +66,8 @@ struct Extra{
   }
   void publish(Result& m,const Lexicon& l,const Stats& st,const string& raw){
     auto div=[](double x,double y){return y?x/y:0.;};
+    read.publish(m,st.words[5].size());
+    lsa.publish(m);
     double n=m["words"],ns=m["sentences"],pro=st.words[4].size();
     string names[]={"cw_freq","cw_freq_brwac","cw_freq_bra","freq_brwac","freq_bra"};
     string am[]={"verbs","nouns","adjectives","adverbs","content_words"};

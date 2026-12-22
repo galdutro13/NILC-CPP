@@ -1,6 +1,7 @@
 #pragma once
 struct Term {string word; vector<string> tags;};
-struct Dictionaries{
+#include "rules.hpp"
+struct Dictionaries : Language{
   unordered_map<string,double> data[5];
   unordered_set<string> simple,indef,personal;
   vector<string> conj[2],names;
@@ -19,6 +20,7 @@ struct Dictionaries{
       }
     }
     unique_ptr<json_object,decltype(&json_object_put)> doc(json_object_from_file((dir+"/patterns.json").c_str()),json_object_put);
+    linguistic(dir,doc.get());
     auto fill=[&](auto& target,const char* key){
       J v=at(doc.get(),key);
       for(size_t i=0;i<json_object_array_length(v);i++)target.insert(target.end(),str(item(v,i)));
