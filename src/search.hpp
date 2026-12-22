@@ -19,8 +19,14 @@ struct Span {
   vector<int> states;
 };
 Tree parse(vector<string> tokens) const {
+#ifdef NILC_PARSER_TIMER
+  ParserTimer timer;
+#endif
   tokens = tokenizer.split(tokens);
   int m = tokens.size(), n = m + 1;
+#ifdef NILC_PARSER_TIMER
+  timer.positions = n;
+#endif
   if (!m)
     return {};
   if (n > 700) {
@@ -75,6 +81,9 @@ Tree parse(vector<string> tokens) const {
     rrange.resize(size);
     starts.resize(n);
   }
+#ifdef NILC_PARSER_TIMER
+  timer.advance(1);
+#endif
   for (int pass = 0; pass < 2; pass++) {
     for (int len = 1; len <= n; len++)
       for (int i = 0; i + len <= n; i++) {
@@ -213,6 +222,8 @@ Tree parse(vector<string> tokens) const {
       }
     }
     if (!merge && node.children.empty()) {
+      if (tokens[i].empty())
+        node.leaves = 0;
       // JFlex joins fractions with NBSP. NLTK re-splits the printed
       // terminal into multiple leaves under a single POS node.
       for (size_t k = 0; (k = tokens[i].find(" ", k)) != string::npos; k += 2)
@@ -222,6 +233,9 @@ Tree parse(vector<string> tokens) const {
       parent.children.push_back(move(node));
   };
   auto finish = [&](const Item *goal) {
+#ifdef NILC_PARSER_TIMER
+    timer.advance(5);
+#endif
     Tree root;
     if (getenv("NILC_LX"))
       cerr << (goal ? goal->score : span(0, n).data[0].in) << " " << !goal
@@ -237,6 +251,9 @@ Tree parse(vector<string> tokens) const {
   };
   if (n > 190 || !isfinite(span(0, n).data[0].in))
     return finish(nullptr);
+#ifdef NILC_PARSER_TIMER
+  timer.advance(2);
+#endif
   vector<bitset<224>> possible(n + 1);
   span(0, n).data[0].out = 0;
   for (int len = n; len; len--)
@@ -297,6 +314,9 @@ Tree parse(vector<string> tokens) const {
             }
         }
     }
+#ifdef NILC_PARSER_TIMER
+  timer.advance(3);
+#endif
   // All finite non-boundary dependencies in CINTIL are left-headed.
   // The left half-span therefore always begins at the head.
   struct Half {
@@ -355,6 +375,9 @@ Tree parse(vector<string> tokens) const {
             b.out = max(b.out, v + a.in);
             half(k, u, k).out = max(half(k, u, k).out, v + a.in + b.in);
           }
+#ifdef NILC_PARSER_TIMER
+  timer.advance(4);
+#endif
   // ArrayHeap only moves strictly better scores. Updating in place and
   // choosing the left child on ties both affect equally scored parses.
   struct Agenda {
@@ -400,15 +423,15 @@ Tree parse(vector<string> tokens) const {
       return best;
     }
   } queue;
-  Registry items;
+  Registry items(n);
   auto code = [](int i, int j, int s, int t, int sub = -1) {
-    return ((((uint64_t(i) * 541 + j) * 224 + s) * 32 + t) * 225 + sub + 1);
+    return ((((uint64_t(i) * 191 + j) * 224 + s) * 32 + t) * 225 + sub + 1);
   };
   auto offer = [&](int i, int j, int s, int t, int sub, double v, double bound,
                    Item *left, Item *right) {
     auto oldSize = items.size();
     auto &x =
-        items.entry(code(i, j, s, t, sub) * 541 + (sub >= 0 ? left->i : 0));
+        items.entry(code(i, j, s, t, sub) * 191 + (sub >= 0 ? left->i : 0));
     bool created = oldSize != items.size();
     if (!created && !(v > x.score + 1e-10 * (abs(v) + abs(x.score))))
       return;
@@ -460,7 +483,7 @@ Tree parse(vector<string> tokens) const {
     if (x->sub >= 0) {
       auto index =
           j == n ? code(m, n, x->sub, 0) : code(i, x->left->i, x->sub, t);
-      auto head = items.locate(index * 541).item;
+      auto head = items.get(index * 191);
       if (head) {
         if (!x->registered) {
           if (head->last)

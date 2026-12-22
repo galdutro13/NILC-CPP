@@ -23,6 +23,7 @@ struct PTB {
     }
     auto input = icu::UnicodeString::fromUTF8(line);
     vector<string> result;
+    bool failedCurrency = false;
     auto step = [&](int s, int pos) {
       return trans.at(row.at(s) + cmap.at(input[pos]));
     };
@@ -69,6 +70,16 @@ struct PTB {
         i--;
       if (a == 1 || a == 8 || a == 9)
         continue;
+      // The Java regexp replacement for these symbols raises an exception.
+      // The iterator retries once after a valid token. A second failure or
+      // an initial failure terminates tokenization of the current line.
+      if (a == 13 && (w == "€" || w == "¤" || w == "₠" || w == "\xC2\x80")) {
+        if (result.empty() || failedCurrency)
+          break;
+        failedCurrency = true;
+        continue;
+      }
+      failedCurrency = false;
       auto sub = [&](const string &key, const string &val) {
         for (size_t p = w.find(key); p != string::npos;
              p = w.find(key, p + val.size()))
@@ -99,11 +110,15 @@ struct PTB {
       case 10:
         w = "...";
         break;
+      case 12:
+        sub("¼", "1/4");
+        sub("½", "1/2");
+        sub("¾", "3/4");
+        sub("⅓", "1/3");
+        break;
       case 13:
         sub("¢", "cents");
         sub("£", "#");
-        if (w == "€" || w == "¤" || w == "₠")
-          continue;
         break;
       case 14:
       case 21:
@@ -149,8 +164,7 @@ struct PTB {
         sub(")", "-RRB-");
         break;
       }
-      if (!w.empty())
-        result.push_back(move(w));
+      result.push_back(move(w));
     }
     return result;
   }

@@ -3,6 +3,7 @@
 using namespace std;
 using Result = map<string, double>;
 #include "aggregate.hpp"
+#include "timing.hpp"
 #include "lx.hpp"
 int main(int argc, char **argv) {
   if (argc != 2)

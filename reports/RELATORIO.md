@@ -21,3 +21,9 @@ A busca por constituintes e a projeção LSA podem crescer acentuadamente em ent
 ## Rastreabilidade
 
 Em benchmarks.txt, cada linha traz o identificador, revisão de base, threads, documentos, segundos internos, taxa interna, tempo de parede externo em segundos, RSS máximo em KiB, tempo de usuário e de sistema em segundos, bytes de saída e opções. Em reference.txt o RSS e os tempos de CPU são do adaptador externo. Para o uso do contêiner, consultar D/state/validation.usage. Os primeiros experimentos foram realizados com alterações locais entre commits. Os relatórios por métrica preservam separadamente as tentativas anteriores às correções.
+
+## Marco intermediário da campanha full
+
+A execução 3d1be70 usou 12 threads, lotes de 512 e prefetch. Processou 5.000 documentos em 516,38 segundos externos, com RSS máximo de 6.839.496 KiB. A taxa de 9,68 documentos por segundo inclui leitura e escrita locais. Houve concorrência com a referência e com outra execução nativa. Foram omitidas 25 sentenças pelo limite de memória do gráfico. Os tempos somados, em segundos por componente, foram 8,42 no pré-processamento, 4,13 no modelo de língua, 43,26 no NLPNet, 5.258,55 no LX, 128,81 no Malt e 129,63 nas demais métricas. Essa execução ainda não está homologada.
+
+Na [comparação parcial](interim2.csv), 641 de 644 documentos coincidiram integralmente. Após ajustar o tratamento de símbolos monetários consecutivos, frações e hífen invisível, [dois dos três casos divergentes](corrected2.csv) passaram. O terceiro corresponde a uma interrupção por falta de memória da JVM. O [teste de 12 entradas sintéticas](unicode.csv) passou em todas as 152 métricas.

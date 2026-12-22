@@ -9,3 +9,4 @@
 2026-12-22T20:37:31Z	2598	2c13477	Verificação de hashes e integração aprovada. 64/64 full após correções na escolha da árvore. Referência integral e benchmark full em curso.
 2026-12-22T20:43:12Z	2939	e2fb361	CKY triangular SIMD, 165 árvores e CTest com sucesso, estresse 1,17–1,23 s vs 9,44–10,08 s escalar. Candidato em teste com 288 entradas.
 2026-12-22T20:52:36Z	3503	98fcd37	Full inicial 283/288. Novo cálculo 287/288 após corrigir frações, memória, escores externos e fila. Diferença reproduzida com OOM da JVM no único caso remanescente. Iniciando novo full 5k.
+2026-12-22T21:05:10Z	4257	3d1be70	Full 5000 516,38 s em 12 threads, referência parcial 641/644. Corrigidos dois casos de tokenização. Teste sintético 12/12. 25 sentenças acima da capacidade. GPU ocupada.

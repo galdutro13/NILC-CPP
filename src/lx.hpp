@@ -155,7 +155,7 @@ struct Syntax {
         }
         if (getenv("NILC_LX"))
           cerr << ")";
-        return x.label != "PNT";
+        return x.leaves && x.label != "PNT";
       }
       int count = 0;
       bool noun = x.label == "NP";
@@ -180,6 +180,8 @@ struct Syntax {
     for (size_t i = 0; i < values.size(); i++)
       peak = max(peak, values[i] + (i ? values[i - 1] : 0) +
                            (i > 1 ? values[i - 2] : 0));
+    if (values.empty())
+      throw runtime_error("LX tree has no leaves");
     frazier.add(peak);
     yngve.add(y / values.size());
     perSent.push_back(avg(sizes));
