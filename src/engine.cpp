@@ -294,7 +294,9 @@ struct Network {
 } // namespace
 #include "stats.hpp"
 #include "extra.hpp"
+#include "dependency.hpp"
 struct Model {
+  Malt malt;
   unique_ptr<lm::base::Model> language;
   Lexicon lex;
   Network net;
@@ -337,6 +339,7 @@ struct Model {
     if (!j)
       throw runtime_error("Missing model config");
     lex.load(dir);
+    malt.load(dir);
     language.reset(lm::ngram::LoadVirtual((dir+"/lm.bin").c_str()));
     net.load(j, dir + "/weights");
     pt.load(at(j, "pt"));
@@ -393,6 +396,7 @@ struct Model {
     Stats stats;
     Extra extra;
     Mean entropy;
+    Mean dependencies;
     static const Regex quotes("``"),nums(R"(\d+([,.]\d*)?)"),parens(R"(\(.*?\))"),invalid(R"([^\x{0}-\x{FF}]|(?!(?:%))\p{P})"),spaces(R"([ \t]+)");
     if(raw.size()>INT_MAX)throw length_error("document too large");
     for(int32_t i=0,n=raw.size();i<n;){UChar32 cp; U8_NEXT(raw.data(),i,n,cp);if(cp<0)throw invalid_argument("UTF-8");}
@@ -431,6 +435,7 @@ struct Model {
             tokens.push_back(move(token));
         }
         auto labels = net.predict(tokens);
+        dependencies.add(malt.distance(tokens));
         extra.sentence(lex,tokens,labels,net.tags);
         if (getenv("NILC_TRACE")) {
           cerr << "S\n";
@@ -488,6 +493,7 @@ struct Model {
     m["subtitles"] = div(sub.split(raw).size(), ns);
     stats.publish(m);
     m["cross_entropy"]=entropy.value();
+    m["dep_distance"]=dependencies.value();
     extra.publish(m,lex,stats,text);
     for (auto &[k, v] : m) {
       if((k.ends_with("_std")&&k.starts_with("lsa_"))||k=="lsa_span_mean"||k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
