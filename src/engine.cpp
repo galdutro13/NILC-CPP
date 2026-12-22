@@ -295,8 +295,11 @@ struct Network {
 #include "stats.hpp"
 #include "extra.hpp"
 #include "dependency.hpp"
+#include "lx.hpp"
 struct Model {
+  Profile profile;
   Malt malt;
+  LX lx;
   unique_ptr<lm::base::Model> language;
   Lexicon lex;
   Network net;
@@ -328,7 +331,7 @@ struct Model {
   Regex trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
       realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"}, dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
-  Model(string dir,vector<int> devices) {
+  Model(string dir,vector<int> devices,Profile p):profile(p) {
 #ifndef NILC_CUDA
     if(!devices.empty())throw runtime_error("CUDA disabled at build time");
 #endif
@@ -339,7 +342,7 @@ struct Model {
     if (!j)
       throw runtime_error("Missing model config");
     lex.load(dir);
-    malt.load(dir);
+    if(profile==Profile::full){malt.load(dir);lx.load(dir);}
     language.reset(lm::ngram::LoadVirtual((dir+"/lm.bin").c_str()));
     net.load(j, dir + "/weights");
     pt.load(at(j, "pt"));
@@ -397,6 +400,7 @@ struct Model {
     Extra extra;
     Mean entropy;
     Mean dependencies;
+    Syntax syntax;
     static const Regex quotes("``"),nums(R"(\d+([,.]\d*)?)"),parens(R"(\(.*?\))"),invalid(R"([^\x{0}-\x{FF}]|(?!(?:%))\p{P})"),spaces(R"([ \t]+)");
     if(raw.size()>INT_MAX)throw length_error("document too large");
     for(int32_t i=0,n=raw.size();i<n;){UChar32 cp; U8_NEXT(raw.data(),i,n,cp);if(cp<0)throw invalid_argument("UTF-8");}
@@ -435,7 +439,7 @@ struct Model {
             tokens.push_back(move(token));
         }
         auto labels = net.predict(tokens);
-        dependencies.add(malt.distance(tokens));
+        if(profile==Profile::full){syntax.add(lx.parse(tokens));dependencies.add(malt.distance(tokens));}
         extra.sentence(lex,tokens,labels,net.tags);
         if (getenv("NILC_TRACE")) {
           cerr << "S\n";
@@ -493,7 +497,7 @@ struct Model {
     m["subtitles"] = div(sub.split(raw).size(), ns);
     stats.publish(m);
     m["cross_entropy"]=entropy.value();
-    m["dep_distance"]=dependencies.value();
+    if(profile==Profile::full){m["dep_distance"]=dependencies.value();syntax.publish(m);}
     extra.publish(m,lex,stats,text);
     for (auto &[k, v] : m) {
       if((k.ends_with("_std")&&k.starts_with("lsa_"))||k=="lsa_span_mean"||k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
@@ -504,7 +508,7 @@ struct Model {
     return m;
   }
 };
-Engine::Engine(string dir,vector<int> devices) : model(make_shared<Model>(dir,move(devices))) {}
+Engine::Engine(string dir,vector<int> devices,Profile p) : model(make_shared<Model>(dir,move(devices),p)) {}
 vector<Result> Engine::process_batch(const vector<string> &texts) const {
   vector<Result> ret(texts.size());
   vector<exception_ptr> err(texts.size());

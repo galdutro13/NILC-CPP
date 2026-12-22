@@ -3,3 +3,4 @@
 2026-12-22T20:14:34Z	1221	a8fa2a8	145 métricas, 1000 dev sem diferenças com BLAS de referência. Reserve em geração. GPUs ocupadas.
 2026-12-22T20:15:27Z	1274	0811100	Build CUDA sm89 concluído, CPU official sem divergências
 2026-12-22T20:20:56Z	1603	19171c9	146 métricas. Malt 2701 tokens iguais em official. Edge full 206 comparáveis e 2 ValueError.
+2026-12-22T20:27:32Z	1999	a397cf9	152 métricas, 165 árvores idênticas, 12 documentos oficiais. Execução CPU 4,31516 s, original 4 processos 26,14 s. Aguardando validação externa.

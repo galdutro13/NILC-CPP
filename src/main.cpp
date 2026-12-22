@@ -41,7 +41,9 @@ int main(int argc, char **argv) try {
     }
     if(devices.empty())throw invalid_argument("devices");
   }
-  nilc::Engine engine(args["--models"],devices);
+  auto profile=args.contains("--profile")?args["--profile"]:"full";
+  if(profile!="full"&&profile!="core")throw invalid_argument("profile");
+  nilc::Engine engine(args["--models"],devices,profile=="full"?nilc::Profile::full:nilc::Profile::core);
   auto file = get(io::ReadableFile::Open(args["--input"]));
   auto reader = get(parquet::arrow::OpenFile(file, default_memory_pool()));
   reader->set_batch_size(128);
