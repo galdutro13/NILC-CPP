@@ -1,3 +1,5 @@
+#include "cuda.hpp"
+#include <omp.h>
 #include <lm/model.hh>
 #include <python/score_sentence.hh>
 #include "nilc/engine.hpp"
@@ -144,6 +146,9 @@ struct Punkt {
 };
 using Features = array<double, 70>;
 struct Network {
+  vector<int> devices;
+  static inline atomic<unsigned long long> nextId{1};
+  unsigned long long revision=nextId++;
   unordered_map<string, int> words, suf[5];
   array<double,35000> packed;
   vector<double> tables[7], hidden, offset, out, bias, trans;
@@ -243,15 +248,24 @@ struct Network {
       add(convert(s));
     add(right);
     add(right);
+    vector<double> gpu;
+#ifdef NILC_CUDA
+    if(!devices.empty()){
+      gpu.resize(26*w.size());
+      dense_cuda(devices[omp_get_thread_num()%devices.size()],revision,packed.data(),offset.data(),out.data(),bias.data(),x.data(),gpu.data(),w.size());
+    }
+#endif
     vector<array<int, 26>> back(w.size());
     array<double, 26> prev{}, cur{};
     for (size_t i = 0; i < w.size(); i++) {
       alignas(64) double h[100]{};
+      if(gpu.empty()){
       for(int k=0;k<350;k++){
         #pragma omp simd
         for(int j=0;j<100;j++) h[j]+=packed[k*100+j]*x[i*70+k];
       }
       for(int j=0;j<100;j++)h[j]=clamp(h[j]+offset[j],-1.,1.);
+      }
       for (int j = 0; j < 26; j++) {
         double best = w.size() == 1 ? 0. : trans[676 + j];
         if (i) {
@@ -264,7 +278,7 @@ struct Network {
             }
           }
         }
-        cur[j] = best + (inner_product(out.data() + 100 * j,
+        cur[j] = best + (!gpu.empty()?gpu[i*26+j]:inner_product(out.data() + 100 * j,
                                        out.data() + 100 * j + 100, h, 0.) +
                          bias[j]);
       }
@@ -312,7 +326,11 @@ struct Model {
   Regex trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
       realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"}, dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
-  Model(string dir) {
+  Model(string dir,vector<int> devices) {
+#ifndef NILC_CUDA
+    if(!devices.empty())throw runtime_error("CUDA disabled at build time");
+#endif
+    net.devices=move(devices);
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/config.json").c_str()), json_object_put);
     auto j = doc.get();
@@ -480,7 +498,7 @@ struct Model {
     return m;
   }
 };
-Engine::Engine(string dir) : model(make_shared<Model>(dir)) {}
+Engine::Engine(string dir,vector<int> devices) : model(make_shared<Model>(dir,move(devices))) {}
 vector<Result> Engine::process_batch(const vector<string> &texts) const {
   vector<Result> ret(texts.size());
   vector<exception_ptr> err(texts.size());

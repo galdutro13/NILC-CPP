@@ -1,3 +1,4 @@
+#include <sstream>
 #include <cmath>
 #include "nilc/engine.hpp"
 #include <arrow/api.h>
@@ -31,7 +32,16 @@ int main(int argc, char **argv) try {
   if (threads < 1 || threads > 32)
     throw runtime_error("threads");
   omp_set_num_threads(threads);
-  nilc::Engine engine(args["--models"]);
+  vector<int> devices;
+  if(args.contains("--devices")){
+    istringstream input(args["--devices"]);string s;
+    while(getline(input,s,',')){
+      int d=stoi(s);if(d<0||to_string(d)!=s)throw invalid_argument("device");
+      devices.push_back(d);
+    }
+    if(devices.empty())throw invalid_argument("devices");
+  }
+  nilc::Engine engine(args["--models"],devices);
   auto file = get(io::ReadableFile::Open(args["--input"]));
   auto reader = get(parquet::arrow::OpenFile(file, default_memory_pool()));
   reader->set_batch_size(128);
