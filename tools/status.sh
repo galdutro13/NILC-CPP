@@ -5,6 +5,10 @@ for f in "$D/data/"*.ref{,.tmp};do
  test -f "$f" || continue
  printf '%s %s\n' "$(basename "$f")" "$(wc -l < "$f")"
 done
-tail -4 "$D/state/full.log" || :
+latest="$D/state/full.log"
+for file in "$D/state"/full*.log;do
+ if [[ "$file" -nt "$latest" ]];then latest=$file;fi
+done
+if [[ -e "$latest" ]];then tail -4 "$latest";fi
 docker ps --filter name=nilccpp --format '{{.Names}} {{.Status}}'
 nvidia-smi --query-gpu=index,memory.free,utilization.gpu --format=csv

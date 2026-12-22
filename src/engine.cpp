@@ -347,7 +347,8 @@ struct Model {
     if (skipped)
       cerr << "LX omitted " << skipped << " sentences above chart capacity\n";
   }
-  void parse(const vector<string> &tokens, Syntax &syntax) const {
+  void parse(const vector<string> &tokens, Syntax &syntax,
+             Diagnostics &audit) const {
     if (tokens.empty())
       return;
     struct Cache {
@@ -368,13 +369,20 @@ struct Model {
     }
     if (measure)
       total++;
+    auto observe = [&](const LX::Tree &tree) {
+      audit.lx_max_tokens = max(audit.lx_max_tokens, uint32_t(tree.tokens));
+      audit.lx_trees += !tree.children.empty();
+      audit.lx_omitted += tree.label == "LIMIT";
+    };
     if (auto it = cache.data.find(key); it != cache.data.end()) {
       if (measure)
         hits++;
+      observe(it->second);
       syntax.add(it->second);
       return;
     }
     auto tree = lx.parse(tokens);
+    observe(tree);
     if (tree.children.empty()) {
       if (tree.label == "LIMIT")
         skipped++;
@@ -499,7 +507,7 @@ struct Model {
       result.push_back(s.substr(start));
     return result;
   }
-  Result analyze(string raw) const {
+  Result analyze(string raw, Diagnostics &audit) const {
     if (getenv("NILC_TRACE"))
       cerr << "DOC\n";
     double last = measure ? omp_get_wtime() : 0;
@@ -553,7 +561,7 @@ struct Model {
         auto &tokens = group[idx];
         auto &labels = tagged[idx];
         if (profile == Profile::full) {
-          parse(tokens, syntax);
+          parse(tokens, syntax, audit);
           mark(3);
           dependencies.add(malt.distance(tokens));
           mark(4);
@@ -689,7 +697,10 @@ struct Model {
 };
 Engine::Engine(string dir, vector<int> devices, Profile p)
     : model(make_shared<Model>(dir, move(devices), p)) {}
-vector<Result> Engine::process_batch(const vector<string> &texts) const {
+vector<Result> Engine::process_batch(const vector<string> &texts,
+                                     vector<Diagnostics> *diagnostics) const {
+  if (diagnostics)
+    diagnostics->assign(texts.size(), {});
   vector<Result> ret(texts.size());
   vector<exception_ptr> err(texts.size());
   vector<size_t> order(texts.size());
@@ -702,7 +713,9 @@ vector<Result> Engine::process_batch(const vector<string> &texts) const {
   for (size_t j = 0; j < texts.size(); j++) {
     auto i = order[j];
     try {
-      ret[i] = model->analyze(texts[i]);
+      Diagnostics local;
+      ret[i] =
+          model->analyze(texts[i], diagnostics ? (*diagnostics)[i] : local);
     } catch (...) {
       err[i] = current_exception();
     }

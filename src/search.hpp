@@ -32,7 +32,7 @@ Tree parse(vector<string> tokens) const {
   if (n > 700) {
     if (getenv("NILC_STRICT_LX"))
       throw length_error("LX chart memory");
-    return {"LIMIT", {}};
+    return {"LIMIT", {}, 1, m};
   }
   tokens.push_back(".$.");
   vector<vector<const Terminal *>> ts(n);
@@ -242,11 +242,13 @@ Tree parse(vector<string> tokens) const {
            << " ";
     if (!isfinite(span(0, n).data[0].in)) {
       root.label = "X";
+      root.tokens = m;
       for (int k = 0; k < m; k++)
         root.children.push_back({"X", {}});
       return root;
     }
     tree(tree, root, 0, n, 0, goal);
+    root.children.at(0).tokens = m;
     return move(root.children.at(0));
   };
   if (n > 190 || !isfinite(span(0, n).data[0].in))

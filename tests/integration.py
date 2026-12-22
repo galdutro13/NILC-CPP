@@ -59,6 +59,22 @@ with tempfile.TemporaryDirectory(dir=root / "state") as wd:
             key = row.pop("document_id")
             assert row == {k: reference[key][k] for k in names}
         dst.unlink()
+    pq.write_table(
+        pa.table(
+            {
+                "document_id": ["long", "short"],
+                "text": ["gato " * 705, "O gato dormiu."],
+            }
+        ),
+        src,
+    )
+    run(src, dst, "--audit", "1")
+    audit = pq.read_table(dst)
+    assert audit["lx_max_tokens"].to_pylist() == [705, 4]
+    assert audit["lx_omitted"].to_pylist() == [1, 0]
+    assert audit["lx_trees"].to_pylist() == [0, 1]
+    dst.unlink()
+    run(src, dst, "--profile", "core", "--audit", "1", success=False)
     dst.write_bytes(b"existing output")
     run(src, dst, success=False)
     assert dst.read_bytes() == b"existing output"

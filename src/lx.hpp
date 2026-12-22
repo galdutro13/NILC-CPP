@@ -14,7 +14,7 @@ struct LX {
   struct Tree {
     string label;
     vector<Tree> children;
-    int leaves = 1;
+    int leaves = 1, tokens = 0;
   };
   vector<Terminal> terms[11000];
   vector<pair<int, float>> recovery[11000];

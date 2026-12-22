@@ -25,9 +25,9 @@ void check(Status s) {
 int main(int argc, char **argv) try {
   double start = omp_get_wtime();
   std::map<string, string> args;
-  const set<string> allowed = {"--input",      "--output",  "--threads",
-                               "--models",     "--profile", "--devices",
-                               "--batch-size", "--prefetch"};
+  const set<string> allowed = {"--input",      "--output",   "--threads",
+                               "--models",     "--profile",  "--devices",
+                               "--batch-size", "--prefetch", "--audit"};
   if (argc % 2)
     throw invalid_argument("missing option value");
   for (int i = 2; i + 1 < argc; i += 2) {
@@ -73,6 +73,9 @@ int main(int argc, char **argv) try {
   if (batchSize < 1 || batchSize > 8192)
     throw invalid_argument("batch size");
 
+  int audit = integer("--audit", 0);
+  if (audit != 0 && (audit != 1 || profile != "full"))
+    throw invalid_argument("audit requires full");
   int prefetch = integer("--prefetch", 0);
   if (prefetch != 0 && prefetch != 1)
     throw invalid_argument("prefetch");
@@ -124,7 +127,8 @@ int main(int argc, char **argv) try {
     for (int i = 0; i < text->length(); i++)
       texts.push_back(text->GetString(i));
     double begin = omp_get_wtime();
-    auto results = engine.process_batch(texts);
+    vector<nilc::Diagnostics> diagnostics;
+    auto results = engine.process_batch(texts, audit ? &diagnostics : nullptr);
     work += omp_get_wtime() - begin;
     if (results.empty())
       continue;
@@ -140,6 +144,18 @@ int main(int argc, char **argv) try {
           check(values.Append(r.at(name)));
       arrays.push_back(get(values.Finish()));
       fields.push_back(field(name, float64()));
+    }
+    if (audit) {
+      auto append = [&](const char *name, auto member) {
+        UInt32Builder values;
+        for (const auto &info : diagnostics)
+          check(values.Append(info.*member));
+        arrays.push_back(get(values.Finish()));
+        fields.push_back(field(name, uint32()));
+      };
+      append("lx_max_tokens", &nilc::Diagnostics::lx_max_tokens);
+      append("lx_omitted", &nilc::Diagnostics::lx_omitted);
+      append("lx_trees", &nilc::Diagnostics::lx_trees);
     }
     auto schema = arrow::schema(fields);
     if (!writer)

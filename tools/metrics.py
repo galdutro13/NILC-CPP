@@ -7,6 +7,8 @@ root = pathlib.Path(os.environ["D"]) / "data"
 ref, output, label = sys.argv[1:]
 schema = pq.ParquetFile(root / output).schema_arrow
 cols = schema.names[1:]
+if cols[-3:] == ["lx_max_tokens", "lx_omitted", "lx_trees"]:
+    cols = cols[:-3]
 assert schema.names[0] == "document_id"
 profiles = [
     sorted(pathlib.Path("tools", name).read_text().strip().split(","))
@@ -30,7 +32,9 @@ counts = {k: collections.Counter() for k in cols}
 failed = collections.Counter()
 diag = open(root / (label + ".diff"), "w")
 docs = ok = errors = unmatched = 0
-for batch in pq.ParquetFile(root / output).iter_batches(64, use_threads=False):
+for batch in pq.ParquetFile(root / output).iter_batches(
+    64, columns=["document_id", *cols], use_threads=False
+):
     for a in batch.to_pylist():
         doc = a.pop("document_id")
         if doc not in rows:
