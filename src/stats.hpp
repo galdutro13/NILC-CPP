@@ -1,8 +1,10 @@
 #pragma once
-struct Lexicon {
+#include "lexical.hpp"
+struct Lexicon : Dictionaries {
   unordered_map<string, string> lemma;
   unordered_map<string, array<double, 4>> psy;
   void load(string dir) {
+    init(dir);
     ifstream a(dir + "/delaf.tsv"), b(dir + "/psy.tsv");
     if (!a || !b)
       throw runtime_error("Missing dictionaries");

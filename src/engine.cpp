@@ -277,6 +277,7 @@ struct Network {
 };
 } // namespace
 #include "stats.hpp"
+#include "extra.hpp"
 struct Model {
   Lexicon lex;
   Network net;
@@ -368,6 +369,7 @@ struct Model {
     if (getenv("NILC_TRACE"))
       cerr << "DOC\n";
     Stats stats;
+    Extra extra;
     if(raw.size()>INT_MAX)throw length_error("document too large");
     for(int32_t i=0,n=raw.size();i<n;){UChar32 cp; U8_NEXT(raw.data(),i,n,cp);if(cp<0)throw invalid_argument("UTF-8");}
     auto text = strip(raw);
@@ -380,6 +382,7 @@ struct Model {
     }
     double paragraphs = 0, ns = 0, n = 0, verbs = 0, nouns = 0, adj = 0,
            adv = 0, pro = 0, cw = 0, fw = 0;
+    static const Regex newlines(R"(\n{2,})");text=newlines.sub(text,"\n");
     istringstream lines(text);
     string line;
     while (getline(lines, line)) {
@@ -402,6 +405,7 @@ struct Model {
             tokens.push_back(move(token));
         }
         auto labels = net.predict(tokens);
+        extra.sentence(lex,tokens,labels,net.tags);
         if (getenv("NILC_TRACE")) {
           cerr << "S\n";
           for (size_t j = 0; j < tokens.size(); j++)
@@ -431,9 +435,11 @@ struct Model {
                    tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
                    tag.starts_with("ADV-KS");
           fw += f;
+          extra.add(lex,tokens[i],tag,noun,pron,c);
           stats.add(lex, lower(tokens[i]), tag, v, noun, a, ad, pron, c, f);
         }
         stats.finish(tokens.size());
+        extra.finish();
       }
     }
     auto div = [](double x, double y) { return y ? x / y : 0.; };
@@ -454,6 +460,7 @@ struct Model {
     static const Regex sub(R"((?s)<subtitle>.*?</subtitle>)");
     m["subtitles"] = div(sub.split(raw).size(), ns);
     stats.publish(m);
+    extra.publish(m,lex,stats,text);
     for (auto &[k, v] : m) {
       if(k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
       char buf[64];
