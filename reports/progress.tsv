@@ -17,3 +17,4 @@
 2026-12-22T21:57:18Z	7385	4789c80	2011/2016 integralmente iguais. Corrigido filtro de meios intervalos de dependência. Casos críticos passaram a criar 199904 e 199453 itens, exatamente como no original.
 2026-12-22T22:09:02Z	8089	e93aec0	CUDA 1 GPU 12 oficiais sem diferença. Campanha 2191/2195 após corrigir filtro de dependências. Controle com heap de 2048 MiB coincidiu nas 6 métricas dos 4 casos de JVM interrompida. Monitorando disponibilidade de GPU.
 2026-12-22T22:41:19Z	10026	b59e47d	3023 de 3030 integrais. 7 divergências confirmadas com OutOfMemoryError, controle JVM 2 GiB sem divergência nesses sete. Uma reexecução produziu 185 em vez de 216 árvores. GPU ocupada.
+2026-12-22T23:21:04Z	12411	ba1256f	Revisão PTB de capitalização em inglês. 4287/4301 iguais. Analisando discrepâncias do LX com controle de memória. Quatro GPUs ocupadas após teste inicial.

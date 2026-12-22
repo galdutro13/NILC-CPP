@@ -2,8 +2,15 @@
 // Offline export of the five deterministic lexer tables from the pinned JAR.
 // JFlex uses UTF-16 offsets, including for its trailing-context lookahead.
 struct PTB {
+  unordered_map<string, string> spellings;
   vector<int> cmap, action, row, trans, attr;
   void load(const string &dir) {
+    ifstream mapping(dir + "/ptb-spellings.tsv");
+    string from, to;
+    while (mapping >> from >> to)
+      spellings.emplace(from, to);
+    if (spellings.empty())
+      throw runtime_error("PTB spellings");
     ifstream f(dir + "/ptb.bin", ios::binary);
     for (auto v : {&cmap, &action, &row, &trans, &attr}) {
       int n;
@@ -153,6 +160,28 @@ struct PTB {
       case 6:
       case 23:
         sub("­", "");
+        if (auto it = spellings.find(w); it != spellings.end())
+          w = it->second;
+        else if (w.contains("haemo"))
+          sub("haemo", "hemo");
+        else if (w.contains("haemato"))
+          sub("haemato", "hemato");
+        else if (w.ends_with("aemia"))
+          w.replace(w.size() - 5, 5, "emia");
+        else if (w.contains("leukaem"))
+          sub("leukaem", "leukem");
+        else if (w.contains("Leukaem"))
+          sub("Leukaem", "Leukem");
+        else if (w.ends_with("programme") || w.ends_with("programmes"))
+          w.erase(w.size() - (w.back() == 's' ? 3 : 2), 2);
+        else if (w.ends_with("our") || w.ends_with("ours")) {
+          auto pos = w.size() - (w.back() == 's' ? 4 : 3);
+          if (pos >= 3 && !w.contains("glamour") && !w.contains("detour") &&
+              !w.contains("devour") && all_of(w.begin(), w.end(), [](char c) {
+                return c >= 'a' && c <= 'z';
+              }))
+            w.erase(pos + 1, 1);
+        }
         break;
       case 25:
       case 32:

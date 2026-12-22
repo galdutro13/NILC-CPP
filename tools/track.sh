@@ -14,7 +14,7 @@ while ! test -s "$D/data/validation.ref"; do
   if (( $(date +%s)-$(cat "$D/state/start") >= 172500 ));then exit 124;fi
   sleep 60
 done
-out=$(cat "$D/state/full5.out")
+out=$(cat "$D/state/${NATIVE_RUN:-full6}.out")
 tag="at$target"
 "$PY" tools/snapshot.py "$out" "$tag" || test -s "$D/data/$tag.diff"
 "$PY" tools/audit.py "$tag.out" "$tag"
