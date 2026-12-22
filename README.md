@@ -62,3 +62,5 @@ file=$(bash tools/bench.sh reserve full 10 --prefetch 1)
 ```
 
 O perfil completo usa a API original. A comparação por ID verifica cada par documento–métrica e publica apenas contagens e máximos agregados. O cronômetro da campanha é cumulativo. O histórico de retomada está em D/state. As limitações de memória da análise sintática são descritas no relatório.
+
+Para executar a suíte de regressão de caracteres especiais, com o banco ativo, use `"$PY" tools/regression.py`, `bash tools/oracle.sh unicode full 2`, `out=$(bash tools/bench.sh unicode full 2)` e `"$PY" tools/metrics.py unicode.ref "$(basename "$out")" unicode`. Para medir escalabilidade em uma ordem pseudoaleatória fixa, use `"$PY" tools/scale.py escala --size 256 --repeat 3`. A ferramenta verifica conteúdo e ordem das colunas e das linhas entre as configurações, registra um hash do executável e permite retomar ensaios com o mesmo binário. Use uma etiqueta diferente para cada nova configuração de campanha.

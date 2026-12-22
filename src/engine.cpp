@@ -236,11 +236,7 @@ struct Network {
     }
     return lookup(keys);
   }
-  vector<int> predict(const vector<string> &w) const {
-    if (w.empty())
-      return {};
-    vector<double> x;
-    x.reserve((w.size() + 4) * 70);
+  void features(vector<double> &x, const vector<string> &w) const {
     auto add = [&](const Features &f) {
       x.insert(x.end(), f.begin(), f.end());
     };
@@ -250,30 +246,32 @@ struct Network {
       add(convert(s));
     add(right);
     add(right);
-    vector<double> gpu;
-#ifdef NILC_CUDA
-    if (!devices.empty()) {
-      gpu.resize(26 * w.size());
-      dense_cuda(devices[omp_get_thread_num() % devices.size()], revision,
-                 packed.data(), offset.data(), out.data(), bias.data(),
-                 x.data(), gpu.data(), w.size());
-    }
-#endif
-    vector<array<int, 26>> back(w.size());
-    array<double, 26> prev{}, cur{};
-    for (size_t i = 0; i < w.size(); i++) {
-      alignas(64) double h[100]{};
-      if (gpu.empty()) {
-        for (int k = 0; k < 350; k++) {
+  }
+  void dense_cpu(const double *x, double *result) const {
+    alignas(64) double h[100]{};
+    for (int k = 0; k < 350; k++) {
 #pragma omp simd
-          for (int j = 0; j < 100; j++)
-            h[j] += packed[k * 100 + j] * x[i * 70 + k];
-        }
-        for (int j = 0; j < 100; j++)
-          h[j] = clamp(h[j] + offset[j], -1., 1.);
-      }
+      for (int j = 0; j < 100; j++)
+        h[j] += packed[k * 100 + j] * x[k];
+    }
+    for (int j = 0; j < 100; j++)
+      h[j] = clamp(h[j] + offset[j], -1., 1.);
+    for (int j = 0; j < 26; j++)
+      result[j] = inner_product(out.data() + 100 * j,
+                                out.data() + 100 * j + 100, h, 0.) +
+                  bias[j];
+  }
+  vector<int> decode(size_t n, const double *x, const double *scores) const {
+    if (!n)
+      return {};
+    vector<array<int, 26>> back(n);
+    array<double, 26> prev{}, cur{};
+    for (size_t i = 0; i < n; i++) {
+      alignas(64) double cpu[26];
+      if (!scores)
+        dense_cpu(x + i * 70, cpu);
       for (int j = 0; j < 26; j++) {
-        double best = w.size() == 1 ? 0. : trans[676 + j];
+        double best = n == 1 ? 0. : trans[676 + j];
         if (i) {
           best = -INFINITY;
           for (int k = 0; k < 26; k++) {
@@ -284,19 +282,47 @@ struct Network {
             }
           }
         }
-        cur[j] =
-            best + (!gpu.empty()
-                        ? gpu[i * 26 + j]
-                        : inner_product(out.data() + 100 * j,
-                                        out.data() + 100 * j + 100, h, 0.) +
-                              bias[j]);
+        cur[j] = best + (scores ? scores[i * 26 + j] : cpu[j]);
       }
       prev = cur;
     }
-    vector<int> labels(w.size());
+    vector<int> labels(n);
     labels.back() = max_element(prev.begin(), prev.end()) - prev.begin();
-    for (size_t i = w.size() - 1; i > 0; i--)
+    for (size_t i = n - 1; i > 0; i--)
       labels[i - 1] = back[i][labels[i]];
+    return labels;
+  }
+  // Each input has its own two left and right padding vectors. Discard
+  // the inter-sentence windows and restart the Viterbi path at every offset.
+  vector<vector<int>> predict(const vector<vector<string>> &group) const {
+    vector<double> x;
+    size_t positions = 0;
+    for (auto &words : group)
+      positions += words.size() + 4;
+    x.reserve(positions * 70);
+    for (auto &words : group)
+      features(x, words);
+    vector<double> scores;
+    if (positions > 4 && (!devices.empty() || getenv("NILC_PACK_NLP"))) {
+      scores.resize((positions - 4) * 26);
+#ifdef NILC_CUDA
+      if (!devices.empty())
+        dense_cuda(devices[omp_get_thread_num() % devices.size()], revision,
+                   packed.data(), offset.data(), out.data(), bias.data(),
+                   x.data(), scores.data(), positions - 4);
+      else
+#endif
+        for (size_t i = 0; i < positions - 4; i++)
+          dense_cpu(x.data() + 70 * i, scores.data() + 26 * i);
+    }
+    vector<vector<int>> labels;
+    size_t pos = 0;
+    for (auto &words : group) {
+      labels.push_back(
+          decode(words.size(), x.data() + 70 * pos,
+                 scores.empty() ? nullptr : scores.data() + 26 * pos));
+      pos += words.size() + 4;
+    }
     return labels;
   }
 };
@@ -514,40 +540,18 @@ struct Model {
     text = newlines.sub(text, "\n");
     istringstream lines(text);
     string line;
-    while (getline(lines, line)) {
-      line = trim.sub(line, "");
-      if (line.empty())
-        continue;
-      paragraphs++;
-      for (auto &sent : sentences(line, pt)) {
-        ns++;
-        mark(0);
-        auto clean = trim.sub(
-            spaces.sub(
-                invalid.sub(
-                    parens.sub(nums.sub(quotes.sub(sent, "\""), "<NUM>"), " "),
-                    " "),
-                " "),
-            "");
-        if (!clean.empty())
-          entropy.add(-1. / icu::UnicodeString::fromUTF8(clean).countChar32() *
-                      lm::base::ScoreSentence(language.get(), clean.c_str()));
-        mark(1);
-        vector<string> tokens;
-        for (auto t : sentences(sent, en)) {
-          int idx = 0;
-          for (auto &[r, repl] : rules) {
-            if (idx++ == 17)
-              t = " " + t + " ";
-            else
-              t = r.sub(t, repl);
-          }
-          for (auto &token : space.split(t))
-            tokens.push_back(move(token));
-        }
-        mark(0);
-        auto labels = net.predict(tokens);
-        mark(2);
+    vector<vector<string>> group;
+    vector<bool> closeParagraph;
+    size_t positions = 0;
+    bool batchNlp = !net.devices.empty() || getenv("NILC_PACK_NLP");
+    auto flush = [&]() {
+      if (group.empty())
+        return;
+      auto tagged = net.predict(group);
+      mark(2);
+      for (size_t idx = 0; idx < group.size(); idx++) {
+        auto &tokens = group[idx];
+        auto &labels = tagged[idx];
         if (profile == Profile::full) {
           parse(tokens, syntax);
           mark(3);
@@ -589,10 +593,59 @@ struct Model {
         }
         stats.finish(tokens.size());
         extra.finish();
+        if (closeParagraph[idx])
+          extra.lsa.close();
         mark(5);
       }
-      extra.lsa.close();
+      group.clear();
+      closeParagraph.clear();
+      positions = 0;
+    };
+    while (getline(lines, line)) {
+      line = trim.sub(line, "");
+      if (line.empty())
+        continue;
+      paragraphs++;
+      auto parts = sentences(line, pt);
+      for (auto &sent : parts) {
+        ns++;
+        mark(0);
+        auto clean = trim.sub(
+            spaces.sub(
+                invalid.sub(
+                    parens.sub(nums.sub(quotes.sub(sent, "\""), "<NUM>"), " "),
+                    " "),
+                " "),
+            "");
+        if (!clean.empty())
+          entropy.add(-1. / icu::UnicodeString::fromUTF8(clean).countChar32() *
+                      lm::base::ScoreSentence(language.get(), clean.c_str()));
+        mark(1);
+        vector<string> tokens;
+        for (auto t : sentences(sent, en)) {
+          int idx = 0;
+          for (auto &[r, repl] : rules) {
+            if (idx++ == 17)
+              t = " " + t + " ";
+            else
+              t = r.sub(t, repl);
+          }
+          for (auto &token : space.split(t))
+            tokens.push_back(move(token));
+        }
+        mark(0);
+        positions += tokens.size() + 4;
+        group.push_back(move(tokens));
+        closeParagraph.push_back(&sent == &parts.back());
+        if (!batchNlp || positions >= 2048)
+          flush();
+      }
+      if (parts.empty()) {
+        flush();
+        extra.lsa.close();
+      }
     }
+    flush();
     auto div = [](double x, double y) { return y ? x / y : 0.; };
     Result m = {{"paragraphs", paragraphs},
                 {"sentences", ns},
