@@ -15,3 +15,4 @@
 2026-12-22T21:25:37Z	5484	efed3e0	Auditoria opcional por documento e API C++ aprovadas na integração. Limite JVM dependente de conteúdo confirmado em casos sintéticos. Sem corte artificial para reproduzir falhas.
 2026-12-22T21:33:00Z	5927	ccd19f6	Full com auditoria em 328,30 s, 25 sentenças omitidas em 17 documentos. Igualdade entre execuções nativas de 5k. Build só CPU e integração passaram. ASan e UBSan nas árvores oficiais e no estresse sem alertas.
 2026-12-22T21:57:18Z	7385	4789c80	2011/2016 integralmente iguais. Corrigido filtro de meios intervalos de dependência. Casos críticos passaram a criar 199904 e 199453 itens, exatamente como no original.
+2026-12-22T22:09:02Z	8089	e93aec0	CUDA 1 GPU 12 oficiais sem diferença. Campanha 2191/2195 após corrigir filtro de dependências. Controle com heap de 2048 MiB coincidiu nas 6 métricas dos 4 casos de JVM interrompida. Monitorando disponibilidade de GPU.
