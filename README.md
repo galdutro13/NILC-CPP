@@ -12,10 +12,10 @@ Executar da raiz. Cada entrada contém duas colunas UTF-8 não nulas, `document_
 source tools/env.sh
 "$D/build/nilc-cpp" extract --input "$D/data/official.parquet" \
   --output "$D/data/example.parquet" --models "$D/models" \
-  --threads 8 --profile full --batch-size 128 --prefetch 1
+  --threads 8 --profile full --batch-size 2048 --prefetch 0
 ```
 
-`--prefetch 1` antecipa a leitura de um lote em outra thread. `--prefetch 0` é o padrão. A saída padrão informa total de documentos, segundos internos e documentos por segundo. Defina `NILC_TIMING=1` para registrar tempos por componente e progresso em stderr. Os tempos de trabalhadores somam intervalos simultâneos. Os diagnósticos NILC_TRACE, NILC_LX e NILC_MALT podem conter texto. Só os ative com uma thread e redirecionamento privado.
+O lote padrão contém até 2.048 documentos. `--prefetch 1` antecipa a leitura de um lote em outra thread. `--prefetch 0` é o padrão. A saída padrão informa total de documentos, segundos internos e documentos por segundo. Defina `NILC_TIMING=1` para registrar tempos por componente e progresso em stderr. Os tempos de trabalhadores somam intervalos simultâneos. Os diagnósticos NILC_TRACE, NILC_LX e NILC_MALT podem conter texto. Só os ative com uma thread e redirecionamento privado.
 
 A API pública é [nilc/engine.hpp](include/nilc/engine.hpp). Crie uma instância por processo e reutilize-a entre lotes. A configuração de threads da biblioteca segue o OpenMP. As colunas de métricas são double. Quando a referência isolada falha em extremos de distribuições vazias, a CLI grava nulo. A API usa NaN para esses campos.
 

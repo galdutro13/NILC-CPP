@@ -69,7 +69,7 @@ int main(int argc, char **argv) try {
   auto profile = args.contains("--profile") ? args["--profile"] : "full";
   if (profile != "full" && profile != "core")
     throw invalid_argument("profile");
-  int batchSize = integer("--batch-size", 128);
+  int batchSize = integer("--batch-size", 2048);
   if (batchSize < 1 || batchSize > 8192)
     throw invalid_argument("batch size");
 
