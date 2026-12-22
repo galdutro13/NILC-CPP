@@ -1,0 +1,10 @@
+sample mode wall_s user_s system_s peak_rss_KiB
+pilot control 18.36 17.76 0.39 157000
+pilot slab 15.77 15.31 0.29 164800
+pilot p32 16.18 15.69 0.34 166228
+pilot p16 13.40 13.02 0.32 165400
+pilot p48 14.26 13.37 0.32 167804
+pilot p64 13.96 13.25 0.30 168068
+pilot p48 14.96 13.85 0.29 167332
+pilot p16 12.65 12.27 0.28 166328
+pilot p32 12.53 12.21 0.28 165248

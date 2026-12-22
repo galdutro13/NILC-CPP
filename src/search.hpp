@@ -5,8 +5,9 @@ struct Item {
   int i, j, state, tag, sub = -1;
   double score = -INFINITY, bound = -INFINITY;
   Item *left = nullptr, *right = nullptr;
-  bool done = false, registered = false;
-  vector<Item *> active;
+  int index = -1;
+  bool registered = false;
+  Item *first = nullptr, *last = nullptr, *next = nullptr;
 };
 #include "agenda.hpp"
 struct PC {
@@ -22,7 +23,7 @@ Tree parse(vector<string> tokens) const {
   int m = tokens.size(), n = m + 1;
   if (!m)
     return {};
-  if (n > 540) {
+  if (n > 700) {
     if (getenv("NILC_STRICT_LX"))
       throw length_error("LX chart memory");
     return {"LIMIT", {}};
@@ -45,7 +46,9 @@ Tree parse(vector<string> tokens) const {
   };
   // For long sentences store both orientations of the chart. Scores for
   // all split points then occupy consecutive lanes for a SIMD maximum.
-  const bool packed = n >= 64 && !getenv("NILC_SCALAR_CKY");
+  const char *threshold = getenv("NILC_PACK_AT");
+  const bool packed =
+      n >= (threshold ? atoi(threshold) : 16) && !getenv("NILC_SCALAR_CKY");
   struct Range {
     int first = INT_MAX, last = -1;
     void add(int k) {
@@ -209,6 +212,12 @@ Tree parse(vector<string> tokens) const {
           throw runtime_error("PCFG backtrace");
       }
     }
+    if (!merge && node.children.empty()) {
+      // JFlex joins fractions with NBSP. NLTK re-splits the printed
+      // terminal into multiple leaves under a single POS node.
+      for (size_t k = 0; (k = tokens[i].find(" ", k)) != string::npos; k += 2)
+        node.leaves++;
+    }
     if (!merge)
       parent.children.push_back(move(node));
   };
@@ -265,8 +274,8 @@ Tree parse(vector<string> tokens) const {
               auto &y = span(k, j).data[r.right];
               if (!isfinite(x.in) || !isfinite(y.in))
                 continue;
-              x.out = max(x.out, out + r.score + y.in);
-              y.out = max(y.out, out + r.score + x.in);
+              x.out = max(x.out, r.score + y.in + out);
+              y.out = max(y.out, r.score + x.in + out);
             }
           }
         }
@@ -283,8 +292,8 @@ Tree parse(vector<string> tokens) const {
               auto &b = right.data[r.right];
               if (!isfinite(b.in))
                 continue;
-              a.out = max(a.out, out + r.score + b.in);
-              b.out = max(b.out, out + r.score + a.in);
+              a.out = max(a.out, r.score + b.in + out);
+              b.out = max(b.out, r.score + a.in + out);
             }
         }
     }
@@ -346,12 +355,51 @@ Tree parse(vector<string> tokens) const {
             b.out = max(b.out, v + a.in);
             half(k, u, k).out = max(half(k, u, k).out, v + a.in + b.in);
           }
-  struct Entry {
-    double value;
-    Item *item;
-    bool operator<(const Entry &b) const { return value < b.value; }
-  };
-  priority_queue<Entry> queue;
+  // ArrayHeap only moves strictly better scores. Updating in place and
+  // choosing the left child on ties both affect equally scored parses.
+  struct Agenda {
+    vector<Item *> entries;
+    static double score(Item *x) { return x->score + x->bound; }
+    void place(int i, Item *x) {
+      entries[i] = x;
+      x->index = i;
+    }
+    void push(Item *x) {
+      int i = x->index;
+      if (i < 0) {
+        i = entries.size();
+        entries.push_back(x);
+      }
+      while (i > 0) {
+        int parent = (i - 1) / 2;
+        if (score(entries[parent]) >= score(x))
+          break;
+        place(i, entries[parent]);
+        i = parent;
+      }
+      place(i, x);
+    }
+    Item *pop() {
+      Item *best = entries.front();
+      best->index = -1;
+      Item *last = entries.back();
+      entries.pop_back();
+      int n = entries.size(), i = 0;
+      if (n) {
+        while (i * 2 + 1 < n) {
+          int k = i * 2 + 1;
+          if (k + 1 < n && score(entries[k + 1]) > score(entries[k]))
+            ++k;
+          if (score(last) >= score(entries[k]))
+            break;
+          place(i, entries[k]);
+          i = k;
+        }
+        place(i, last);
+      }
+      return best;
+    }
+  } queue;
   Registry items;
   auto code = [](int i, int j, int s, int t, int sub = -1) {
     return ((((uint64_t(i) * 541 + j) * 224 + s) * 32 + t) * 225 + sub + 1);
@@ -371,13 +419,13 @@ Tree parse(vector<string> tokens) const {
       x.left = left;
       x.right = right;
     }
-    x.done = false;
+
     if (isfinite(v + bound))
-      queue.push({v + bound, &x});
+      queue.push(&x);
   };
   auto outside = [&](int i, int j, int state, int t) -> double {
     if (j == n)
-      return i == m ? best : 0.;
+      return i == m ? double(span(i, j).data[state].out) + best : 0.;
     return double(span(i, j).data[state].out) +
            (half(i, t, i).out + half(i, t, j).out);
   };
@@ -402,12 +450,8 @@ Tree parse(vector<string> tokens) const {
     offer(h->i, h->j, h->state, h->tag, -1, a->score + h->score,
           outside(h->i, h->j, h->state, h->tag), a, h);
   };
-  while (!queue.empty()) {
-    auto [value, x] = queue.top();
-    queue.pop();
-    if (x->done || value < x->score + x->bound)
-      continue;
-    x->done = true;
+  while (!queue.entries.empty()) {
+    auto x = queue.pop();
     int i = x->i, j = x->j, s = x->state, t = x->tag;
     if (x->sub < 0 && s == 0 && i == 0 && j == n)
       return finish(x);
@@ -418,15 +462,20 @@ Tree parse(vector<string> tokens) const {
           j == n ? code(m, n, x->sub, 0) : code(i, x->left->i, x->sub, t);
       auto head = items.locate(index * 541).item;
       if (head) {
-        if (!x->registered)
-          head->active.push_back(x);
+        if (!x->registered) {
+          if (head->last)
+            head->last->next = x;
+          else
+            head->first = x;
+          head->last = x;
+        }
         x->registered = true;
         combine(head, x);
       }
 
       continue;
     }
-    for (auto hook : x->active)
+    for (auto hook = x->first; hook; hook = hook->next)
       combine(x, hook);
     if (j < n && !x->registered) {
       for (auto rule : binary[s])

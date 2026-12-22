@@ -5,14 +5,27 @@ import pyarrow.parquet as pq
 
 root = pathlib.Path(os.environ["D"]) / "data"
 ref, output, label = sys.argv[1:]
-cols = next(pq.ParquetFile(root / output).iter_batches(batch_size=1)).schema.names[1:]
+schema = pq.ParquetFile(root / output).schema_arrow
+cols = schema.names[1:]
+assert schema.names[0] == "document_id"
+profiles = [
+    sorted(pathlib.Path("tools", name).read_text().strip().split(","))
+    for name in ("profile", "core")
+]
+assert cols in profiles, "unexpected metric schema"
+assert all(str(schema.field(k).type) == "double" for k in cols)
 rows = {}
 for line in (root / ref).open():
     if not line.endswith("\n"):
         continue
     r = json.loads(line)
     assert r["id"] not in rows
+    if "values" in r:
+        assert sorted(r["values"]) == cols, (
+            "reference and output have different metric sets"
+        )
     rows[r["id"]] = r
+assert rows
 counts = {k: collections.Counter() for k in cols}
 failed = collections.Counter()
 diag = open(root / (label + ".diff"), "w")

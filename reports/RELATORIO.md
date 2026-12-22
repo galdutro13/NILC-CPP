@@ -16,7 +16,7 @@ Por simples proporcionalidade, o perfil core a 5.000 documentos por 30,67 s leva
 
 ## Riscos em investigação
 
-A busca por constituintes e a projeção LSA podem crescer acentuadamente em entradas longas. A implementação atual recorre à PCFG para sentenças acima de 190 posições com marcador de fronteira. Acima de 540 posições, o limite do gráfico pode ocasionar omissão da sentença nas seis métricas de constituintes. A CLI avisa ao final. NILC_STRICT_LX=1 interrompe em vez de aceitar essa condição. Esses limites aproximam a pressão de memória do analisador Java e ainda precisam de validação. O custo de transferências CUDA e a escalabilidade com várias GPUs permanecem sem medição.
+A busca por constituintes e a projeção LSA podem crescer acentuadamente em entradas longas. A implementação atual recorre à PCFG para sentenças acima de 190 posições com marcador de fronteira. Acima de 700 posições, o limite do gráfico pode ocasionar omissão da sentença nas seis métricas de constituintes. A CLI avisa ao final. NILC_STRICT_LX=1 interrompe em vez de aceitar essa condição. Esses limites aproximam a pressão de memória do analisador Java e ainda precisam de validação. O custo de transferências CUDA e a escalabilidade com várias GPUs permanecem sem medição.
 
 ## Rastreabilidade
 

@@ -41,7 +41,7 @@ r = subprocess.run(
 bad = {row[0] for row in map(json.loads, (data / (tag + ".diff")).open())}
 if bad:
     pq.write_table(
-        subset(data / "reserve.parquet", bad),
+        subset(data / (fold + ".parquet"), bad),
         data / (tag + "-bad.parquet"),
         compression="zstd",
     )

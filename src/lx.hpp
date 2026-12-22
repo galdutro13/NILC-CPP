@@ -14,6 +14,7 @@ struct LX {
   struct Tree {
     string label;
     vector<Tree> children;
+    int leaves = 1;
   };
   vector<Terminal> terms[11000];
   vector<pair<int, float>> recovery[11000];
@@ -148,8 +149,10 @@ struct Syntax {
       if (getenv("NILC_LX"))
         cerr << "(" << x.label;
       if (x.children.empty()) {
-        y += depth;
-        values.push_back(cost);
+        for (int k = 0; k < x.leaves; k++) {
+          y += depth + k;
+          values.push_back(cost);
+        }
         if (getenv("NILC_LX"))
           cerr << ")";
         return x.label != "PNT";
