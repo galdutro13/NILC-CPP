@@ -13,3 +13,4 @@
 2026-12-22T21:06:49Z	4356	0d386b2	Lotes de inferência por documento passaram em CPU em 5000/5000 core. Teste em GPU pendente. Nova execução full com todos os ajustes em andamento.
 2026-12-22T21:20:10Z	5157	09b352c	5.000 full em 345,89 s em 12 threads. 1.039 dos primeiros 1.041 iguais em 152 métricas. Duas saídas truncadas pelo original, repetidas duas vezes. Ensaio de lotes de 128, 512 e 2048 em core completo.
 2026-12-22T21:25:37Z	5484	efed3e0	Auditoria opcional por documento e API C++ aprovadas na integração. Limite JVM dependente de conteúdo confirmado em casos sintéticos. Sem corte artificial para reproduzir falhas.
+2026-12-22T21:33:00Z	5927	ccd19f6	Full com auditoria em 328,30 s, 25 sentenças omitidas em 17 documentos. Igualdade entre execuções nativas de 5k. Build só CPU e integração passaram. ASan e UBSan nas árvores oficiais e no estresse sem alertas.

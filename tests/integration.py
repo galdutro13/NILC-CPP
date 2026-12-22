@@ -7,7 +7,7 @@ import pyarrow.parquet as pq
 root = pathlib.Path(os.environ["D"])
 models = root / "models"
 data = root / "data"
-exe = root / "build/nilc-cpp"
+exe = pathlib.Path(os.environ.get("NILC_CLI", root / "build/nilc-cpp"))
 samples = pq.read_table(data / "official.parquet")
 reference = {
     row["id"]: row["values"] for row in map(json.loads, open(data / "official.ref"))
