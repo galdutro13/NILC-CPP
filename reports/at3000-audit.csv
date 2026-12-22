@@ -1,0 +1,8 @@
+max_tokens_upper_bound,docs,trees,omitted,docs_with_omission,docs_with_divergence
+63,2257,138801,0,0,0
+127,588,95726,0,0,0
+179,73,18843,0,0,0
+197,14,4223,0,0,3
+299,46,7111,0,0,2
+699,40,10430,0,0,2
+inf,12,3141,14,12,0

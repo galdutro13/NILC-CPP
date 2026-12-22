@@ -2,3 +2,6 @@ filtered 0 301 301 301 0
 filtered 1 55 55 55 0
 filtered 2 122 122 122 0
 filtered 3 160 160 160 0
+diag3 0 55 55 55 0
+diag3 1 427 427 427 0
+diag3 2 258 258 258 0
