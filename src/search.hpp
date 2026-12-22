@@ -463,7 +463,11 @@ Tree parse(vector<string> tokens) const {
   vector<array<vector<Item *>, 224>> begins(n + 1), ends(n + 1);
   auto project = [&](Item *a, Item *b, int parent, float weight) {
     int h = a->i, k = b->i, j = b->j, u = a->tag, t = b->tag;
-    if (!possible[j][parent] || !isfinite(half(h, u, j).out))
+    // Java marks a dependency half-span possible only when both its
+    // inside and outside scores are finite. Even blocked hooks count
+    // toward the agenda limit once inserted.
+    if (!possible[j][parent] || !isfinite(half(h, u, j).out) ||
+        !isfinite(half(h, u, j).in))
       return;
     double bound = outside(h, j, parent, u) + span(h, k).data[a->state].in +
                    half(h, u, k).in;
