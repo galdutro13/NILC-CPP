@@ -1,5 +1,7 @@
 #pragma once
+#include "ptb.hpp"
 struct LX {
+ PTB tokenizer;
  struct Terminal{int word,state,tag;float lex[2];double stop[2][5];};
  struct Rule{int parent,right;float score;};
  struct Tree{string label;vector<Tree> children;};
@@ -13,13 +15,14 @@ struct LX {
  vector<Terminal> terms[11000];vector<pair<int,float>> recovery[11000];
  unordered_map<string,int> words;
  string names[224];
- vector<Rule> binary[224],unary[224],byRight[224];set<int> posStates;
+ vector<Rule> binary[224],unary[224],byRight[224],parents[224],singles[224];set<int> posStates;
  unordered_map<uint64_t,double> counts;
  double st,sw,stopSmooth,mix;
  static uint64_t key(int h,int ht,int w,int t,int dir,int bin){
    return (((((uint64_t(h+2)*32+(ht+2))*16384+w+2)*32+t+2)*2+dir)*4+bin+1);
  }
  void load(string dir){
+   tokenizer.load(dir);
    ifstream in(dir+"/lx.model");
    if(!(in>>st>>sw>>stopSmooth>>mix))throw runtime_error("lx.model");
    string line;getline(in,line);
@@ -29,8 +32,8 @@ struct LX {
      if(typ=='S'){getline(f,s);names[a]=s.substr(1);continue;}
      if(typ=='W'){getline(f,s);words[s.substr(1)]=a;continue;}
      if(typ=='F'){f>>b>>score;recovery[a].emplace_back(b,score);continue;}
-     if(typ=='B'){f>>b>>c>>score;binary[b].push_back({a,c,score});byRight[c].push_back({a,b,score});continue;}
-     if(typ=='U'){f>>b>>score;unary[b].push_back({a,0,score});continue;}
+     if(typ=='B'){f>>b>>c>>score;binary[b].push_back({a,c,score});byRight[c].push_back({a,b,score});parents[a].push_back({b,c,score});continue;}
+     if(typ=='U'){f>>b>>score;unary[b].push_back({a,0,score});singles[a].push_back({b,0,score});continue;}
      if(typ=='C'){f>>b>>c>>d>>e>>g>>val;counts[key(a,b,c,d,e,g)]=val;continue;}
      if(typ=='T'){
        auto &t=terms[a].emplace_back();t.word=a;f>>t.state>>t.tag;posStates.insert(t.state);

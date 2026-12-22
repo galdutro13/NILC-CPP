@@ -1,0 +1,21 @@
+# Registro de decisões
+
+## Referência e escopo
+
+A implementação original local em S/nilc, revisão 5416e430747530e0054a45259329a306d37c8b69, roda com o código montado somente para leitura sobre a imagem fixada em tools/env.sh. O banco temporário é restaurado a partir do dump da PoC. As versões das imagens são identificadas por digest. A interface de validação usa o perfil no_palavras_metrics. Os 48 campos que exigem PALAVRAS ficam fora das 152 métricas locais. A saída de produção é um Parquet por partição e o identificador original é preservado.
+
+Os perfis full e core contêm, respectivamente, 152 e 145 colunas. A única diferença consiste nas seis métricas de constituintes e na distância de dependência. As chamadas isoladas à referência são úteis para diagnóstico no perfil core. O teste principal do full usa values_for_text(...).as_flat_dict(). Ausência de valor, exceção, zero e NaN são registrados separadamente. O teste usa igualdade de valor após a regra da referência de cinco casas, sem tolerância absoluta adicional. Em extremos de vetores vazios, a chamada isolada produz ValueError para algumas métricas e a coluna Parquet correspondente fica nula. A exceção do perfil inteiro elimina a comparabilidade daquele documento e aparece em coluna própria.
+
+## Execução nativa
+
+* Processar lotes Arrow com agendamento dinâmico OpenMP por documento. Compartilhar pesos e dicionários imutáveis entre threads. Conservar a ordem nos índices de saída. A carga inicial de modelos deve ser medida separadamente do regime estacionário.
+* Reproduzir limpeza, Punkt, tokenização e inferência NLPNet. A matriz de pesos transposta permite SIMD sobre as 100 unidades sem reordenar o somatório de cada unidade. O CUDA experimental distribui os trabalhadores entre dispositivos explícitos, mantém pesos e buffers por thread e usa uma fila de execução por trabalhador. O Viterbi permanece em CPU.
+* Usar somas compatíveis com o tipo original. O arredondamento de float Python usa conversão decimal. As saídas NumPy pertinentes usam arredondamento ao inteiro mais próximo com desempate pelo par. As projeções LSA com matrizes e alvo em precisão simples empregam DGELSD e reconversão para float. As projeções em precisão dupla usam ortogonalização incremental com duas passagens. O comportamento acima de 299 sentenças precisa preservar a substituição da primeira coluna. A validação é empírica e não demonstra equivalência para entradas arbitrárias.
+* Converter modelos existentes em ambiente offline. A gramática CINTIL é específica do modelo distribuído. Os únicos arcos de dependência com núcleo à direita têm como núcleo a fronteira da sentença. Essa propriedade reduz o espaço de busca. A fila reproduz atualizações de itens já extraídos e o limite de trabalho. A análise de contingência usa a PCFG.
+* O OpenNLP usa feixe de três hipóteses. O modelo linear Malt usa transições arc-eager, as 22 características ordenadas e os pesos originais. Python, Java e PostgreSQL são utilizados apenas em conversão e referência.
+
+## Validação e retomada
+
+Os conjuntos são fixados por tools/sample.py e reports/folds.txt. Os documentos de reserve foram excluídos da PoC pelo identificador e pelo hash do texto, com amostragem estratificada. Depois de consultar divergências, rotular reexecuções do mesmo conjunto como regressão. A ordem de retorno assíncrono da referência privilegia textos curtos. Resultados sobre os primeiros documentos a terminar não estimam vazão do corpus.
+
+O diário reports/progress.tsv registra tempo ativo. O diretório privado D/state contém os horários, o uso do grupo de controle Docker e os contadores da campanha. Um arquivo .ref.tmp contém linhas completas já escritas. Para retomar uma campanha interrompida, preservar as linhas completas, processar somente IDs pendentes e verificar a unicidade antes de publicar a referência final. Não iniciar dois escritores para o mesmo arquivo. Não incluir o tempo de uma pausa entre sessões no orçamento. Pausas em que um benchmark segue em execução contam como tempo de trabalho.

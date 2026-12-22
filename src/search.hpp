@@ -7,6 +7,7 @@
    Item *left=nullptr,*right=nullptr;
    bool done=false,registered=false;vector<Item*> active;
  };
+#include "agenda.hpp"
  struct PC{
    float in=-INFINITY,out=-INFINITY;
    short split=-1,l=-1,r=-1;
@@ -16,19 +17,10 @@
    vector<int> states;
  };
  Tree parse(vector<string> tokens)const{
-   vector<string> ptb;
-   for(auto& word:tokens){
-     if(word=="—"||word=="–")word="--";
-     size_t pos=0;
-     for(size_t k=0;k<word.size();k++)if(word[k]=='_'){
-       if(pos<k)ptb.push_back(word.substr(pos,k-pos));
-       ptb.emplace_back("_");pos=k+1;
-     }
-     if(pos<word.size())ptb.push_back(word.substr(pos));
-   }
-   tokens.swap(ptb);
+   tokens=tokenizer.split(tokens);
    int m=tokens.size(),n=m+1;
-   if(n>256)throw length_error("LX sentence exceeds chart capacity");
+   if(!m)return {}; 
+   if(n>540){if(getenv("NILC_STRICT_LX"))throw length_error("LX chart memory");return {};}
    tokens.push_back(".$.");
    vector<vector<const Terminal*>> ts(n);
    for(int i=0;i<n;i++){
@@ -87,11 +79,25 @@
          else {go(edge->left);go(h->left);}
        }else go(edge->left);
      }else{
-       auto& p=span(i,j).data[state];
-       if(p.split==0)self(self,target,i,j,p.l,nullptr);
-       if(p.split>0){
-         self(self,target,i,p.split,p.l,nullptr);
-         self(self,target,p.split,j,p.r,nullptr);
+       const auto& p=span(i,j).data[state];
+       if(p.split!=-1){
+         auto matches=[&](double value){
+           return isfinite(value)&&abs(value-p.in)/(abs(value)+abs(p.in)+1e-10)<1e-5;
+         };
+         bool found=false;
+         for(int k=i+1;k<j&&!found;k++)for(auto rule:parents[state]){
+           if(matches(rule.score+span(i,k).data[rule.parent].in+span(k,j).data[rule.right].in)){
+             self(self,target,i,k,rule.parent,nullptr);
+             self(self,target,k,j,rule.right,nullptr);
+             found=true;break;
+           }
+         }
+         if(!found)for(auto rule:singles[state]){
+           if(rule.parent!=state&&matches(rule.score+span(i,j).data[rule.parent].in)){
+             self(self,target,i,j,rule.parent,nullptr);found=true;break;
+           }
+         }
+         if(!found)throw runtime_error("PCFG backtrace");
        }
      }
      if(!merge)parent.children.push_back(move(node));
@@ -107,7 +113,7 @@
      tree(tree,root,0,n,0,goal);
      return move(root.children.at(0));
    };
-   if(!isfinite(span(0,n).data[0].in))return finish(nullptr);
+   if(n>190||!isfinite(span(0,n).data[0].in))return finish(nullptr);
    vector<bitset<224>> possible(n+1);
    span(0,n).data[0].out=0;
    for(int len=n;len;len--)for(int i=0;i+len<=n;i++){
@@ -175,11 +181,11 @@
     }
    struct Entry{double value;Item* item;bool operator<(const Entry& b)const{return value<b.value;}};
    priority_queue<Entry> queue;
-   unordered_map<uint64_t,Item> items;
-   auto code=[](int i,int j,int s,int t,int sub=-1){return ((((uint64_t(i)*257+j)*224+s)*32+t)*225+sub+1);};
+   Registry items;
+   auto code=[](int i,int j,int s,int t,int sub=-1){return ((((uint64_t(i)*541+j)*224+s)*32+t)*225+sub+1);};
    auto offer=[&](int i,int j,int s,int t,int sub,double v,double bound,Item* left,Item* right){
-     auto [it,created]=items.try_emplace(code(i,j,s,t,sub)*257+(sub>=0?left->i:0));
-     auto& x=it->second;
+     auto oldSize=items.size();auto& x=items.entry(code(i,j,s,t,sub)*541+(sub>=0?left->i:0));
+     bool created=oldSize!=items.size();
      if(!created&&!(v>x.score+1e-10*(abs(v)+abs(x.score))))return;
      if(created)x=Item{i,j,s,t,sub,v,bound,left,right};
      else{x.score=v;x.left=left;x.right=right;}
@@ -212,8 +218,8 @@
      if(items.size()>=200000)break;
      if(x->sub>=0){
        auto index=j==n?code(m,n,x->sub,0):code(i,x->left->i,x->sub,t);
-       auto it=items.find(index*257);
-       if(it!=items.end()){if(!x->registered)it->second.active.push_back(x);x->registered=true;combine(&it->second,x);}
+       auto head=items.locate(index*541).item;
+       if(head){if(!x->registered)head->active.push_back(x);x->registered=true;combine(head,x);}
        
        continue;
      }

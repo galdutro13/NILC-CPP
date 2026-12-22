@@ -439,7 +439,7 @@ struct Model {
             tokens.push_back(move(token));
         }
         auto labels = net.predict(tokens);
-        if(profile==Profile::full){syntax.add(lx.parse(tokens));dependencies.add(malt.distance(tokens));}
+        if(profile==Profile::full){if(!tokens.empty()){auto tree=lx.parse(tokens);if(!tree.children.empty())syntax.add(tree);}dependencies.add(malt.distance(tokens));}
         extra.sentence(lex,tokens,labels,net.tags);
         if (getenv("NILC_TRACE")) {
           cerr << "S\n";
@@ -500,7 +500,7 @@ struct Model {
     if(profile==Profile::full){m["dep_distance"]=dependencies.value();syntax.publish(m);}
     extra.publish(m,lex,stats,text);
     for (auto &[k, v] : m) {
-      if((k.ends_with("_std")&&k.starts_with("lsa_"))||k=="lsa_span_mean"||k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
+      if((k.ends_with("_std")&&k.starts_with("lsa_"))||k=="personal_pronouns"||k=="mean_noun_phrase"||k=="std_noun_phrase"||k=="lsa_span_mean"||k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
       char buf[64];
       auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
       from_chars(buf, r.ptr, v);

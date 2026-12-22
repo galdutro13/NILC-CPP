@@ -4,6 +4,15 @@ import java.io.*;
 import java.util.*;
 class LxExport {
  public static void main(String[] args)throws Exception{
+  var lexer=Class.forName("edu.stanford.nlp.process.PTBLexer");
+  try(var out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream("ptb.bin")))){
+   for(var name:new String[]{"ZZ_CMAP","ZZ_ACTION","ZZ_ROWMAP","ZZ_TRANS","ZZ_ATTRIBUTE"}){
+    var field=lexer.getDeclaredField(name);field.setAccessible(true);Object buffer=field.get(null);
+    int n=java.lang.reflect.Array.getLength(buffer);
+    out.writeInt(Integer.reverseBytes(n));
+    for(int i=0;i<n;i++)out.writeInt(Integer.reverseBytes(java.lang.reflect.Array.getInt(buffer,i)));
+   }
+  }
   ParserData data=LexicalizedParser.getParserDataFromSerializedFile(args[0]);
   var parser=new LexicalizedParser(data);
   var dg=(MLEDependencyGrammar)data.dg;
