@@ -124,8 +124,8 @@ struct Punkt {
         continue;
       int c = ortho.contains(u) ? ortho.at(u) : 0;
       auto first = icu::UnicodeString::fromUTF8(b).char32At(0);
-      bool upper = u_isupper(first), yes = upper && (c & 112) && !(c & 4);
-      bool no = (u_islower(first) && ((c & 14) || !(c & 16))) ||
+      bool upper = u_isUUppercase(first), yes = upper && (c & 112) && !(c & 4);
+      bool no = (u_isULowercase(first) && ((c & 14) || !(c & 16))) ||
                 (b.size() == 1 && string(";:,.!?").contains(b));
       if ((a.find_first_not_of('.') == string::npos || abbrev(t)) && !ini) {
         if (yes || (upper && start.contains(u)))
@@ -143,7 +143,7 @@ struct Punkt {
 using Features = array<double, 70>;
 struct Network {
   unordered_map<string, int> words, suf[5];
-  vector<Features> unused;
+  array<double,35000> packed;
   vector<double> tables[7], hidden, offset, out, bias, trans;
   Features left, right;
   int rare;
@@ -175,6 +175,7 @@ struct Network {
     left = lookup(l);
     right = lookup(r);
     read(hidden, 35000);
+    for(int k=0;k<350;k++)for(int j=0;j<100;j++) packed[k*100+j]=hidden[j*350+k];
     read(offset, 100);
     read(out, 2600);
     read(bias, 26);
@@ -202,18 +203,18 @@ struct Network {
     for (int i = 0; i < u.length();) {
       auto c = u.char32At(i);
       letter |= u_isalpha(c);
-      lo |= u_islower(c);
-      up |= u_isupper(c);
+      lo |= u_isULowercase(c);
+      up |= u_isUUppercase(c);
       if (i) {
-        tailLo |= u_islower(c);
-        tailUp |= u_isupper(c);
+        tailLo |= u_isULowercase(c);
+        tailUp |= u_isUUppercase(c);
       }
       i += U16_LENGTH(c);
     }
     keys[1] = !letter     ? 2
               : lo && !up ? 0
               : u.countChar32() == 1 ||
-                      (u_isupper(u.char32At(0)) && tailLo && !tailUp)
+                      (u_isUUppercase(u.char32At(0)) && tailLo && !tailUp)
                   ? 1
                   : 3;
     for (int i = 0; i < 5 && i + 1 < u.countChar32(); i++) {
@@ -243,13 +244,12 @@ struct Network {
     vector<array<int, 26>> back(w.size());
     array<double, 26> prev{}, cur{};
     for (size_t i = 0; i < w.size(); i++) {
-      double h[100];
-      for (int j = 0; j < 100; j++)
-        h[j] = clamp(inner_product(hidden.data() + 350 * j,
-                                   hidden.data() + 350 * j + 350,
-                                   x.data() + 70 * i, 0.) +
-                         offset[j],
-                     -1., 1.);
+      alignas(64) double h[100]{};
+      for(int k=0;k<350;k++){
+        #pragma omp simd
+        for(int j=0;j<100;j++) h[j]+=packed[k*100+j]*x[i*70+k];
+      }
+      for(int j=0;j<100;j++)h[j]=clamp(h[j]+offset[j],-1.,1.);
       for (int j = 0; j < 26; j++) {
         double best = w.size() == 1 ? 0. : trans[676 + j];
         if (i) {
@@ -283,8 +283,29 @@ struct Model {
   Punkt pt, en;
   vector<pair<string, string>> replaces;
   vector<pair<Regex, string>> rules;
-  Regex clean{R"((?s)<(?P<name>.*)>.*?</(?P=name)>|<.*?>|\[...\]|\(\)|•)"},
-      trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
+  // Mirror the greedy capture and lazy closing match without regex backtracking.
+  static string strip(const string &s){
+    static const Regex special(R"((?s)\[...\]|\(\)|•|<)");
+    string result;
+    size_t prev=0;
+    special.scan(s,[&](auto o,int){
+      size_t i=o[0]; if(i<prev)return;
+      result.append(s,prev,i-prev);
+      prev=o[1];
+      if(s[i]!='<')return;
+      size_t end=s.find('>',i+1);
+      if(end==string::npos){result+='<';return;}
+      prev=end+1;
+      size_t best=0;
+      for(size_t j=s.find("</",prev);j!=string::npos;j=s.find("</",j+2)){
+        for(size_t k=0;i+1+k<j && j+2+k<s.size() && s[i+1+k]==s[j+2+k];k++){
+          if(s[i+1+k]=='>' && k+1>best){best=k+1;prev=j+2+best;}
+        }
+      }
+    });
+    return result.append(s,prev);
+  }
+  Regex trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
       realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"}, dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
   Model(string dir) {
@@ -347,7 +368,9 @@ struct Model {
     if (getenv("NILC_TRACE"))
       cerr << "DOC\n";
     Stats stats;
-    auto text = clean.sub(raw, "");
+    if(raw.size()>INT_MAX)throw length_error("document too large");
+    for(int32_t i=0,n=raw.size();i<n;){UChar32 cp; U8_NEXT(raw.data(),i,n,cp);if(cp<0)throw invalid_argument("UTF-8");}
+    auto text = strip(raw);
     for (auto &[a, b] : replaces) {
       size_t i = 0;
       while ((i = text.find(a, i)) != string::npos) {

@@ -25,5 +25,6 @@ def compute(line):
 subset=set(sys.argv[1].split(','))
 rp.lsa_space()
 rp.pos_tagger().load_tagger()
+if "freq_brwac" in subset:rp.brwac_frequencies();rp.brasileiro_frequencies()
 with mp.get_context('fork').Pool(int(sys.argv[2])) as pool:
     for result in pool.imap(compute,sys.stdin):print(json.dumps(result,default=float),flush=True)
