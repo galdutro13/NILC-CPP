@@ -19,6 +19,7 @@ def compute(line):
                         if m.column_name in subset:
                             try:out[m.column_name]=round(m.value_for_text(doc),5)
                             except ZeroDivisionError:out[m.column_name]=0
+                            except Exception as exc:out[m.column_name]=type(exc).__name__
             return dict(id=key,values=out,seconds=time.monotonic()-t0)
         except Exception as e:return dict(id=key,error=type(e).__name__,seconds=time.monotonic()-t0)
 subset=set(sys.argv[1].split(','))

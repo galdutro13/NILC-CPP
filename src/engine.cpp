@@ -1,0 +1,436 @@
+#include <unicode/locid.h>
+#include "nilc/engine.hpp"
+#include <bits/stdc++.h>
+#include <json-c/json.h>
+#include <unicode/uchar.h>
+#include <unicode/unistr.h>
+#define PCRE2_CODE_UNIT_WIDTH 8
+#include <pcre2.h>
+namespace nilc {
+using namespace std;
+namespace {
+using J = json_object *;
+J at(J o, const char *k) {
+  auto v = json_object_object_get(o, k);
+  if (!v)
+    throw runtime_error(k);
+  return v;
+}
+J item(J a, int i) { return json_object_array_get_idx(a, i); }
+string str(J o) {
+  if (!o)
+    throw runtime_error("Invalid model");
+  return json_object_get_string(o);
+}
+int num(J o) { return json_object_get_int(o); }
+string lower(string_view s) {
+  string r;
+  icu::UnicodeString::fromUTF8(icu::StringPiece(s.data(), s.size()))
+      .toLower(icu::Locale::getRoot())
+      .toUTF8String(r);
+  return r;
+}
+struct Regex {
+  shared_ptr<pcre2_code> re;
+  Regex(string p) {
+    int err;
+    size_t pos;
+    re.reset(pcre2_compile((PCRE2_SPTR)p.data(), p.size(),
+                           PCRE2_UTF | PCRE2_UCP, &err, &pos, nullptr),
+             pcre2_code_free);
+    if (!re)
+      throw runtime_error(p);
+    pcre2_jit_compile(re.get(), PCRE2_JIT_COMPLETE);
+  }
+  template <class F> void scan(const string &s, F f) const {
+    unique_ptr<pcre2_match_data, decltype(&pcre2_match_data_free)> d(
+        pcre2_match_data_create_from_pattern(re.get(), nullptr),
+        pcre2_match_data_free);
+    for (size_t i = 0; i < s.size();) {
+      int n = pcre2_match(re.get(), (PCRE2_SPTR)s.data(), s.size(), i,
+                          PCRE2_NO_UTF_CHECK, d.get(), nullptr);
+      if (n == -1)
+        return;
+      if (n < 0)
+        throw runtime_error("PCRE " + to_string(n));
+      auto o = pcre2_get_ovector_pointer(d.get());
+      f(o, n);
+      i = o[1];
+    }
+  }
+  string sub(const string &s, string_view replacement) const {
+    string r;
+    size_t last = 0;
+    scan(s, [&](auto o, int n) {
+      r.append(s, last, o[0] - last);
+      last = o[1];
+      for (size_t i = 0; i < replacement.size(); i++) {
+        if (replacement[i] == '$') {
+          int k = replacement[++i] - '0';
+          if (k < n && o[k * 2] != string::npos)
+            r.append(s, o[k * 2], o[k * 2 + 1] - o[k * 2]);
+        } else
+          r += replacement[i];
+      }
+    });
+    r.append(s, last);
+    return r;
+  }
+  vector<string> split(const string &s) const {
+    vector<string> ret;
+    scan(s, [&](auto o, int) { ret.push_back(s.substr(o[0], o[1] - o[0])); });
+    return ret;
+  }
+};
+struct Punkt {
+  unordered_set<string> ab, start, coll;
+  unordered_map<string, int> ortho;
+  void load(J j) {
+    auto fill = [](auto &a, J v) {
+      for (size_t i = 0; i < json_object_array_length(v); i++)
+        a.insert(str(item(v, i)));
+    };
+    fill(ab, at(j, "ab"));
+    fill(start, at(j, "start"));
+    fill(coll, at(j, "coll"));
+    json_object_object_foreach(at(j, "ortho"), k, v) { ortho[k] = num(v); }
+  }
+  bool boundary(const vector<string> &w) const {
+    static const Regex number(R"(^-?[.,]?\d[\d,.-]*\.?$)"),
+        initial(R"(^[^\W\d]\.$)");
+    auto type = [](const string &s) {
+      return number.sub(lower(s), "##number##");
+    };
+    auto abbrev = [&](string s) {
+      return ab.contains(s) || ab.contains(s.substr(s.rfind('-') + 1));
+    };
+    for (size_t i = 1; i < w.size(); i++) {
+      auto &a = w[i - 1], &b = w[i];
+      if (a == "!" || a == "?" || a == ".")
+        return true;
+      if (!a.ends_with('.'))
+        continue;
+      auto t = type(a), u = type(b);
+      if (t.ends_with('.'))
+        t.pop_back();
+      if (u.size() > 1 && u.ends_with('.') &&
+          u.find_first_not_of('.') != string::npos &&
+          !abbrev(u.substr(0, u.size() - 1)))
+        u.pop_back();
+      if (coll.contains(t + " " + u))
+        continue;
+      bool ini = !initial.split(a).empty();
+      if (ini && abbrev(t)) continue;
+      int c = ortho.contains(u) ? ortho.at(u) : 0;
+      auto first = icu::UnicodeString::fromUTF8(b).char32At(0);
+      bool upper = u_isupper(first), yes = upper && (c & 112) && !(c & 4);
+      bool no = (u_islower(first) && ((c & 14) || !(c & 16))) ||
+                (b.size() == 1 && string(";:,.!?").contains(b));
+      if ((a.find_first_not_of('.') == string::npos || abbrev(t)) && !ini) {
+        if (yes || (upper && start.contains(u)))
+          return true;
+        continue;
+      }
+      if ((ini || t == "##number##") &&
+          (no || (ini && !yes && upper && !(c & 112))))
+        continue;
+      return true;
+    }
+    return false;
+  }
+};
+using Features = array<double, 70>;
+struct Network {
+  unordered_map<string, int> words, suf[5];
+  vector<Features> unused;
+  vector<double> tables[7], hidden, offset, out, bias, trans;
+  Features left, right;
+  int rare;
+  vector<string> tags;
+  Features lookup(array<int, 7> keys) const {
+    Features r;
+    int pos = 0;
+    for (int i = 0; i < 7; i++) {
+      int width = i == 0 ? 50 : i == 1 ? 10 : 2;
+      for (int j = 0; j < width; j++)
+        r[pos++] = tables[i].at(keys[i] * width + j);
+    }
+    return r;
+  }
+  void load(J j, string path) {
+    ifstream f(path, ios::binary);
+    f.exceptions(ios::badbit | ios::failbit);
+    auto read = [&](auto &v, int n) {
+      v.resize(n);
+      f.read((char *)v.data(), n * 8);
+    };
+    array<int, 7> l, r;
+    for (int i = 0; i < 7; i++) {
+      auto shape = item(at(j, "sizes"), i);
+      read(tables[i], num(item(shape, 0)) * num(item(shape, 1)));
+      l[i] = num(item(at(j, "left"), i));
+      r[i] = num(item(at(j, "right"), i));
+    }
+    left = lookup(l);
+    right = lookup(r);
+    read(hidden, 35000);
+    read(offset, 100);
+    read(out, 2600);
+    read(bias, 26);
+    read(trans, 702);
+    rare = num(at(j, "rare"));
+    json_object_object_foreach(at(j, "words"), k, v) { words[k] = num(v); }
+    for (int i = 0; i < 5; i++) {
+      json_object_object_foreach(at(at(j, "suffix"), to_string(i + 1).c_str()),
+                                 s, id) {
+        suf[i][s] = num(id);
+      }
+    }
+    for (int i = 0; i < 26; i++)
+      tags.push_back(str(item(at(j, "tags"), i)));
+  }
+  Features convert(string token) const {
+    auto w = lower(token);
+    for (char &c : w)
+      if (c >= '0' && c <= '9')
+        c = '9';
+    array<int, 7> keys{};
+    keys[0] = words.contains(w) ? words.at(w) : rare;
+    auto u = icu::UnicodeString::fromUTF8(token);
+    bool letter = false, lo = false, up = false, tailLo = false, tailUp = false;
+    for (int i = 0; i < u.length();) {
+      auto c = u.char32At(i);
+      letter |= u_isalpha(c);
+      lo |= u_islower(c);
+      up |= u_isupper(c);
+      if (i) {
+        tailLo |= u_islower(c);
+        tailUp |= u_isupper(c);
+      }
+      i += U16_LENGTH(c);
+    }
+    keys[1] = !letter     ? 2
+              : lo && !up ? 0
+              : u.countChar32() == 1 ||
+                      (u_isupper(u.char32At(0)) && tailLo && !tailUp)
+                  ? 1
+                  : 3;
+    for (int i = 0; i < 5 && i + 1 < u.countChar32(); i++) {
+      string suffix;
+      u.tempSubString(u.moveIndex32(u.length(), -i - 1)).toUTF8String(suffix);
+      static const Regex digit(R"(\d)");
+      suffix = lower(digit.sub(suffix, "9"));
+      if (suf[i].contains(suffix))
+        keys[2 + i] = suf[i].at(suffix);
+    }
+    return lookup(keys);
+  }
+  vector<int> predict(const vector<string> &w) const {
+    if (w.empty())
+      return {};
+    vector<double> x;
+    x.reserve((w.size() + 4) * 70);
+    auto add = [&](const Features &f) {
+      x.insert(x.end(), f.begin(), f.end());
+    };
+    add(left);
+    add(left);
+    for (auto &s : w)
+      add(convert(s));
+    add(right);
+    add(right);
+    vector<array<int, 26>> back(w.size());
+    array<double, 26> prev{}, cur{};
+    for (size_t i = 0; i < w.size(); i++) {
+      double h[100];
+      for (int j = 0; j < 100; j++)
+        h[j] = clamp(inner_product(hidden.data() + 350 * j,
+                                   hidden.data() + 350 * j + 350,
+                                   x.data() + 70 * i, 0.) +
+                         offset[j],
+                     -1., 1.);
+      for (int j = 0; j < 26; j++) {
+        double best = w.size() == 1 ? 0. : trans[676 + j];
+        if (i) {
+          best = -INFINITY;
+          for (int k = 0; k < 26; k++) {
+            double score = prev[k] + trans[k * 26 + j];
+            if (score > best) {
+              best = score;
+              back[i][j] = k;
+            }
+          }
+        }
+        cur[j] = best + (inner_product(out.data() + 100 * j,
+                                       out.data() + 100 * j + 100, h, 0.) +
+                         bias[j]);
+      }
+      prev = cur;
+    }
+    vector<int> labels(w.size());
+    labels.back() = max_element(prev.begin(), prev.end()) - prev.begin();
+    for (size_t i = w.size() - 1; i > 0; i--)
+      labels[i - 1] = back[i][labels[i]];
+    return labels;
+  }
+};
+} // namespace
+struct Model {
+  Network net;
+  Punkt pt, en;
+  vector<pair<string, string>> replaces;
+  vector<pair<Regex, string>> rules;
+  Regex clean{R"((?s)<(?P<name>.*)>.*?</(?P=name)>|<.*?>|\[...\]|\(\)|•)"},
+      trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
+      realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"}, dash{R"(^[—–―-]+$)"};
+  Regex end{""}, word{""};
+  Model(string dir) {
+    unique_ptr<json_object, decltype(&json_object_put)> doc(
+        json_object_from_file((dir + "/config.json").c_str()), json_object_put);
+    auto j = doc.get();
+    if (!j)
+      throw runtime_error("Missing model config");
+    net.load(j, dir + "/weights");
+    pt.load(at(j, "pt"));
+    en.load(at(j, "en"));
+    end = Regex(str(at(j, "end")));
+    word = Regex(str(at(j, "word")));
+    for (auto name : {"repls", "rules"}) {
+      auto a = at(j, name);
+      for (size_t i = 0; i < json_object_array_length(a); i++) {
+        auto pair = item(a, i);
+        auto p = str(item(pair, 0)), r = str(item(pair, 1));
+        if (string(name) == "repls")
+          replaces.emplace_back(p, r);
+        else
+          rules.emplace_back(Regex(p.empty() ? "(?!)" : p), r);
+      }
+    }
+  }
+  vector<string> sentences(const string &s, const Punkt &p) const {
+    vector<string> result;
+    size_t start = 0, prior = 0, at = 0, stop = 0, next = 0, after = 0;
+    auto flush = [&] {
+      if (!stop || stop <= start ||
+          !p.boundary(word.split(s.substr(prior, after - prior))))
+        return;
+      auto tail = s.substr(next, min(s.size() - next, size_t(128)));
+      realign.scan(tail, [&](auto o, int) {
+        stop = next; next += o[1];
+        stop += tail.substr(0, o[1]).find_last_not_of(" \n\t\r") + 1;
+      });
+      result.push_back(s.substr(start, stop - start));
+      start = next;
+    };
+    end.scan(s, [&](auto o, int n) {
+      auto pos = s.substr(at, o[0] - at).find_last_of(" \t\r\n\v\f");
+      size_t base = (pos != string::npos && pos) ? at + pos + 1 : prior;
+      if (at <= base)
+        flush();
+      prior = base;
+      at = o[0];
+      stop = o[1];
+      after = o[3];
+      next = n >= 3 ? o[4] : stop;
+    });
+    flush();
+    if (start < s.size())
+      result.push_back(s.substr(start));
+    return result;
+  }
+  Result analyze(string raw) const {
+    if(getenv("NILC_TRACE"))cerr<<"DOC\n";
+    auto text = clean.sub(raw, "");
+    for (auto &[a, b] : replaces) {
+      size_t i = 0;
+      while ((i = text.find(a, i)) != string::npos) {
+        text.replace(i, a.size(), b);
+        i += b.size();
+      }
+    }
+    double paragraphs = 0, ns = 0, n = 0, verbs = 0, nouns = 0, adj = 0,
+           adv = 0, pro = 0, cw = 0, fw = 0;
+    istringstream lines(text);
+    string line;
+    while (getline(lines, line)) {
+      line = trim.sub(line, "");
+      if (line.empty())
+        continue;
+      paragraphs++;
+      for (auto &sent : sentences(line, pt)) {
+        ns++;
+        vector<string> tokens;
+        for (auto t : sentences(sent, en)) {
+          int idx = 0;
+          for (auto &[r, repl] : rules) {
+            if (idx++ == 17)
+              t = " " + t + " ";
+            else
+              t = r.sub(t, repl);
+          }
+          for (auto &token : space.split(t))
+            tokens.push_back(move(token));
+        }
+        auto labels = net.predict(tokens);
+        if(getenv("NILC_TRACE")){cerr<<"S\n";for(size_t j=0;j<tokens.size();j++)cerr<<tokens[j]<<" "<<((tokens[j]=="&"||!dash.split(tokens[j]).empty())?"PU":net.tags[labels[j]])<<"\n";}
+        for (size_t i = 0; i < labels.size(); i++) {
+          auto &tag = net.tags[labels[i]];
+          if (tag == "PU" || tokens[i] == "&" || !dash.split(tokens[i]).empty())
+            continue;
+          n++;
+          bool v = tag == "V" || tag == "PCP" || tag == "VAUX",
+               noun = tag == "N" || tag == "NPROP", a = tag == "ADJ",
+               ad = tag == "ADV" || tag == "PREP+ADV" || tag == "PDEN",
+               pron = tag.contains("PRO") && !noun;
+          verbs += v;
+          nouns += noun;
+          adj += a;
+          adv += ad;
+          pro += pron;
+          cw += v || noun || a || ad;
+          fw += pron || tag.starts_with("PREP") || tag == "ART" ||
+                tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
+                tag.starts_with("ADV-KS");
+        }
+      }
+    }
+    auto div = [](double x, double y) { return y ? x / y : 0.; };
+    Result m = {{"paragraphs", paragraphs},
+                {"sentences", ns},
+                {"words", n},
+                {"words_per_sentence", div(n, ns)},
+                {"sentences_per_paragraph", div(ns, paragraphs)},
+                {"verbs", div(verbs, n)},
+                {"adverbs", div(adv, n)},
+                {"noun_ratio", div(nouns, n)},
+                {"adjective_ratio", div(adj, n)},
+                {"pronoun_ratio", div(pro, n)},
+                {"content_words", div(cw, n)},
+                {"function_words", div(fw, n)},
+                {"content_density", div(cw, fw)},
+                {"ratio_function_to_content_words", div(fw, cw)}};
+    for (auto &[k, v] : m) {
+      char buf[64];
+      auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
+      from_chars(buf, r.ptr, v);
+    }
+    return m;
+  }
+};
+Engine::Engine(string dir) : model(make_shared<Model>(dir)) {}
+vector<Result> Engine::process_batch(const vector<string> &texts) const {
+  vector<Result> ret(texts.size());
+  vector<exception_ptr> err(texts.size());
+#pragma omp parallel for schedule(dynamic, 1)
+  for (size_t i = 0; i < texts.size(); i++)
+    try {
+      ret[i] = model->analyze(texts[i]);
+    } catch (...) {
+      err[i] = current_exception();
+    }
+  for (auto &e : err)
+    if (e)
+      rethrow_exception(e);
+  return ret;
+}
+} // namespace nilc
