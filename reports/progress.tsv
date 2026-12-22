@@ -5,3 +5,4 @@
 2026-12-22T20:20:56Z	1603	19171c9	146 métricas. Malt 2701 tokens iguais em official. Edge full 206 comparáveis e 2 ValueError.
 2026-12-22T20:27:32Z	1999	a397cf9	152 métricas, 165 árvores idênticas, 12 documentos oficiais. Execução CPU 4,31516 s, original 4 processos 26,14 s. Aguardando validação externa.
 2026-12-22T20:33:41Z	2368	8b0d29e	Core CPU reserve 5000 sem divergências após corrigir arredondamento NumPy, 14 ValueError convertidos em nulo em um documento. Full 64 iniciais em diagnóstico.
+2026-12-22T20:36:29Z	2536	1d5938e	Perfil completo em validação reserva por IDs, watch e logs em D/state. Cache limitado por thread, leitura assíncrona opcional, saída sem sobrescrita.

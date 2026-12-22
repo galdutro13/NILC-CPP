@@ -1,3 +1,6 @@
+#include <future>
+#include <unistd.h>
+#include <set>
 #include <sstream>
 #include <cmath>
 #include "nilc/engine.hpp"
@@ -22,8 +25,12 @@ void check(Status s) {
 int main(int argc, char **argv) try {
   double start = omp_get_wtime();
   std::map<string, string> args;
-  for (int i = 2; i + 1 < argc; i += 2)
+  const set<string> allowed={"--input","--output","--threads","--models","--profile","--devices","--batch-size","--prefetch"};
+  if(argc%2)throw invalid_argument("missing option value");
+  for (int i = 2; i + 1 < argc; i += 2){
+    if(!allowed.contains(argv[i])||args.contains(argv[i]))throw invalid_argument(argv[i]);
     args[argv[i]] = argv[i + 1];
+  }
   if (argc < 2 || string(argv[1]) != "extract" || !args.contains("--input") ||
       !args.contains("--output") || !args.contains("--models"))
     throw runtime_error(
@@ -46,7 +53,11 @@ int main(int argc, char **argv) try {
   nilc::Engine engine(args["--models"],devices,profile=="full"?nilc::Profile::full:nilc::Profile::core);
   auto file = get(io::ReadableFile::Open(args["--input"]));
   auto reader = get(parquet::arrow::OpenFile(file, default_memory_pool()));
-  reader->set_batch_size(128);
+  int batchSize=args.contains("--batch-size")?stoi(args.at("--batch-size")):128;
+  if(batchSize<1||batchSize>8192)throw invalid_argument("batch size");
+  reader->set_batch_size(batchSize);
+  bool prefetch=args.contains("--prefetch")&&args.at("--prefetch")=="1";
+  double ready=omp_get_wtime();
   shared_ptr<Schema> sch;
   check(reader->GetSchema(&sch));
   vector<int> indices;
@@ -63,17 +74,25 @@ int main(int argc, char **argv) try {
   auto path = args["--output"];
   if (filesystem::exists(path))
     throw runtime_error("Output exists");
-  auto out = get(io::FileOutputStream::Open(path + ".tmp"));
+  struct Pending{
+    string name;
+    ~Pending(){error_code ec;filesystem::remove(name,ec);}
+  } pending{path+".tmp."+to_string(getpid())};
+  auto out=get(io::FileOutputStream::Open(pending.name));
   unique_ptr<parquet::arrow::FileWriter> writer;
   long count = 0;
-  while (auto batch = get(stream->Next())) {
+  auto next=[&](){return async(prefetch?launch::async:launch::deferred,[&]{return get(stream->Next());});};
+  auto current=next();
+  double work=0;
+  while(auto batch=current.get()){
+    current=next();
     auto text = static_pointer_cast<StringArray>(batch->column(1));
     if (text->null_count() || batch->column(0)->null_count())
       throw runtime_error("null input");
     vector<string> texts;
     for (int i = 0; i < text->length(); i++)
       texts.push_back(text->GetString(i));
-    auto results = engine.process_batch(texts);
+    double begin=omp_get_wtime();auto results = engine.process_batch(texts);work+=omp_get_wtime()-begin;
     if (results.empty())
       continue;
     vector<shared_ptr<Array>> arrays{batch->column(0)};
@@ -91,14 +110,15 @@ int main(int argc, char **argv) try {
           *schema, default_memory_pool(), out));
     check(writer->WriteRecordBatch(
         *RecordBatch::Make(schema, results.size(), arrays)));
-    count += results.size();
+    count += results.size();if(getenv("NILC_TIMING"))cerr<<"progress "<<count<<" "<<omp_get_wtime()-start<<"\n";
   }
   if (!writer)
     throw runtime_error("empty input");
   check(writer->Close());
   check(out->Close());
-  filesystem::rename(path + ".tmp", path);
+  filesystem::create_hard_link(pending.name,path);
   double s = omp_get_wtime() - start;
+  if(getenv("NILC_TIMING"))cerr<<"startup="<<ready-start<<" batch_work="<<work<<" other="<<s-work-(ready-start)<<"\n";
   cout << count << " " << s << " " << count / s << "\n";
 } catch (exception &e) {
   cerr << e.what() << "\n";

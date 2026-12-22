@@ -1,0 +1,8 @@
+build/
+__pycache__/
+*.parquet
+*.out
+*.ref
+*.tmp
+*.trace
+*.log

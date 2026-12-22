@@ -20,7 +20,7 @@
    tokens=tokenizer.split(tokens);
    int m=tokens.size(),n=m+1;
    if(!m)return {}; 
-   if(n>540){if(getenv("NILC_STRICT_LX"))throw length_error("LX chart memory");return {};}
+   if(n>540){if(getenv("NILC_STRICT_LX"))throw length_error("LX chart memory");return {"LIMIT",{}};}
    tokens.push_back(".$.");
    vector<vector<const Terminal*>> ts(n);
    for(int i=0;i<n;i++){

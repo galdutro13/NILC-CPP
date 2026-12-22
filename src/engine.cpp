@@ -297,6 +297,43 @@ struct Network {
 #include "dependency.hpp"
 #include "lx.hpp"
 struct Model {
+  mutable array<atomic<double>,6> seconds{};
+  mutable atomic<size_t> hits=0,skipped=0,total=0;
+  bool measure=getenv("NILC_TIMING");
+  ~Model(){
+    if(measure){
+      cerr<<"worker_seconds";
+      int i=0;
+      for(auto key:{"text","kenlm","nlpnet","lx","malt","metrics"})cerr<<" "<<key<<"="<<seconds[i++].load();
+      cerr<<" hits="<<hits<<" skipped="<<skipped<<" trees="<<total<<"\n";
+    }
+    if(skipped)cerr<<"LX omitted "<<skipped<<" sentences above chart capacity\n";
+  }
+  void parse(const vector<string>& tokens,Syntax& syntax)const{
+    if(tokens.empty())return;
+    struct Cache{unsigned long long revision{};unordered_map<string,LX::Tree> data;size_t bytes=0;};
+    thread_local Cache cache;
+    if(cache.revision!=net.revision||cache.bytes>8*1024*1024){
+      cache.data.clear();cache.bytes=0;cache.revision=net.revision;
+    }
+    string key;
+    for(auto& token:tokens){key+=token;key+=' ';}
+    if(measure)total++;
+    if(auto it=cache.data.find(key);it!=cache.data.end()){
+      if(measure)hits++;
+      syntax.add(it->second);return;
+    }
+    auto tree=lx.parse(tokens);
+    if(tree.children.empty()){
+      if(tree.label=="LIMIT")skipped++;
+      return;
+    }
+    syntax.add(tree);
+    if(tokens.size()<=180&&!getenv("NILC_NO_CACHE")){
+      cache.bytes+=key.size()+tokens.size()*300+512;
+      cache.data.emplace(move(key),move(tree));
+    }
+  }
   Profile profile;
   Malt malt;
   LX lx;
@@ -396,6 +433,13 @@ struct Model {
   Result analyze(string raw) const {
     if (getenv("NILC_TRACE"))
       cerr << "DOC\n";
+    double last=measure?omp_get_wtime():0;
+    auto mark=[&](int stage){
+      if(measure){
+        double now=omp_get_wtime();
+        seconds[stage].fetch_add(now-last,memory_order_relaxed);last=now;
+      }
+    };
     Stats stats;
     Extra extra;
     Mean entropy;
@@ -424,9 +468,9 @@ struct Model {
       paragraphs++;
       for (auto &sent : sentences(line, pt)) {
         ns++;
-        auto clean=trim.sub(spaces.sub(invalid.sub(parens.sub(nums.sub(quotes.sub(sent,"\""),"<NUM>")," ")," ")," "),"");
+        mark(0);auto clean=trim.sub(spaces.sub(invalid.sub(parens.sub(nums.sub(quotes.sub(sent,"\""),"<NUM>")," ")," ")," "),"");
         if(!clean.empty())entropy.add(-1./icu::UnicodeString::fromUTF8(clean).countChar32()*lm::base::ScoreSentence(language.get(),clean.c_str()));
-        vector<string> tokens;
+        mark(1); vector<string> tokens;
         for (auto t : sentences(sent, en)) {
           int idx = 0;
           for (auto &[r, repl] : rules) {
@@ -438,8 +482,8 @@ struct Model {
           for (auto &token : space.split(t))
             tokens.push_back(move(token));
         }
-        auto labels = net.predict(tokens);
-        if(profile==Profile::full){if(!tokens.empty()){auto tree=lx.parse(tokens);if(!tree.children.empty())syntax.add(tree);}dependencies.add(malt.distance(tokens));}
+        mark(0);auto labels = net.predict(tokens);mark(2);
+        if(profile==Profile::full){parse(tokens,syntax);mark(3);dependencies.add(malt.distance(tokens));mark(4);}
         extra.sentence(lex,tokens,labels,net.tags);
         if (getenv("NILC_TRACE")) {
           cerr << "S\n";
@@ -474,7 +518,7 @@ struct Model {
           stats.add(lex, lower(tokens[i]), tag, v, noun, a, ad, pron, c, f);
         }
         stats.finish(tokens.size());
-        extra.finish();
+        extra.finish();mark(5);
       }
       extra.lsa.close();
     }
@@ -505,20 +549,25 @@ struct Model {
       auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
       from_chars(buf, r.ptr, v);
     }
-    return m;
+    mark(5);return m;
   }
 };
 Engine::Engine(string dir,vector<int> devices,Profile p) : model(make_shared<Model>(dir,move(devices),p)) {}
 vector<Result> Engine::process_batch(const vector<string> &texts) const {
   vector<Result> ret(texts.size());
   vector<exception_ptr> err(texts.size());
+  vector<size_t> order(texts.size());
+  iota(order.begin(),order.end(),0);
+  if(!getenv("NILC_TRACE")&&!getenv("NILC_LX")&&!getenv("NILC_MALT"))
+    stable_sort(order.begin(),order.end(),[&](size_t a,size_t b){return texts[a].size()>texts[b].size();});
 #pragma omp parallel for schedule(dynamic, 1)
-  for (size_t i = 0; i < texts.size(); i++)
-    try {
+  for (size_t j = 0; j < texts.size(); j++){
+    auto i=order[j];try {
       ret[i] = model->analyze(texts[i]);
     } catch (...) {
       err[i] = current_exception();
     }
+  }
   for (auto &e : err)
     if (e)
       rethrow_exception(e);
