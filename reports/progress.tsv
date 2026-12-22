@@ -7,3 +7,4 @@
 2026-12-22T20:33:41Z	2368	8b0d29e	Core CPU reserve 5000 sem divergências após corrigir arredondamento NumPy, 14 ValueError convertidos em nulo em um documento. Full 64 iniciais em diagnóstico.
 2026-12-22T20:36:29Z	2536	1d5938e	Perfil completo em validação reserva por IDs, watch e logs em D/state. Cache limitado por thread, leitura assíncrona opcional, saída sem sobrescrita.
 2026-12-22T20:37:31Z	2598	2c13477	Verificação de hashes e integração aprovada. 64/64 full após correções na escolha da árvore. Referência integral e benchmark full em curso.
+2026-12-22T20:43:12Z	2939	e2fb361	CKY triangular SIMD, 165 árvores e CTest com sucesso, estresse 1,17–1,23 s vs 9,44–10,08 s escalar. Candidato em teste com 288 entradas.

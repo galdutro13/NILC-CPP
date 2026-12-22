@@ -148,9 +148,9 @@ using Features = array<double, 70>;
 struct Network {
   vector<int> devices;
   static inline atomic<unsigned long long> nextId{1};
-  unsigned long long revision=nextId++;
+  unsigned long long revision = nextId++;
   unordered_map<string, int> words, suf[5];
-  array<double,35000> packed;
+  array<double, 35000> packed;
   vector<double> tables[7], hidden, offset, out, bias, trans;
   Features left, right;
   int rare;
@@ -182,7 +182,9 @@ struct Network {
     left = lookup(l);
     right = lookup(r);
     read(hidden, 35000);
-    for(int k=0;k<350;k++)for(int j=0;j<100;j++) packed[k*100+j]=hidden[j*350+k];
+    for (int k = 0; k < 350; k++)
+      for (int j = 0; j < 100; j++)
+        packed[k * 100 + j] = hidden[j * 350 + k];
     read(offset, 100);
     read(out, 2600);
     read(bias, 26);
@@ -250,21 +252,25 @@ struct Network {
     add(right);
     vector<double> gpu;
 #ifdef NILC_CUDA
-    if(!devices.empty()){
-      gpu.resize(26*w.size());
-      dense_cuda(devices[omp_get_thread_num()%devices.size()],revision,packed.data(),offset.data(),out.data(),bias.data(),x.data(),gpu.data(),w.size());
+    if (!devices.empty()) {
+      gpu.resize(26 * w.size());
+      dense_cuda(devices[omp_get_thread_num() % devices.size()], revision,
+                 packed.data(), offset.data(), out.data(), bias.data(),
+                 x.data(), gpu.data(), w.size());
     }
 #endif
     vector<array<int, 26>> back(w.size());
     array<double, 26> prev{}, cur{};
     for (size_t i = 0; i < w.size(); i++) {
       alignas(64) double h[100]{};
-      if(gpu.empty()){
-      for(int k=0;k<350;k++){
-        #pragma omp simd
-        for(int j=0;j<100;j++) h[j]+=packed[k*100+j]*x[i*70+k];
-      }
-      for(int j=0;j<100;j++)h[j]=clamp(h[j]+offset[j],-1.,1.);
+      if (gpu.empty()) {
+        for (int k = 0; k < 350; k++) {
+#pragma omp simd
+          for (int j = 0; j < 100; j++)
+            h[j] += packed[k * 100 + j] * x[i * 70 + k];
+        }
+        for (int j = 0; j < 100; j++)
+          h[j] = clamp(h[j] + offset[j], -1., 1.);
       }
       for (int j = 0; j < 26; j++) {
         double best = w.size() == 1 ? 0. : trans[676 + j];
@@ -278,9 +284,12 @@ struct Network {
             }
           }
         }
-        cur[j] = best + (!gpu.empty()?gpu[i*26+j]:inner_product(out.data() + 100 * j,
-                                       out.data() + 100 * j + 100, h, 0.) +
-                         bias[j]);
+        cur[j] =
+            best + (!gpu.empty()
+                        ? gpu[i * 26 + j]
+                        : inner_product(out.data() + 100 * j,
+                                        out.data() + 100 * j + 100, h, 0.) +
+                              bias[j]);
       }
       prev = cur;
     }
@@ -297,41 +306,58 @@ struct Network {
 #include "dependency.hpp"
 #include "lx.hpp"
 struct Model {
-  mutable array<atomic<double>,6> seconds{};
-  mutable atomic<size_t> hits=0,skipped=0,total=0;
-  bool measure=getenv("NILC_TIMING");
-  ~Model(){
-    if(measure){
-      cerr<<"worker_seconds";
-      int i=0;
-      for(auto key:{"text","kenlm","nlpnet","lx","malt","metrics"})cerr<<" "<<key<<"="<<seconds[i++].load();
-      cerr<<" hits="<<hits<<" skipped="<<skipped<<" trees="<<total<<"\n";
+  mutable array<atomic<double>, 6> seconds{};
+  mutable atomic<size_t> hits = 0, skipped = 0, total = 0;
+  bool measure = getenv("NILC_TIMING");
+  ~Model() {
+    if (measure) {
+      cerr << "worker_seconds";
+      int i = 0;
+      for (auto key : {"text", "kenlm", "nlpnet", "lx", "malt", "metrics"})
+        cerr << " " << key << "=" << seconds[i++].load();
+      cerr << " hits=" << hits << " skipped=" << skipped << " trees=" << total
+           << "\n";
     }
-    if(skipped)cerr<<"LX omitted "<<skipped<<" sentences above chart capacity\n";
+    if (skipped)
+      cerr << "LX omitted " << skipped << " sentences above chart capacity\n";
   }
-  void parse(const vector<string>& tokens,Syntax& syntax)const{
-    if(tokens.empty())return;
-    struct Cache{unsigned long long revision{};unordered_map<string,LX::Tree> data;size_t bytes=0;};
+  void parse(const vector<string> &tokens, Syntax &syntax) const {
+    if (tokens.empty())
+      return;
+    struct Cache {
+      unsigned long long revision{};
+      unordered_map<string, LX::Tree> data;
+      size_t bytes = 0;
+    };
     thread_local Cache cache;
-    if(cache.revision!=net.revision||cache.bytes>8*1024*1024){
-      cache.data.clear();cache.bytes=0;cache.revision=net.revision;
+    if (cache.revision != net.revision || cache.bytes > 8 * 1024 * 1024) {
+      cache.data.clear();
+      cache.bytes = 0;
+      cache.revision = net.revision;
     }
     string key;
-    for(auto& token:tokens){key+=token;key+=' ';}
-    if(measure)total++;
-    if(auto it=cache.data.find(key);it!=cache.data.end()){
-      if(measure)hits++;
-      syntax.add(it->second);return;
+    for (auto &token : tokens) {
+      key += token;
+      key += ' ';
     }
-    auto tree=lx.parse(tokens);
-    if(tree.children.empty()){
-      if(tree.label=="LIMIT")skipped++;
+    if (measure)
+      total++;
+    if (auto it = cache.data.find(key); it != cache.data.end()) {
+      if (measure)
+        hits++;
+      syntax.add(it->second);
+      return;
+    }
+    auto tree = lx.parse(tokens);
+    if (tree.children.empty()) {
+      if (tree.label == "LIMIT")
+        skipped++;
       return;
     }
     syntax.add(tree);
-    if(tokens.size()<=180&&!getenv("NILC_NO_CACHE")){
-      cache.bytes+=key.size()+tokens.size()*300+512;
-      cache.data.emplace(move(key),move(tree));
+    if (tokens.size() <= 180 && !getenv("NILC_NO_CACHE")) {
+      cache.bytes += key.size() + tokens.size() * 300 + 512;
+      cache.data.emplace(move(key), move(tree));
     }
   }
   Profile profile;
@@ -343,44 +369,61 @@ struct Model {
   Punkt pt, en;
   vector<pair<string, string>> replaces;
   vector<pair<Regex, string>> rules;
-  // Mirror the greedy capture and lazy closing match without regex backtracking.
-  static string strip(const string &s){
+  // Mirror the greedy capture and lazy closing match without regex
+  // backtracking.
+  static string strip(const string &s) {
     static const Regex special(R"((?s)\[...\]|\(\)|•|<)");
     string result;
-    size_t prev=0;
-    special.scan(s,[&](auto o,int){
-      size_t i=o[0]; if(i<prev)return;
-      result.append(s,prev,i-prev);
-      prev=o[1];
-      if(s[i]!='<')return;
-      size_t end=s.find('>',i+1);
-      if(end==string::npos){result+='<';return;}
-      prev=end+1;
-      size_t best=0;
-      for(size_t j=s.find("</",prev);j!=string::npos;j=s.find("</",j+2)){
-        for(size_t k=0;i+1+k<j && j+2+k<s.size() && s[i+1+k]==s[j+2+k];k++){
-          if(s[i+1+k]=='>' && k+1>best){best=k+1;prev=j+2+best;}
+    size_t prev = 0;
+    special.scan(s, [&](auto o, int) {
+      size_t i = o[0];
+      if (i < prev)
+        return;
+      result.append(s, prev, i - prev);
+      prev = o[1];
+      if (s[i] != '<')
+        return;
+      size_t end = s.find('>', i + 1);
+      if (end == string::npos) {
+        result += '<';
+        return;
+      }
+      prev = end + 1;
+      size_t best = 0;
+      for (size_t j = s.find("</", prev); j != string::npos;
+           j = s.find("</", j + 2)) {
+        for (size_t k = 0; i + 1 + k < j && j + 2 + k < s.size() &&
+                           s[i + 1 + k] == s[j + 2 + k];
+             k++) {
+          if (s[i + 1 + k] == '>' && k + 1 > best) {
+            best = k + 1;
+            prev = j + 2 + best;
+          }
         }
       }
     });
-    return result.append(s,prev);
+    return result.append(s, prev);
   }
   Regex trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
       realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"}, dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
-  Model(string dir,vector<int> devices,Profile p):profile(p) {
+  Model(string dir, vector<int> devices, Profile p) : profile(p) {
 #ifndef NILC_CUDA
-    if(!devices.empty())throw runtime_error("CUDA disabled at build time");
+    if (!devices.empty())
+      throw runtime_error("CUDA disabled at build time");
 #endif
-    net.devices=move(devices);
+    net.devices = move(devices);
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/config.json").c_str()), json_object_put);
     auto j = doc.get();
     if (!j)
       throw runtime_error("Missing model config");
     lex.load(dir);
-    if(profile==Profile::full){malt.load(dir);lx.load(dir);}
-    language.reset(lm::ngram::LoadVirtual((dir+"/lm.bin").c_str()));
+    if (profile == Profile::full) {
+      malt.load(dir);
+      lx.load(dir);
+    }
+    language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
     net.load(j, dir + "/weights");
     pt.load(at(j, "pt"));
     en.load(at(j, "en"));
@@ -433,11 +476,12 @@ struct Model {
   Result analyze(string raw) const {
     if (getenv("NILC_TRACE"))
       cerr << "DOC\n";
-    double last=measure?omp_get_wtime():0;
-    auto mark=[&](int stage){
-      if(measure){
-        double now=omp_get_wtime();
-        seconds[stage].fetch_add(now-last,memory_order_relaxed);last=now;
+    double last = measure ? omp_get_wtime() : 0;
+    auto mark = [&](int stage) {
+      if (measure) {
+        double now = omp_get_wtime();
+        seconds[stage].fetch_add(now - last, memory_order_relaxed);
+        last = now;
       }
     };
     Stats stats;
@@ -445,9 +489,17 @@ struct Model {
     Mean entropy;
     Mean dependencies;
     Syntax syntax;
-    static const Regex quotes("``"),nums(R"(\d+([,.]\d*)?)"),parens(R"(\(.*?\))"),invalid(R"([^\x{0}-\x{FF}]|(?!(?:%))\p{P})"),spaces(R"([ \t]+)");
-    if(raw.size()>INT_MAX)throw length_error("document too large");
-    for(int32_t i=0,n=raw.size();i<n;){UChar32 cp; U8_NEXT(raw.data(),i,n,cp);if(cp<0)throw invalid_argument("UTF-8");}
+    static const Regex quotes("``"), nums(R"(\d+([,.]\d*)?)"),
+        parens(R"(\(.*?\))"), invalid(R"([^\x{0}-\x{FF}]|(?!(?:%))\p{P})"),
+        spaces(R"([ \t]+)");
+    if (raw.size() > INT_MAX)
+      throw length_error("document too large");
+    for (int32_t i = 0, n = raw.size(); i < n;) {
+      UChar32 cp;
+      U8_NEXT(raw.data(), i, n, cp);
+      if (cp < 0)
+        throw invalid_argument("UTF-8");
+    }
     auto text = strip(raw);
     for (auto &[a, b] : replaces) {
       size_t i = 0;
@@ -458,7 +510,8 @@ struct Model {
     }
     double paragraphs = 0, ns = 0, n = 0, verbs = 0, nouns = 0, adj = 0,
            adv = 0, pro = 0, cw = 0, fw = 0;
-    static const Regex newlines(R"(\n{2,})");text=newlines.sub(text,"\n");
+    static const Regex newlines(R"(\n{2,})");
+    text = newlines.sub(text, "\n");
     istringstream lines(text);
     string line;
     while (getline(lines, line)) {
@@ -468,9 +521,19 @@ struct Model {
       paragraphs++;
       for (auto &sent : sentences(line, pt)) {
         ns++;
-        mark(0);auto clean=trim.sub(spaces.sub(invalid.sub(parens.sub(nums.sub(quotes.sub(sent,"\""),"<NUM>")," ")," ")," "),"");
-        if(!clean.empty())entropy.add(-1./icu::UnicodeString::fromUTF8(clean).countChar32()*lm::base::ScoreSentence(language.get(),clean.c_str()));
-        mark(1); vector<string> tokens;
+        mark(0);
+        auto clean = trim.sub(
+            spaces.sub(
+                invalid.sub(
+                    parens.sub(nums.sub(quotes.sub(sent, "\""), "<NUM>"), " "),
+                    " "),
+                " "),
+            "");
+        if (!clean.empty())
+          entropy.add(-1. / icu::UnicodeString::fromUTF8(clean).countChar32() *
+                      lm::base::ScoreSentence(language.get(), clean.c_str()));
+        mark(1);
+        vector<string> tokens;
         for (auto t : sentences(sent, en)) {
           int idx = 0;
           for (auto &[r, repl] : rules) {
@@ -482,9 +545,16 @@ struct Model {
           for (auto &token : space.split(t))
             tokens.push_back(move(token));
         }
-        mark(0);auto labels = net.predict(tokens);mark(2);
-        if(profile==Profile::full){parse(tokens,syntax);mark(3);dependencies.add(malt.distance(tokens));mark(4);}
-        extra.sentence(lex,tokens,labels,net.tags);
+        mark(0);
+        auto labels = net.predict(tokens);
+        mark(2);
+        if (profile == Profile::full) {
+          parse(tokens, syntax);
+          mark(3);
+          dependencies.add(malt.distance(tokens));
+          mark(4);
+        }
+        extra.sentence(lex, tokens, labels, net.tags);
         if (getenv("NILC_TRACE")) {
           cerr << "S\n";
           for (size_t j = 0; j < tokens.size(); j++)
@@ -514,11 +584,12 @@ struct Model {
                    tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
                    tag.starts_with("ADV-KS");
           fw += f;
-          extra.add(lex,tokens[i],tag,noun,pron,c);
+          extra.add(lex, tokens[i], tag, noun, pron, c);
           stats.add(lex, lower(tokens[i]), tag, v, noun, a, ad, pron, c, f);
         }
         stats.finish(tokens.size());
-        extra.finish();mark(5);
+        extra.finish();
+        mark(5);
       }
       extra.lsa.close();
     }
@@ -540,29 +611,44 @@ struct Model {
     static const Regex sub(R"((?s)<subtitle>.*?</subtitle>)");
     m["subtitles"] = div(sub.split(raw).size(), ns);
     stats.publish(m);
-    m["cross_entropy"]=entropy.value();
-    if(profile==Profile::full){m["dep_distance"]=dependencies.value();syntax.publish(m);}
-    extra.publish(m,lex,stats,text);
+    m["cross_entropy"] = entropy.value();
+    if (profile == Profile::full) {
+      m["dep_distance"] = dependencies.value();
+      syntax.publish(m);
+    }
+    extra.publish(m, lex, stats, text);
     for (auto &[k, v] : m) {
-      if((k.ends_with("_std")&&k.starts_with("lsa_"))||k=="personal_pronouns"||k=="mean_noun_phrase"||k=="std_noun_phrase"||k=="lsa_span_mean"||k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
+      if ((k.ends_with("_std") && k.starts_with("lsa_")) ||
+          k == "personal_pronouns" || k == "mean_noun_phrase" ||
+          k == "std_noun_phrase" || k == "lsa_span_mean" ||
+          k.contains("diversity") || k == "ttr" || k.ends_with("_min") ||
+          k.ends_with("_max") || k.ends_with("_standard_deviation")) {
+        v = nearbyint(v * 1e5) / 1e5;
+        continue;
+      }
       char buf[64];
       auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
       from_chars(buf, r.ptr, v);
     }
-    mark(5);return m;
+    mark(5);
+    return m;
   }
 };
-Engine::Engine(string dir,vector<int> devices,Profile p) : model(make_shared<Model>(dir,move(devices),p)) {}
+Engine::Engine(string dir, vector<int> devices, Profile p)
+    : model(make_shared<Model>(dir, move(devices), p)) {}
 vector<Result> Engine::process_batch(const vector<string> &texts) const {
   vector<Result> ret(texts.size());
   vector<exception_ptr> err(texts.size());
   vector<size_t> order(texts.size());
-  iota(order.begin(),order.end(),0);
-  if(!getenv("NILC_TRACE")&&!getenv("NILC_LX")&&!getenv("NILC_MALT"))
-    stable_sort(order.begin(),order.end(),[&](size_t a,size_t b){return texts[a].size()>texts[b].size();});
+  iota(order.begin(), order.end(), 0);
+  if (!getenv("NILC_TRACE") && !getenv("NILC_LX") && !getenv("NILC_MALT"))
+    stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+      return texts[a].size() > texts[b].size();
+    });
 #pragma omp parallel for schedule(dynamic, 1)
-  for (size_t j = 0; j < texts.size(); j++){
-    auto i=order[j];try {
+  for (size_t j = 0; j < texts.size(); j++) {
+    auto i = order[j];
+    try {
       ret[i] = model->analyze(texts[i]);
     } catch (...) {
       err[i] = current_exception();

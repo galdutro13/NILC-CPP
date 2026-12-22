@@ -1,0 +1,5 @@
+mode wall_s user_s system_s peak_rss_KiB
+scalar 10.08 9.82 0.12 156192
+packed 1.17 0.96 0.20 284516
+packed 1.23 1.03 0.19 282952
+scalar 9.44 9.23 0.15 153080

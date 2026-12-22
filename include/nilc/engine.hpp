@@ -8,7 +8,8 @@ using Result = std::map<std::string, double>;
 enum class Profile { full, core };
 struct Model;
 struct Engine {
-  explicit Engine(std::string directory, std::vector<int> devices = {}, Profile profile=Profile::full);
+  explicit Engine(std::string directory, std::vector<int> devices = {},
+                  Profile profile = Profile::full);
   std::vector<Result>
   process_batch(const std::vector<std::string> &texts) const;
 
