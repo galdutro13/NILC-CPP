@@ -1,36 +1,64 @@
 # NILC-CPP
 
-Implementação incremental em C++23 das métricas locais do NILC-Metrix. A referência é o perfil `no_palavras_metrics` do checkout 5416e430747530e0054a45259329a306d37c8b69. O catálogo em reports/catalog.csv separa as 152 métricas locais das 48 dependentes do PALAVRAS. O perfil compilado está em tools/profile. Não usar resultados parciais como substituto integral.
+Biblioteca C++23 e CLI para extrair métricas linguísticas do português de documentos Parquet. O perfil padrão `full` calcula as 152 métricas locais de `no_palavras_metrics`. O perfil `core` calcula 145, omitindo as sete que dependem do LX-Parser e do MaltParser. As listas estão em [tools/profile](tools/profile) e [tools/core](tools/core). O [catálogo](reports/catalog.csv) também identifica as 48 métricas externas dependentes de PALAVRAS.
 
-## Ambiente desta campanha
+Projeto em validação. Consultar [decisões](docs/DECISOES.md), [diário](reports/progress.tsv) e [relatório](reports/RELATORIO.md) antes de usar para análise científica. Modelos, textos e saídas individuais ficam no scratch privado.
 
-Executar da raiz em Linux x86-64. Ajustar D (scratch privado), S (checkout nilc e bundle) e P (PoC com .venv) em variáveis de ambiente. O build usa CMake, Ninja, GCC 15, OpenMP, ICU, PCRE2, json-c e as bibliotecas nativas Arrow/Parquet 21 do PyArrow. Recompilar na máquina de destino devido a -march=native. O executável não invoca Python nem banco. Não versionar textos, resultados individuais ou modelos.
+## Extração
+
+Executar da raiz. Cada entrada contém duas colunas UTF-8 não nulas, `document_id` e `text`. O programa preserva os identificadores e a ordem de entrada. Escolher um novo destino por partição. O sistema de arquivos precisa permitir links físicos. A CLI publica o resultado após fechar o Parquet inteiro e recusa sobrescrita.
 
 ```bash
 source tools/env.sh
-bash tools/build.sh
-# Preparação offline, uma única vez, com imagens Docker locais
+"$D/build/nilc-cpp" extract --input "$D/data/official.parquet" \
+  --output "$D/data/example.parquet" --models "$D/models" \
+  --threads 8 --profile full --batch-size 128 --prefetch 1
+```
+
+`--prefetch 1` antecipa a leitura de um lote em outra thread. `--prefetch 0` é o padrão. A saída padrão informa total de documentos, segundos internos e documentos por segundo. Defina `NILC_TIMING=1` para registrar tempos por componente e progresso em stderr. Os tempos de trabalhadores somam intervalos simultâneos. Os diagnósticos NILC_TRACE, NILC_LX e NILC_MALT podem conter texto. Só os ative com uma thread e redirecionamento privado.
+
+A API pública é [nilc/engine.hpp](include/nilc/engine.hpp). Crie uma instância por processo e reutilize-a entre lotes. A configuração de threads da biblioteca segue o OpenMP. As colunas de métricas são double. Quando a referência isolada falha em extremos de distribuições vazias, a CLI grava nulo. A API usa NaN para esses campos.
+
+## Preparação local
+
+O ambiente usado é Linux x86-64, GCC 15, CMake, Ninja, OpenMP, ICU, PCRE2, json-c, JDK, Docker, unzip, curl e as bibliotecas nativas Arrow e Parquet 21 do PyArrow. Recompilar no destino devido a `-march=native`. O executável utiliza KenLM 0.3.0 e BLAS/LAPACK extraídos da imagem de referência. Não depende de Python, Java nem PostgreSQL em produção. O código foi desenvolvido com o checkout 5416e430747530e0054a45259329a306d37c8b69 do NILC-Metrix e seus recursos locais. Tratar os modelos como entrada de confiança.
+
+Ajustar as variáveis de ambiente de [tools/env.sh](tools/env.sh). D aponta para um diretório privado, S para o diretório que contém nilc e bundle/tools e P para a PoC e seu ambiente virtual. Usar um D separado para uma nova campanha. Evitar iniciar outro banco se nilccppdb já estiver ativo.
+
+```bash
+source tools/env.sh
 bash tools/db.sh
 bash tools/resources.sh
 bash tools/lexical.sh
+bash tools/semantic.sh
+bash tools/malt.sh
+bash tools/lx.sh
+bash tools/kenlm.sh
+bash tools/lapack.sh
+bash tools/build.sh -DNILC_CUDA=OFF
 "$PY" tools/sample.py
 bash tools/oracle.sh official
-bash tools/oracle.sh dev "$(cat tools/profile)" 12
-bash tools/test.sh official dev
-docker stop nilccppdb
+bash tools/verify.sh
 ```
 
-Para extração, o Parquet deve ter document_id e text UTF-8 não nulos. Use um caminho novo por partição. A ordem é preservada e a saída só é publicada após fechar o Parquet. A API está em include/nilc/engine.hpp. O modo NILC_TRACE grava tokens em stderr e deve ficar restrito ao scratch privado com um único thread.
+A amostragem depende do corpus e dos caminhos em tools/sample.py. Para verificar a distribuição de dados e modelos desta campanha sem recriá-los, usar os hashes em reports/folds.txt e reports/models.sha256. A integração testa os dois perfis, permutação física das colunas, diferentes lotes e threads, prefetch, entradas inválidas e proteção contra sobrescrita. Encerrar o banco temporário com `docker stop nilccppdb` depois de terminar todos os oráculos.
+
+## CUDA experimental
+
+`bash tools/cuda.sh` compila os kernels com NVCC 13.1, C++20 e alvo sm_89. O script ajusta duas declarações de rsqrt em uma cópia privada dos headers para a glibc local. A parte hospedeira continua em C++23. A CLI só aciona GPU se fornecido `--devices 0` ou uma lista como `--devices 0,1`. Com GPUs disponíveis, `bash tools/gpu-test.sh 0 official full 4` verifica ocupação, executa e compara com a referência. O código de saída 77 sinaliza dispositivo ocupado.
+
+## Campanha e retomada
 
 ```bash
 source tools/env.sh
-"$D/build/nilc-cpp" extract --models "$D/models" --input "$D/data/dev.parquet" --output "$D/data/example.parquet" --threads 16
+bash tools/status.sh
+# Iniciar apenas se não houver campanha da mesma partição
+bash tools/campaign.sh validation reserve 12
+# Apenas em caso de interrupção da referência
+"$PY" tools/resume.py reserve validation 12
+# Em uma partição com referência completa
+file=$(bash tools/bench.sh reserve full 10 --prefetch 1)
+"$PY" tools/metrics.py validation.ref "$(basename "$file")" full
 ```
 
-## Protocolo
-
-1. Congelar versões, dados e referência. Validar as 12 entradas oficiais pareadas. Registrar erros da referência em separado.
-2. Comparar intermediários, depois todas as saídas por documento e métrica. Igualdade após arredondamento oficial a cinco casas. Nenhum epsilon adicional. NaN deve coincidir com NaN. Onde a chamada isolada levanta ValueError em extremos vazios, registrar nulo no Parquet e contabilizar à parte.
-3. Expandir a cobertura por dependência. Usar dev e edge no diagnóstico. Confirm passou a ser conjunto de regressão após diagnóstico de Unicode. Reservar reserve para teste independente.
-4. Medir paralelismo, lotes, memória e E/S com a mesma carga e perfil. Validar CUDA separadamente em dispositivos livres. Não extrapolar desempenho de um subconjunto para o perfil integral.
-5. Registrar cada marco em reports/progress.tsv, resultados agregados em reports e artefatos privados em D. Verificar hashes em reports/folds.txt antes de retomar. A primeira coluna do diário é UTC, a segunda é o tempo acumulado em segundos. Ao retomar após pausa, ajustar D/state/start para o instante atual menos o tempo já debitado. Limite de 172800 s.
+O perfil completo usa a API original. A comparação por ID verifica cada par documento–métrica e publica apenas contagens e máximos agregados. O cronômetro da campanha é cumulativo. O histórico de retomada está em D/state. As limitações de memória da análise sintática são descritas no relatório.
