@@ -1,7 +1,7 @@
-#include <unicode/locid.h>
 #include "nilc/engine.hpp"
 #include <bits/stdc++.h>
 #include <json-c/json.h>
+#include <unicode/locid.h>
 #include <unicode/uchar.h>
 #include <unicode/unistr.h>
 #define PCRE2_CODE_UNIT_WIDTH 8
@@ -120,7 +120,8 @@ struct Punkt {
       if (coll.contains(t + " " + u))
         continue;
       bool ini = !initial.split(a).empty();
-      if (ini && abbrev(t)) continue;
+      if (ini && abbrev(t))
+        continue;
       int c = ortho.contains(u) ? ortho.at(u) : 0;
       auto first = icu::UnicodeString::fromUTF8(b).char32At(0);
       bool upper = u_isupper(first), yes = upper && (c & 112) && !(c & 4);
@@ -275,7 +276,9 @@ struct Network {
   }
 };
 } // namespace
+#include "stats.hpp"
 struct Model {
+  Lexicon lex;
   Network net;
   Punkt pt, en;
   vector<pair<string, string>> replaces;
@@ -290,6 +293,7 @@ struct Model {
     auto j = doc.get();
     if (!j)
       throw runtime_error("Missing model config");
+    lex.load(dir);
     net.load(j, dir + "/weights");
     pt.load(at(j, "pt"));
     en.load(at(j, "en"));
@@ -316,7 +320,8 @@ struct Model {
         return;
       auto tail = s.substr(next, min(s.size() - next, size_t(128)));
       realign.scan(tail, [&](auto o, int) {
-        stop = next; next += o[1];
+        stop = next;
+        next += o[1];
         stop += tail.substr(0, o[1]).find_last_not_of(" \n\t\r") + 1;
       });
       result.push_back(s.substr(start, stop - start));
@@ -339,7 +344,9 @@ struct Model {
     return result;
   }
   Result analyze(string raw) const {
-    if(getenv("NILC_TRACE"))cerr<<"DOC\n";
+    if (getenv("NILC_TRACE"))
+      cerr << "DOC\n";
+    Stats stats;
     auto text = clean.sub(raw, "");
     for (auto &[a, b] : replaces) {
       size_t i = 0;
@@ -372,7 +379,15 @@ struct Model {
             tokens.push_back(move(token));
         }
         auto labels = net.predict(tokens);
-        if(getenv("NILC_TRACE")){cerr<<"S\n";for(size_t j=0;j<tokens.size();j++)cerr<<tokens[j]<<" "<<((tokens[j]=="&"||!dash.split(tokens[j]).empty())?"PU":net.tags[labels[j]])<<"\n";}
+        if (getenv("NILC_TRACE")) {
+          cerr << "S\n";
+          for (size_t j = 0; j < tokens.size(); j++)
+            cerr << tokens[j] << " "
+                 << ((tokens[j] == "&" || !dash.split(tokens[j]).empty())
+                         ? "PU"
+                         : net.tags[labels[j]])
+                 << "\n";
+        }
         for (size_t i = 0; i < labels.size(); i++) {
           auto &tag = net.tags[labels[i]];
           if (tag == "PU" || tokens[i] == "&" || !dash.split(tokens[i]).empty())
@@ -387,11 +402,15 @@ struct Model {
           adj += a;
           adv += ad;
           pro += pron;
-          cw += v || noun || a || ad;
-          fw += pron || tag.starts_with("PREP") || tag == "ART" ||
-                tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
-                tag.starts_with("ADV-KS");
+          bool c = v || noun || a || ad;
+          cw += c;
+          bool f = pron || tag.starts_with("PREP") || tag == "ART" ||
+                   tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
+                   tag.starts_with("ADV-KS");
+          fw += f;
+          stats.add(lex, lower(tokens[i]), tag, v, noun, a, ad, pron, c, f);
         }
+        stats.finish(tokens.size());
       }
     }
     auto div = [](double x, double y) { return y ? x / y : 0.; };
@@ -409,7 +428,11 @@ struct Model {
                 {"function_words", div(fw, n)},
                 {"content_density", div(cw, fw)},
                 {"ratio_function_to_content_words", div(fw, cw)}};
+    static const Regex sub(R"((?s)<subtitle>.*?</subtitle>)");
+    m["subtitles"] = div(sub.split(raw).size(), ns);
+    stats.publish(m);
     for (auto &[k, v] : m) {
+      if(k.contains("diversity")||k=="ttr"||k.ends_with("_min")||k.ends_with("_max")||k.ends_with("_standard_deviation")){v=nearbyint(v*1e5)/1e5;continue;}
       char buf[64];
       auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
       from_chars(buf, r.ptr, v);

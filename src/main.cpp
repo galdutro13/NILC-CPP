@@ -1,3 +1,4 @@
+#include <cmath>
 #include "nilc/engine.hpp"
 #include <arrow/api.h>
 #include <arrow/io/api.h>
@@ -68,7 +69,7 @@ int main(int argc, char **argv) try {
     for (auto &[name, v] : results.front()) {
       DoubleBuilder values;
       for (auto &r : results)
-        check(values.Append(r.at(name)));
+        if(isnan(r.at(name))&&(name.ends_with("_min")||name.ends_with("_max")))check(values.AppendNull());else check(values.Append(r.at(name)));
       arrays.push_back(get(values.Finish()));
       fields.push_back(field(name, float64()));
     }
