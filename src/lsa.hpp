@@ -9,6 +9,8 @@ struct Semantics {
   vector<uint32_t> delayed;
   vector<size_t> endings;
   vector<Embedding> sentences;
+  vector<Vec> saved;
+  size_t save = 0;
   std::span<const size_t> boundaries;
   Within within;
   Embedding previous;
@@ -16,6 +18,12 @@ struct Semantics {
   vector<double> adj, given, span, para;
   void prepare(size_t n, std::span<const size_t> ends) {
     boundaries = ends;
+    // History before sentence j is also the replacement column at
+    // j+300. Retain a bounded prefix, then reconstruct lazily if needed.
+    if (n > 301 && getenv("NILC_SAVE_PREFIX")) {
+      save = min(n - 301, size_t(1024));
+      saved.reserve(save);
+    }
     sentences.reserve(n);
     given.reserve(n);
     adj.reserve(n);
@@ -88,6 +96,8 @@ struct Semantics {
     Detail::Lap lap(detail);
     Pool p;
     auto before = history.get();
+    if (!sentences.empty() && sentences.size() <= save)
+      saved.push_back(before.x);
     bool one = boundaries[within.ends.size()] == start() + 1;
     for (size_t k = 0; k < words.size(); k++) {
       if (!Pool::include(words[k].form))
@@ -167,8 +177,8 @@ struct Semantics {
     span.resize(sentences.size() - 1);
     bool use = sentences.size() >= 24 && !getenv("NILC_SPAN") &&
                !getenv("NILC_LEGACY_SPAN");
-    bool fast =
-        use && Householder{}.run(sentences, l.index, delayed, endings, span);
+    bool fast = use && Householder{}.run(sentences, l.index, delayed, endings,
+                                         span, saved);
     stable(l, span, fast);
     auto unsafe = [](double x) {
       double a = x * 1e5;

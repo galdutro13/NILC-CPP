@@ -92,7 +92,7 @@ struct Householder {
   }
   bool run(const vector<Embedding> &v, const lexical::Index &lex,
            const vector<uint32_t> &ids, const vector<size_t> &ends,
-           vector<double> &scores) {
+           vector<double> &scores, std::span<const Vec> reuse = {}) {
     Pool prefix;
     size_t cursor = 0;
     // Past the dimension limit the first column is replaced, while
@@ -117,9 +117,11 @@ struct Householder {
     };
     int repeats = 0;
     auto advance = [&](size_t i) {
+      if (i - dim <= reuse.size())
+        return reuse[i - dim - 1];
       while (cursor < ends[i - dim - 1])
         prefix.add(lex, ids[cursor++]);
-      return prefix.get();
+      return prefix.get().x;
     };
     double prefixNorm[Panel::width / 2];
     for (size_t i = separate; i < v.size(); i++) {
@@ -161,8 +163,8 @@ struct Householder {
             panel.insert(j, v[indices[j]].x);
             if (dynamic) {
               auto p = advance(indices[j]);
-              panel.insert(width + j, p.x);
-              prefixNorm[j] = sqrt(dot(p.x, p.x));
+              panel.insert(width + j, p);
+              prefixNorm[j] = sqrt(dot(p, p));
             }
           }
           panel.apply(h, rank);
@@ -195,7 +197,7 @@ struct Householder {
           panel.extract(width + lane, x0);
           n = prefixNorm[lane];
         } else {
-          x0 = advance(i).x;
+          x0 = advance(i);
           n = sqrt(dot(x0, x0));
         }
         if (n) {
