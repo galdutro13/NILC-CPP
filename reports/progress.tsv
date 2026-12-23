@@ -26,3 +26,4 @@
 2026-12-23T02:26:05Z	23512	2d3ce12	Após reinício do serviço, referência holdout preservada. Primeira rodada CUDA em 1, 2 e 4 placas reproduziu as 145 métricas em 5k. Outras cargas agora ocupam todas as GPUs.
 2026-12-23T04:50:55Z	32202	c2b19ff	Ensaio CUDA 18/18 execuções com paridade CPU, duas tentativas abortadas por ocupação. Validação cega 4970 iguais, uma falha e 29 divergentes. Detectada variação na ordem de lemas do PostgreSQL. Preservado binário nilc-locked.
 2026-12-23T04:55:49Z	32496	132cb4a	Após controle PostgreSQL, 5000 iguais em hiperonímia. Corrigida altura de nó vazio. Regressão final em 10k concluída. Sem alteração em reserve. Holdout com 4971 iguais e uma falha da referência.
+2026-12-23T05:14:36Z	33623	ada3a2b	Validação cega diagnosticada. Controle com JVM ampliada resolveu dez discrepâncias adicionais. Elevando limite a 730 posições após duas árvores válidas omitidas. Manter histórico original.

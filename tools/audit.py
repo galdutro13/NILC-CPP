@@ -14,7 +14,7 @@ table = pq.read_table(
 counts = collections.defaultdict(lambda: [0] * 5)
 for row in table.to_pylist():
     n = row["lx_max_tokens"]
-    upper = next(x for x in [0, 63, 127, 179, 197, 299, 699, float("inf")] if n <= x)
+    upper = next(x for x in [0, 63, 127, 179, 197, 299, 729, float("inf")] if n <= x)
     cell = counts[upper]
     for i, value in enumerate(
         [
