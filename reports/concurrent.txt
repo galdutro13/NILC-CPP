@@ -1,0 +1,6 @@
+core 1 scaleCore.core.8.1798000381
+full 1 longFull.full.12.1798000398
+core 2 scaleCore.core.8.1798000630
+full 2 longFull.full.12.1798000646
+core 3 scaleCore.core.8.1798000875
+full 3 longFull.full.12.1798000891

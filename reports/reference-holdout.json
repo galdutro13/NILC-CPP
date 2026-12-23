@@ -1,0 +1,18 @@
+{
+  "input_sha256": "4e67f8584e608668290a0e0d44766e71b3a8fce84085c48efa66e5e3d3dbd088",
+  "reference_sha256": "5d4e083de553bdf35256815a7436000c1561965a6480842659920c1af097d311",
+  "count": 5000,
+  "error_count": 1,
+  "workers": 12,
+  "start": 1797990285,
+  "end": 1798001304,
+  "wall_s": 11019,
+  "docs_s": 0.45376168436337233,
+  "adapter_input_bytes": 10782867,
+  "output_json_bytes": 22181259,
+  "sampled_cgroup_peak_bytes": 14611832832,
+  "sampled_cgroup_cpu_s": 201275.216976,
+  "worker_s_median": 10.996641547535546,
+  "worker_s_p95": 100.26340572015033,
+  "worker_s_max": 890.7893787360517
+}
