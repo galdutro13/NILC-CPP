@@ -194,6 +194,7 @@ struct Model {
   vector<shared_ptr<grams::GramDevice>> gramDevices;
   int gramMode = 0;
   bool verifyGram = getenv("NILC_VERIFY_GRAM");
+  bool pool = getenv("NILC_POOL");
   Lexicon lex;
   Network net;
   Prepared::Common common;
@@ -515,6 +516,13 @@ struct Model {
     extra.lsa.deferred = late;
     extra.lsa.reference = referenceSpan;
     extra.lsa.prepare(group.size(), doc.ends);
+    if (pool && !prepared.offsets.empty()) {
+      auto &lsa = extra.lsa;
+      lsa.planned.plan(
+          lex.index, group.size(),
+          [&](size_t i) { return prepared.words(first + i); }, doc.ends,
+          lsa.delayed, lsa.endings, lsa.differentLengths);
+    }
     if (!pairDevices.empty())
       extra.lsa.within.device =
           pairDevices[omp_get_thread_num() % pairDevices.size()].get();

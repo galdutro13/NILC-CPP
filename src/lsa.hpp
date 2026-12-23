@@ -1,5 +1,6 @@
 #pragma once
 #include "pool.hpp"
+#include "pooling.hpp"
 #include "projection.hpp"
 #include "pairs.hpp"
 #include "basis.hpp"
@@ -200,6 +201,7 @@ struct SpanAnalysis {
 };
 struct Semantics : SpanAnalysis {
   Pool history, paragraph;
+  Pooling planned;
   bool deferred = false;
   bool differentLengths = false;
   vector<Embedding> rawSentences;
@@ -292,18 +294,25 @@ struct Semantics : SpanAnalysis {
     if (!sentences.empty() && sentences.size() <= save)
       saved.push_back(before.x);
     bool one = boundaries[within.ends.size()] == start() + 1;
-    for (size_t k = 0; k < words.size(); k++) {
-      differentLengths |= words[k].rawLengthDiff;
-      if (!words[k].semantic)
-        continue;
-      auto pos = l.index.words[words[k].key].embedding;
-      if (one)
-        collect<false>(p, l.index, pos);
-      else
-        collect<true>(p, l.index, pos);
-      delayed.push_back(pos);
+    if (!planned.unknown.empty()) {
+      auto i = sentences.size(), start = i ? endings[i - 1] : 0;
+      planned.reduce(l.index,
+                     std::span(delayed).subspan(start, endings[i] - start), i,
+                     within.ends.size(), one, p, paragraph, history);
+    } else {
+      for (size_t k = 0; k < words.size(); k++) {
+        differentLengths |= words[k].rawLengthDiff;
+        if (!words[k].semantic)
+          continue;
+        auto pos = l.index.words[words[k].key].embedding;
+        if (one)
+          collect<false>(p, l.index, pos);
+        else
+          collect<true>(p, l.index, pos);
+        delayed.push_back(pos);
+      }
+      endings.push_back(delayed.size());
     }
-    endings.push_back(delayed.size());
     auto v = p.get();
     lap.mark(Detail::Pooling);
     size_t i = sentences.size();
