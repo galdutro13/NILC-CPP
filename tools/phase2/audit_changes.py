@@ -13,8 +13,8 @@ import pathlib
 
 import numpy as np
 import pyarrow.parquet as pq
-from signoff import checked_name
 from query_errors import load_evidence
+from signoff import checked_name
 from trial import CORE, D, Q, digest
 
 
@@ -33,6 +33,11 @@ def main():
     for name in ["label", "fold", "base", "candidate", "subset", "reference"]:
         parser.add_argument(name, type=checked_name)
     parser.add_argument("--query-errors", type=checked_name)
+    parser.add_argument(
+        "--all-replay",
+        action="store_true",
+        help="also check unchanged cells in every selected row against Python",
+    )
     args = parser.parse_args()
     root = D / "data"
     source = root / f"{args.fold}.parquet"
@@ -91,6 +96,22 @@ def main():
         rows.append((key, len(keys), len(indices), x, y))
     if int(changed.sum()) != len(text):
         raise ValueError("the number of changed rows differs from the replay")
+    replay_equal = 0
+    if args.all_replay:
+        # Read the values from the large production file itself. Recomputing
+        # the short subset could conceal a dependency on order or batch size.
+        for offset in np.flatnonzero(changed):
+            idx = int(offset)
+            doc = keys[idx].as_py()
+            for key in CORE:
+                replay_equal += int(
+                    equivalent(
+                        key,
+                        new[key][idx].as_py(),
+                        expected[doc][key],
+                        errors.get(doc, ()),
+                    )
+                )
     # Check source bytes as well as IDs, streaming the source in bounded groups.
     offset = 0
     for batch in pq.ParquetFile(source).iter_batches(
@@ -115,6 +136,11 @@ def main():
         "old_sha256": digest(paths[0]),
         "new_sha256": digest(paths[1]),
     }
+    if args.query_errors:
+        result["query_evidence_sha256"] = digest(root / f"{args.query_errors}.queries")
+    if args.all_replay:
+        result["replay_cells"] = len(sample) * len(CORE)
+        result["replay_equal"] = replay_equal
     dest = pathlib.Path("reports/phase2", args.label)
     with dest.with_suffix(".csv").open("w") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -124,7 +150,9 @@ def main():
         w.writerows(rows)
     dest.with_suffix(".json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result))
-    if new_correct != total:
+    if new_correct != total or (
+        args.all_replay and replay_equal != result["replay_cells"]
+    ):
         raise SystemExit(1)
 
 

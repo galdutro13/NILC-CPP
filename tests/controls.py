@@ -2,6 +2,7 @@
 
 import argparse
 from pathlib import Path
+
 import pyarrow as pa
 import pyarrow.parquet as pq
 

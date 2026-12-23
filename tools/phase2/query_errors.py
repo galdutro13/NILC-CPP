@@ -45,7 +45,9 @@ def capture():
     import contextlib
     import os
     import sys
+
     import text_metrics as tm
+    from numpy.linalg import LinAlgError
     from text_metrics.resource_pool import rp
 
     metrics = set(sys.argv[1].split(","))
@@ -68,7 +70,7 @@ def capture():
                             except ValueError as exc:
                                 if str(exc) == MESSAGE:
                                     errors[name] = str(exc)
-                            except Exception:
+                            except (ZeroDivisionError, LinAlgError):
                                 # This sidecar certifies only the error above.
                                 # All other outcomes use the original reference.
                                 continue

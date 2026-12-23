@@ -79,6 +79,24 @@ Use nomes inéditos para os artefatos e afinidades compatíveis com a máquina. 
 
 A aceitação exige igualdade dos números publicados pelo original com cinco casas. Não se usa tolerância absoluta ou relativa adicional. Um NaN só coincide com NaN. Um nulo é aceito no lugar de `ValueError` em mínimo ou máximo sem amostras, ou de `LinAlgError` em `lsa_span_mean` e `lsa_span_std`. Na API em memória, esses casos chegam como NaN. O cálculo direto resolve todos os prefixos com DGELSD. No modo adaptativo, QR incremental, testes de posto e reavaliações reduzem o custo. Os testes medem a concordância observada sem garantir que qualquer sistema quase singular de uma entrada futura tenha a mesma decisão de posto.
 
+### Caracteres de controle e exceções do banco
+
+Uma string válida pode conter U+0000. O motor conserva os bytes do texto e usa `nilc::is_query_error(valor)` para distinguir uma consulta que falharia no PostgreSQL de um NaN aritmético. A CLI grava nulo apenas nas colunas que dependem da consulta afetada. Os separadores U+001C a U+001F atuam como espaços na segmentação e na contagem de pontuação. O KenLM recebe os trechos originais.
+
+Para validar as exceções do banco, gere um arquivo privado de evidências com a imagem do original e o mesmo banco. O [capturador](../tools/phase2/query_errors.py) registra o identificador, o hash do texto UTF-8 e a mensagem exata por métrica. O comparador exige também `ValueError` na referência e nulo no Parquet. A falta de comprovação de uma exceção de consulta causa divergência. As regras gerais para extremos indefinidos e sistemas singulares continuam válidas.
+
+```bash
+"$PY" tests/controls.py "$D/data/controle42.parquet"
+"$PY" tools/phase2/reference.py controle42 controle42-py --workers 2 --cpus 2-3
+NILC_REF_CPUS=2-3 bash tools/phase2/queries.sh erros42 controle42
+"$PY" tools/phase2/trial.py caracteres controle42 --against caracteres --freeze \
+  --threads 4 --cpus 4-7 --models "$MODELS" --index "$INDEX"
+"$PY" tools/phase2/signoff.py caracteres-py caracteres controle42=controle42-py \
+  --query-errors erros42
+```
+
+Para o corpus real, `"$PY" tools/phase2/control_cases.py "$D/data/controles.parquet" p2test p2million p2scale` seleciona os textos completos com esses caracteres. Substitua `controle42` pelos nomes de entrada desejados e use rótulos novos. A chamada `queries.sh` aceita várias entradas com IDs distintos. O [teste isolado da auditoria](../tests/phase2_audit.py) inclui trocas deliberadas de texto, coluna, mensagem e nulo por NaN.
+
 ## 5. Reproduzir o benchmark
 
 ```bash
@@ -119,8 +137,9 @@ workers=(--threads 20 --cpus 8-27)
   --index "$INDEX" --against escala-nova --freeze
 "$PY" tools/phase2/changes.py mudancas escala-base escala-nova p2million
 "$PY" tools/phase2/reference.py mudancas mudancas-py --workers 6 --cpus 2-7 --long-first
+NILC_REF_CPUS=2-7 bash tools/phase2/queries.sh mudancas-sql mudancas
 "$PY" tools/phase2/audit_changes.py escala-delta p2million \
-  escala-base escala-nova mudancas mudancas-py
+  escala-base escala-nova mudancas mudancas-py --query-errors mudancas-sql
 ```
 
 Para repetir o ensaio de CPU, execute a primeira chamada abaixo. As repetições CUDA utilizam 64 CPUs lógicas e devem ocorrer na ausência de outras cargas relevantes. Em máquinas compartilhadas, restrinja a afinidade e a lista de placas aos recursos disponíveis. Confira o limite de uso por placa. No equipamento de teste, as placas com mais de 512 MiB já alocados são recusadas antes da inicialização.

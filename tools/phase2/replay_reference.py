@@ -8,7 +8,6 @@ import argparse
 import json
 
 import pyarrow.parquet as pq
-
 from signoff import checked_name
 from trial import CORE, D
 
