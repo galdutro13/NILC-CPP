@@ -101,6 +101,7 @@ struct Punkt {
 };
 #include "network.hpp"
 #include "penn.hpp"
+#include "normalizer.hpp"
 } // namespace
 #include "stats.hpp"
 #include "extra.hpp"
@@ -176,7 +177,7 @@ struct Model {
   Lexicon lex;
   Network net;
   Punkt pt, en;
-  vector<pair<string, string>> replaces;
+  Normalizer normalizer;
   Penn penn;
   // Mirror the greedy capture and lazy closing match without regex
   // backtracking.
@@ -245,11 +246,12 @@ struct Model {
         auto pair = item(a, i);
         auto p = str(item(pair, 0)), r = str(item(pair, 1));
         if (string(name) == "repls")
-          replaces.emplace_back(p, r);
+          normalizer.rules.emplace_back(p, r);
         else
           penn.add(p, r);
       }
     }
+    normalizer.build();
   }
   vector<string> sentences(const string &s, const Punkt &p) const {
     vector<string> result;
@@ -311,14 +313,7 @@ struct Model {
       if (cp < 0)
         throw invalid_argument("UTF-8");
     }
-    auto text = strip(raw);
-    for (auto &[a, b] : replaces) {
-      size_t i = 0;
-      while ((i = text.find(a, i)) != string::npos) {
-        text.replace(i, a.size(), b);
-        i += b.size();
-      }
-    }
+    auto text = normalizer.apply(strip(raw));
     double paragraphs = 0, ns = 0, n = 0, verbs = 0, nouns = 0, adj = 0,
            adv = 0, pro = 0, cw = 0, fw = 0;
     static const Regex newlines(R"(\n{2,})");

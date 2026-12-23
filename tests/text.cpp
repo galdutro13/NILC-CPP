@@ -1,15 +1,31 @@
 #include <bits/stdc++.h>
 #define PCRE2_CODE_UNIT_WIDTH 8
 #include <pcre2.h>
+#include <unicode/utf8.h>
 using namespace std;
 #include "regex.hpp"
 #include "penn.hpp"
+#include "normalizer.hpp"
 int main() {
   Penn tok;
   for (auto [pattern, replacement] : Penn::expected)
     tok.add(string(pattern), string(replacement));
   mt19937 gen(5673);
+  Normalizer norm;
+  norm.rules = {{"“", " “ "}, {"``", " `` "}, {"´´", " ´´ "}, {"ü", "u"},
+                {"ø", "o"},   {"α", "a"},     {"α", "a"},     {"ˆ", ""},
+                {"ø", "o"},   {"\ufeff", ""}, {"Â\u00a0", ""}};
+  norm.build();
+  if (!norm.compiled)
+    return 3;
+  Normalizer dependent;
+  dependent.rules = {{"a", "b"}, {"b", "c"}, {"c", "dd"}};
+  dependent.build();
+  if (dependent.compiled || dependent.apply("abc") != "dddddd")
+    return 4;
   auto test = [&](const string &s) {
+    if (norm.apply(s) != norm.reference(s))
+      exit(5);
     vector<string> out{"x"}, reference = out;
     tok.append(s, out);
     tok.reference(s, reference);
@@ -31,6 +47,9 @@ int main() {
       "£",     "«",     "—",    "'m", "cannot", "GimMe", "gonna", "GOTTA",
       "Wanna", "lemme", "'tis", "\t", "\r",     "\n",    "[",     "}",
       "#",     "/",     "🙂",   "٢",  "°",      "*",     "\u00a0"};
+  for (string s : {"Â\ufeff\u00a0", "Âˆ\u00a0", "```´´´üααø”“", "Â", "ø", "α",
+                   "ˆ", "´", "`"})
+    chars.push_back(s);
   for (auto &x : chars)
     for (auto &y : chars)
       for (auto &z : chars)
