@@ -158,6 +158,21 @@ done
 
 Para alternar as configurações entre rodadas, retire `--repeat 3` e execute a sequência três vezes, invertendo a ordem na segunda. O arquivo de cada ensaio recebe uma marca de tempo única. A coincidência entre versões do C++ é um teste de regressão. Erros comuns às duas versões só podem ser identificados com uma referência independente. Por isso, use também a conferência integral do Python da seção 4 em amostras reservadas.
 
+### Repetir a matriz da estação
+
+O [executor da matriz](../tools/phase2/matrix.py) usa os 32 núcleos, seus irmãos SMT e quatro placas. O procedimento pressupõe que os dispositivos e as CPUs 0 a 63 estejam disponíveis. Inspecione os comandos com `--dry-run`. Para máquinas compartilhadas com outras cargas, prefira os ensaios pontuais com afinidade restrita da seção anterior.
+
+Cada painel executa três rodadas com inversão da ordem na segunda. O controle precisa existir em `$Q/out/PREFIXO-CONJUNTO`. Para gerá-lo, use `trial.py` com `--freeze`, o mesmo índice e o mesmo conjunto de modelos do painel. A primeira rodada preserva os arquivos de saída. As outras comparam as 145 colunas e os IDs antes de liberar espaço. O painel `million` usa o índice histórico e 20 ou 64 trabalhadores. O painel `scale` acrescenta 8, 16 e 32 trabalhadores. O painel `vacuum` usa 64 trabalhadores com o índice da captura posterior. O par de 20 trabalhadores dessa captura foi medido separadamente nas CPUs 2 a 21.
+
+```bash
+# Os controles da campanha são production para o histórico e release para o posterior.
+"$PY" tools/phase2/matrix.py million --prefix replica --against production --dry-run
+"$PY" tools/phase2/matrix.py scale --prefix replica --against production --dry-run
+"$PY" tools/phase2/matrix.py vacuum --prefix replica --against release --dry-run
+```
+
+Retire `--dry-run` para medir. Em seguida use `archive.py --prefix replica` e `benchmarks.py --prefix replica` com as opções de arquivo da seção 5. Para uma auditoria das alterações no arquivo completo, `audit_changes.py --all-replay` compara também os campos inalterados nas linhas selecionadas. O utilitário [replay_reference.py](../tools/phase2/replay_reference.py) reúne registros JSONL originais já existentes quando os IDs e os textos são idênticos. Use somente referências do mesmo ambiente e da mesma captura do banco.
+
 ## 6. Repetir as verificações de memória
 
 Em uma árvore de build distinta, é possível executar as provas de CPU com AddressSanitizer e UBSan. Os dois conjuntos de testes dependem dos mesmos recursos. Para a verificação de CUDA, reserve um dispositivo livre, defina o conjunto de CPUs permitido e prepare primeiro um controle de CPU para `edge`.

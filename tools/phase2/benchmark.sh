@@ -10,10 +10,12 @@ threads=${3:?provide a number of CPU workers}
 cpus=${4:?provide a taskset list}
 devices=${5:-}
 oracle=${6:-}
+proof=${7:-}
 [[ $label =~ ^[a-zA-Z0-9_-]+$ && $fold =~ ^[a-zA-Z0-9_-]+$ ]]
 [[ $threads =~ ^[1-9][0-9]*$ && $cpus =~ ^[0-9,-]+$ ]]
 [[ -z $devices || $devices =~ ^[0-9]+(,[0-9]+)*$ ]]
 [[ -z $oracle || $oracle =~ ^[a-zA-Z0-9_-]+$ ]]
+[[ -z $proof || ( -n $oracle && $proof =~ ^[a-zA-Z0-9_-]+$ ) ]]
 exe=${CLI:-$Q/build/nilc-cpp}
 base=${BASELINE:-$Q/bin/baseline}
 models=${MODELS:-$D/models}
@@ -46,7 +48,9 @@ if diff and not oracle:
     sys.exit("Changes require a matching Python reference")
 PY
 if [[ -n $oracle ]]; then
-    "$PY" tools/phase2/signoff.py "$label" "$label-cpu" "$fold=$oracle"
+    options=()
+    if [[ -n $proof ]]; then options+=(--query-errors "$proof"); fi
+    "$PY" tools/phase2/signoff.py "$label" "$label-cpu" "$fold=$oracle" "${options[@]}"
 fi
 if [[ -n $devices ]]; then
     trial "$label-cuda" --exe "$exe" --against "$label-cpu" --index "$index" \
