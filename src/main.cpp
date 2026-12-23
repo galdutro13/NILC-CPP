@@ -25,9 +25,10 @@ void check(Status s) {
 int main(int argc, char **argv) try {
   double start = omp_get_wtime();
   std::map<string, string> args;
-  const set<string> allowed = {
-      "--input",   "--output",     "--threads",  "--models", "--profile",
-      "--devices", "--batch-size", "--prefetch", "--audit",  "--index"};
+  const set<string> allowed = {"--input",      "--output",     "--threads",
+                               "--models",     "--profile",    "--devices",
+                               "--batch-size", "--prefetch",   "--audit",
+                               "--index",      "--span-solver"};
   if (argc % 2)
     throw invalid_argument("missing option value");
   for (int i = 2; i + 1 < argc; i += 2) {
@@ -86,10 +87,16 @@ int main(int argc, char **argv) try {
   int prefetch = integer("--prefetch", 0);
   if (prefetch != 0 && prefetch != 1)
     throw invalid_argument("prefetch");
+  auto solver =
+      args.contains("--span-solver") ? args.at("--span-solver") : "adaptive";
+  if (solver != "adaptive" && solver != "reference")
+    throw invalid_argument("span solver");
   nilc::Engine engine(args["--models"], devices,
                       profile == "full" ? nilc::Profile::full
                                         : nilc::Profile::core,
-                      args["--index"]);
+                      args["--index"],
+                      solver == "reference" ? nilc::SpanSolver::reference
+                                            : nilc::SpanSolver::adaptive);
   auto file = get(io::ReadableFile::Open(args["--input"]));
   auto reader = get(parquet::arrow::OpenFile(file, default_memory_pool()));
   reader->set_batch_size(batchSize);
@@ -153,7 +160,8 @@ int main(int argc, char **argv) try {
       size_t cols = results.names.size();
       for (size_t k = 0; k < cols; k++) {
         const auto &name = results.names[k];
-        bool nullable = name.ends_with("_min") || name.ends_with("_max");
+        bool nullable = name.ends_with("_min") || name.ends_with("_max") ||
+                        name == "lsa_span_mean" || name == "lsa_span_std";
         DoubleBuilder values;
         check(values.Reserve(results.rows));
         for (size_t j = 0; j < results.rows; j++) {

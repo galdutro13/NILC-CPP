@@ -42,7 +42,7 @@ struct Series {
       if (mode == 5 && i > 0 && i % 4 == 0)
         x.fill(.001);
       // Rank 299, repeated singles and a varying prefix which completes
-      // the basis. A full basis always returns exactly 1.
+      // the basis. Keep the target's original float32 norm.
       if (mode == 6 && i >= 300)
         x = raw[1];
       words.push_back(i);

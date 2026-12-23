@@ -105,7 +105,7 @@ __device__ void supplement(Step &s, double norm, double norm0, double tail,
   s.unsafe |= uncertain(rem, norm0);
   if (rem > 1e-12 * norm0) {
     if (dynamic && s.rank == d - 1)
-      s.score = 1.;
+      s.score = sqrt(s.energy + s.tail) / norm;
     else if (s.inserted)
       s.score = sqrt(s.energy + s.tail * (fk * fk / tail)) / norm;
   }
@@ -131,8 +131,9 @@ __global__ void factor(Row *rows, Step *steps, const Slice *slices) {
     int col = base + w;
     bool used = col < n && m[col].den != 0;
     Warp::Column x{};
-    if (used && rank < d) {
+    if (used)
       x = warp.load(m[col]);
+    if (used && rank < d) {
       for (int k = 0; k < rank; k++)
         warp.reflect(x, h[k], tau[k]);
     }
@@ -142,10 +143,10 @@ __global__ void factor(Row *rows, Step *steps, const Slice *slices) {
         Step s{};
         s.rank = rank;
         if (used) {
+          warp.squares(x, rank, s.energy, s.tail);
           if (rank == d)
-            s.score = 1.;
+            s.score = sqrt(s.energy) / m[col].den;
           else {
-            warp.squares(x, rank, s.energy, s.tail);
             double rem = sqrt(s.tail), norm = m[col].den;
             s.score = sqrt(s.energy) / norm;
             s.unsafe = uncertain(rem, norm);

@@ -115,6 +115,7 @@ struct Punkt {
 struct Model {
   mutable array<atomic<double>, 6> seconds{};
   mutable atomic<size_t> hits = 0, skipped = 0, total = 0;
+  bool referenceSpan;
   bool measure = getenv("NILC_TIMING");
   bool verifyText = getenv("NILC_VERIFY_TEXT");
   ~Model() {
@@ -226,14 +227,18 @@ struct Model {
   Regex trim{R"(^\s+|\s+$)"}, realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"},
       dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
-  Model(string dir, vector<int> devices, Profile p, const string &index)
-      : profile(p) {
+  Model(string dir, vector<int> devices, Profile p, const string &index,
+        SpanSolver solver)
+      : referenceSpan(solver == SpanSolver::reference ||
+                      getenv("NILC_SOLVE_ALL")),
+        profile(p) {
 #ifndef NILC_CUDA
     if (!devices.empty())
       throw runtime_error("CUDA disabled at build time");
 #endif
 #ifdef NILC_CUDA
-    if (auto *threshold = getenv("NILC_CUDA_QR"); threshold && stoul(threshold))
+    if (auto *threshold = getenv("NILC_CUDA_QR");
+        !referenceSpan && threshold && stoul(threshold))
       for (int id : devices)
         spanDevices.push_back(make_span(id));
     if (auto *threshold = getenv("NILC_CUDA_PAIRS")) {
@@ -374,6 +379,7 @@ struct Model {
     stats.vocabulary.prepare(raw.size());
     Extra extra;
     extra.lsa.deferred = late;
+    extra.lsa.reference = referenceSpan;
     extra.lsa.prepare(group.size(), doc.ends);
     if (!pairDevices.empty())
       extra.lsa.within.device =
@@ -481,8 +487,9 @@ struct Model {
     return m;
   }
 };
-Engine::Engine(string dir, vector<int> devices, Profile p, string index)
-    : model(make_shared<Model>(dir, move(devices), p, index)) {}
+Engine::Engine(string dir, vector<int> devices, Profile p, string index,
+               SpanSolver solver)
+    : model(make_shared<Model>(dir, move(devices), p, index, solver)) {}
 template <class Inputs, class F>
 static void run(const Model &model, const Inputs &texts,
                 vector<Diagnostics> *diagnostics, F emit) {

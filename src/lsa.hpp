@@ -6,7 +6,9 @@
 #include "householder.hpp"
 // Only the state needed to finish a projection may outlive the
 // document. No views into a tokenizer, a batch or a lexical cache.
+struct RebuildSpan {};
 struct SpanAnalysis {
+  bool reference = false;
   vector<uint32_t> delayed;
   vector<size_t> endings;
   vector<Embedding> sentences;
@@ -19,6 +21,34 @@ struct SpanAnalysis {
     Pool prefix;
     size_t cursor = 0;
     bool allSingle = true;
+    // Resolve an ambiguous insertion with the same SVD rank test as
+    // NumPy. Rechecking rank, rather than accepting a nonzero residual
+    // from a badly conditioned basis, also repairs all later projections.
+    LeastSquares probe;
+    auto insert = [&](size_t begin, size_t i) {
+      const auto &v = sentences[i];
+      auto before = basis.q.size();
+      double score = basis.project(v.x, true, v.single);
+      if (basis.uncertain && i + 1 < sentences.size()) {
+        auto cols = std::span(sentences).subspan(begin, i - begin + 1);
+        try {
+          probe.solve(cols, sentences[i + 1]);
+        } catch (const NonConvergence &) {
+          throw RebuildSpan{};
+        }
+        if (getenv("NILC_RANK_TRACE"))
+          osyncstream(cerr) << "probe " << i << " " << before << " "
+                            << basis.q.size() << " " << probe.rank << "\n";
+        if (probe.rank == int(before))
+          basis.q.resize(before);
+        else if (probe.rank == int(before + 1)) {
+          if (basis.q.size() == before)
+            basis.project(v.x, true, v.single, 0.);
+        } else
+          throw RebuildSpan{};
+      }
+      return score;
+    };
     for (size_t i = 0; i < sentences.size(); i++) {
       auto &v = sentences[i];
       if (singlesOnly && (i >= 300 || !v.single))
@@ -27,7 +57,7 @@ struct SpanAnalysis {
       // others.
       double score = 0;
       if (i < 300) {
-        score = basis.project(v.x, true, v.single);
+        score = insert(0, i);
         if (allSingle && v.single) {
           Detail::Lap svd(detail);
           score = solver.score(std::span(sentences).first(i), v, basis.q);
@@ -38,31 +68,109 @@ struct SpanAnalysis {
         if (i == 300) {
           basis.q.clear();
           for (size_t j = 1; j < i; j++)
-            basis.project(sentences[j].x, true);
+            insert(1, j);
         } else {
           if (basis.q.size() < 300)
             while (cursor < endings[i - 301])
               prefix.add(l.index, delayed[cursor++]);
         }
         auto rank = basis.q.size();
-        if (rank < 300 && prefix.n)
-          basis.project(prefix.get().x, true);
-        if (rank == basis.q.size()) {
-          score = basis.project(v.x, true, v.single);
+        bool uncertain = false;
+        if (rank < 300 && prefix.n) {
+          auto extra = prefix.get();
+          basis.project(extra.x, true);
+          uncertain = basis.uncertain;
+          if (uncertain)
+            score = probe.project(std::span(sentences).first(i), v, &extra);
+        }
+        if (uncertain) {
+          basis.q.resize(rank);
+          insert(1, i);
+        } else if (rank == basis.q.size()) {
+          score = insert(1, i);
         } else {
           score = basis.project(v.x, false, v.single);
           basis.q.resize(rank);
-          basis.project(v.x, true);
+          insert(1, i);
         }
       }
       if (getenv("NILC_SPAN"))
-        cerr << i << " " << score << " " << basis.q.size() << " " << v.single
-             << "\n";
+        cerr << i << " " << setprecision(17) << score << " " << basis.q.size()
+             << " " << v.single << "\n";
       if (i)
         result[i - 1] = score;
     }
   }
+  void exact(const Lexicon &l) {
+    Pool prefix;
+    size_t cursor = 0;
+    LeastSquares solver;
+    for (size_t i = 1; i < sentences.size(); i++) {
+      Embedding first;
+      if (i > 300) {
+        while (cursor < endings[i - 301])
+          prefix.add(l.index, delayed[cursor++]);
+        first = prefix.get();
+      }
+      auto cols = std::span(sentences).first(i);
+      span[i - 1] =
+          solver.project(cols, sentences[i], i >= 300 ? &first : nullptr);
+      if (getenv("NILC_SOLVE_TRACE"))
+        osyncstream(cerr) << "gel " << i << " " << solver.rank << " "
+                          << setprecision(17) << span[i - 1] << " "
+                          << solver.singular.front() << " "
+                          << (solver.rank ? solver.singular[solver.rank - 1]
+                                          : 0.)
+                          << "\n";
+    }
+  }
+  // Repeated nonzero columns can make the divide-and-conquer SVD in
+  // the original fail to converge before the history window changes.
+  // The check below uses the original system, never a guessed error.
+  void checkRuns(size_t limit) const {
+    if (!limit || sentences.size() <= limit)
+      return;
+    size_t run = 0, checks = 0;
+    LeastSquares test;
+    for (size_t i = 1; i < min(sentences.size(), size_t(300)); i++) {
+      auto &v = sentences[i - 1];
+      if (!v.norm) {
+        run = 0;
+        continue;
+      }
+      if (!run || v.x[0] != sentences[i - 2].x[0] || v.x != sentences[i - 2].x)
+        run = 0;
+      ++run;
+      if (run >= limit && run < i) {
+        test.solve(std::span(sentences).first(i), sentences[i]);
+        ++checks;
+      }
+    }
+    if (checks && getenv("NILC_RANK_TRACE"))
+      osyncstream(cerr) << "checked " << sentences.size() << " " << checks
+                        << "\n";
+  }
   void project(const Lexicon &l, optional<bool> gpu = nullopt) {
+    try {
+      if (reference && sentences.size() > 1) {
+        span.resize(sentences.size() - 1);
+        exact(l);
+      } else {
+        if (auto rule = getenv("NILC_CHECK_RUNS"))
+          checkRuns(stoul(rule));
+        try {
+          incremental(l, gpu);
+        } catch (const RebuildSpan &) {
+          exact(l);
+        }
+      }
+    } catch (const NonConvergence &e) {
+      if (getenv("NILC_SOLVE_TRACE"))
+        osyncstream(cerr) << "gel_failed " << e.n << " " << e.info << "\n";
+      span.assign(1, numeric_limits<double>::quiet_NaN());
+    }
+  }
+  void incremental(const Lexicon &l, optional<bool> gpu) {
     if (sentences.size() < 2)
       return;
     span.resize(sentences.size() - 1);

@@ -14,29 +14,76 @@ static double multiplyProjection(std::span<const Embedding> cols,
   projected.measure();
   return cosine(current, projected);
 }
-// NumPy promotes single precision least squares to double, then casts the
-// coefficients back before multiplying the column-major float32 matrix.
+struct NonConvergence {
+  int n;
+  int info;
+};
+// NumPy promotes the least squares system to double and uses the
+// original column order, even for dropped, duplicate and zero vectors.
+// The coefficient type depends on both the matrix and the target.
+struct LeastSquares {
+  vector<double> a, b, singular, work;
+  vector<int> iwork;
+  int rank = 0;
+  void solve(std::span<const Embedding> cols, const Embedding &current,
+             const Embedding *first = nullptr) {
+    int m = 300, n = cols.size(), rhs = 1, info = 0, lwork = -1,
+        ldb = max(m, n);
+    if (!n)
+      throw invalid_argument("empty least-squares system");
+    a.resize(size_t(m) * n);
+    b.resize(ldb);
+    singular.resize(min(m, n));
+    iwork.resize(64 * min(m, n) + 512);
+    double rcond = numeric_limits<double>::epsilon() * max(m, n), query;
+    auto run = [&](double *w) {
+      dgelsd_(&m, &n, &rhs, a.data(), &m, b.data(), &ldb, singular.data(),
+              &rcond, &rank, w, &lwork, iwork.data(), &info);
+      if (info > 0)
+        throw NonConvergence{n, info};
+      if (info < 0)
+        throw runtime_error("invalid DGELSD argument");
+    };
+    run(&query);
+    lwork = int(query);
+    work.resize(lwork);
+    for (int i = 0; i < n; i++) {
+      const auto &x = first && i == 0 ? first->x : cols[i].x;
+      ranges::copy(x, a.data() + size_t(i) * m);
+    }
+    ranges::copy(current.x, b.begin());
+    run(work.data());
+  }
+  double project(std::span<const Embedding> cols, const Embedding &v,
+                 const Embedding *first = nullptr) {
+    solve(cols, v, first);
+    bool single = v.single;
+    for (size_t j = 0; j < cols.size(); j++)
+      single &= (first && j == 0 ? *first : cols[j]).single;
+    if (single) {
+      if (!first)
+        return multiplyProjection(cols, v, b.data());
+      vector<Embedding> replaced(cols.begin(), cols.end());
+      replaced[0] = *first;
+      return multiplyProjection(replaced, v, b.data());
+    }
+    Embedding p;
+    for (size_t i = 0; i < cols.size(); i++) {
+      auto &x = first && i == 0 ? first->x : cols[i].x;
+      for (int j = 0; j < 300; j++)
+        p.x[j] += b[i] * x[j];
+    }
+    double cross = 0, length = 0;
+    for (int j = 0; j < 300; j++) {
+      cross += v.x[j] * p.x[j];
+      length += p.x[j] * p.x[j];
+    }
+    return v.norm && length ? cross / (sqrt(length) * v.norm) : 0.;
+  }
+};
 double singleProjection(std::span<const Embedding> cols,
                         const Embedding &current) {
-  int m = 300, n = cols.size(), rhs = 1, rank, info, lwork = -1,
-      ldb = max(m, n);
-  vector<double> a(m * n), b(ldb), singular(min(m, n));
-  vector<int> iwork(64 * min(m, n) + 512);
-  double rcond = std::numeric_limits<double>::epsilon() * max(m, n), query;
-  auto run = [&](double *work) {
-    dgelsd_(&m, &n, &rhs, a.data(), &m, b.data(), &ldb, singular.data(), &rcond,
-            &rank, work, &lwork, iwork.data(), &info);
-    if (info)
-      throw runtime_error("DGELSD failed");
-  };
-  run(&query);
-  lwork = int(query);
-  vector<double> work(lwork);
-  for (int i = 0; i < n; i++)
-    ranges::copy(cols[i].x, a.begin() + i * m);
-  ranges::copy(current.x, b.begin());
-  run(work.data());
-  return multiplyProjection(cols, current, b.data());
+  return LeastSquares{}.project(cols, current);
 }
 
 // For the initial all-float prefix, the basis is already computed in

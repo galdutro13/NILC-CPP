@@ -51,7 +51,10 @@ for batch in pq.ParquetFile(root / output).iter_batches(
             b = r["values"].get(k, "Missing")
             if isinstance(b, str) or b is None:
                 c["missing_or_exception"] += 1
-                if b == "ValueError" and v is None:
+                if v is None and (
+                    (b == "ValueError" and k.endswith(("_min", "_max")))
+                    or (b == "LinAlgError" and k in ("lsa_span_mean", "lsa_span_std"))
+                ):
                     continue
             elif isinstance(b, float) and math.isnan(b):
                 if isinstance(v, float) and math.isnan(v):

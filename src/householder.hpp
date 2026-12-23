@@ -127,22 +127,20 @@ struct Householder {
     for (size_t i = separate; i < v.size(); i++) {
       if (!v[i].norm)
         continue;
+      const auto &target = v[i];
+      auto full = [&] {
+        return target.single ? sqrt(dot(target.x, target.x)) / target.norm : 1.;
+      };
       if (rank == dim) {
-        scores[i - 1] = 1;
+        scores[i - 1] = full();
         continue;
       }
-      const auto &target = v[i];
       // A skipped row was already checked when the panel was built,
       // even if the corresponding direct-mapped slot has since changed.
-      // At rank 299 a dynamic prefix may fill the whole space. That case
-      // returns exactly 1 even for a float32 input with a rounded norm.
-      bool shortcut = (i <= dim || rank < dim - 1 || !target.single);
-      if ((lane < count && indices[lane] > i) ||
-          (shortcut && duplicate(target.x))) {
+      if ((lane < count && indices[lane] > i) || duplicate(target.x)) {
         if (lane < count && indices[lane] == i)
           ++lane;
-        scores[i - 1] =
-            target.single ? sqrt(dot(target.x, target.x)) / target.norm : 1.;
+        scores[i - 1] = full();
         ++repeats;
         continue;
       }
@@ -155,8 +153,7 @@ struct Householder {
         lane = count = 0;
         size_t stop = dynamic ? v.size() : min(v.size(), size_t(dim + 1));
         for (size_t j = i; j < stop && count < width; j++)
-          if (v[j].norm && ((dynamic && rank + width >= dim && v[j].single) ||
-                            !duplicate(v[j].x)))
+          if (v[j].norm && !duplicate(v[j].x))
             indices[count++] = j;
         if (count == width) {
           for (int j = 0; j < count; j++) {
@@ -212,7 +209,7 @@ struct Householder {
       }
       lane += batch;
       if (i)
-        scores[i - 1] = complete ? 1. : sqrt(energy) / v[i].norm;
+        scores[i - 1] = complete ? full() : sqrt(energy) / v[i].norm;
       int prior = rank;
       append(x, target.single ? sqrt(dot(target.x, target.x)) : target.norm);
       if (prior != rank)
