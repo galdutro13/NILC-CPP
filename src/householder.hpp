@@ -30,6 +30,47 @@ struct Householder {
         x[j] -= u[j] * a;
     }
   }
+  // Apply all previous reflections to eight independent right-hand
+  // sides at a time, vectorized across columns. New reflectors generated
+  // inside the panel are applied to each column in chronological order.
+  struct Panel {
+    static constexpr int width = 8;
+    alignas(64) double x[dim][width];
+    void insert(int col, const Vec &row) {
+      for (int j = 0; j < dim; j++)
+        x[j][col] = row[j];
+    }
+    void extract(int col, Vec &row) const {
+      for (int j = 0; j < dim; j++)
+        row[j] = x[j][col];
+    }
+    void apply(const Reflector *h, int count) {
+      for (int k = 0; k < count; k++) {
+        auto &u = h[k].vector;
+        alignas(64) double p[4][width]{};
+        int j = k;
+        for (; j + 3 < dim; j += 4) {
+#pragma omp simd
+          for (int l = 0; l < width; l++) {
+            p[0][l] += u[j] * x[j][l];
+            p[1][l] += u[j + 1] * x[j + 1][l];
+            p[2][l] += u[j + 2] * x[j + 2][l];
+            p[3][l] += u[j + 3] * x[j + 3][l];
+          }
+        }
+        for (; j < dim; j++)
+          for (int l = 0; l < width; l++)
+            p[0][l] += u[j] * x[j][l];
+        for (int l = 0; l < width; l++)
+          p[0][l] = ((p[0][l] + p[1][l]) + (p[2][l] + p[3][l])) * h[k].tau;
+        for (int m = k; m < dim; m++) {
+#pragma omp simd
+          for (int l = 0; l < width; l++)
+            x[m][l] -= p[0][l] * u[m];
+        }
+      }
+    }
+  };
   bool keep(double rem, double norm) {
     if (rem > norm * 1e-12) {
       smallest = min(smallest, rem / norm);
@@ -60,6 +101,9 @@ struct Householder {
     bool separate = v.size() > dim;
     Vec first = v[0].x;
     double norm0 = sqrt(dot(first, first));
+    Panel panel;
+    size_t indices[Panel::width];
+    int count = 0, lane = 0, priorRank = 0;
     for (size_t i = separate; i < v.size(); i++) {
       if (!v[i].norm)
         continue;
@@ -67,8 +111,27 @@ struct Householder {
         scores[i - 1] = 1;
         continue;
       }
-      Vec x = v[i].x;
-      transform(x);
+      Vec x;
+      if (lane == count && rank > 16 && i + Panel::width <= v.size()) {
+        lane = count = 0;
+        for (size_t j = i; j < v.size() && count < Panel::width; j++)
+          if (v[j].norm)
+            indices[count++] = j;
+        if (count == Panel::width) {
+          for (int j = 0; j < count; j++)
+            panel.insert(j, v[indices[j]].x);
+          panel.apply(h, rank);
+          priorRank = rank;
+        } else
+          count = 0;
+      }
+      if (lane < count) {
+        panel.extract(lane++, x);
+        transform(x, priorRank);
+      } else {
+        x = v[i].x;
+        transform(x);
+      }
       double energy = inner(x, x, 0, rank);
       bool complete = false;
       // After the switch to columns 1..i-1, the dynamic prefix contributes
