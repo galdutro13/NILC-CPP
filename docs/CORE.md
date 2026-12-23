@@ -34,6 +34,13 @@ export INDEX="$MODELS/core.idx"
 
 O script verifica as escolhas de entradas ambíguas e usa links para os recursos inalterados. Mantenha os arquivos de destino disponíveis. Os hashes da captura usada na validação estão em [snapshot.txt](../reports/phase2/snapshot.txt). Em produção sem banco, basta apontar `MODELS` para a cópia congelada. Para o léxico histórico da fase 1, use `MODELS="$D/models"` e um índice separado, como `INDEX="$Q/models/core.idx"`, após criar o diretório `$Q/models`. Um índice novo é opcional. Sem `--index`, a CLI monta as tabelas em memória. Com a opção, a CLI recusa índices incompatíveis ou danificados. Nunca troque o conjunto de modelos entre as duas versões de uma comparação.
 
+Confira os arquivos locais com os manifestos da campanha. O segundo comando inclui o índice gerado nesta máquina. Se o índice regenerado tiver outra assinatura, valide o conjunto de modelos separadamente e compare a saída com e sem o índice antes de utilizá-lo.
+
+```bash
+(cd "$D/models" && sha256sum --check -) < reports/models.sha256
+(cd "$Q/models-vacuum" && sha256sum --check -) < reports/phase2/resources.sha256
+```
+
 ## 3. Processar uma partição
 
 A entrada é Parquet com `document_id` e `text` do tipo Arrow `string` UTF-8 sem nulos. A ordem física das duas colunas é livre. As outras colunas de entrada são ignoradas. O programa mantém a ordem das linhas. Use identificadores únicos para a auditoria. Cada saída contém o identificador e as 145 colunas `double` em ordem alfabética. Escolha um destino novo em um sistema de arquivos que suporte links físicos.
@@ -55,6 +62,7 @@ Para bilhões de documentos, divida o corpus em arquivos independentes **entre d
 
 ```bash
 ctest --test-dir "$Q/build" --output-on-failure
+"$PY" tests/phase2_audit.py
 "$PY" tests/core_stability.py --emit "$D/data/p2precision.parquet"
 "$PY" tools/phase2/reference.py p2precision precision-ref --workers 2 --cpus 2-3
 "$PY" tools/phase2/trial.py teste p2precision --against conferencia --freeze \
@@ -83,6 +91,19 @@ O primeiro comando recompila a árvore `c5ac1684b2584c2fe7d85ee14d5cec5bba1c8f31
 O utilitário [trial.py](../tools/phase2/trial.py) também executa ensaios individuais. Ele cronometra o processo inteiro, registra tempos de CPU e pico de RSS e valida todas as colunas, a ordem dos IDs, os NaNs e a máscara de nulos. `rate` inclui a inicialização e a saída. `loaded_rate` usa o relógio interno após a carga. A amostragem das placas ocorre aproximadamente a cada 250 ms e pode perder picos curtos. Os resultados por execução ficam em `$Q/state/trials.csv`. O arquivo público `<etiqueta>-experiments.csv` inclui a configuração, hashes e a quantidade comparada. `compared=0` identifica a criação de um controle. Um mesmo documento processado em várias configurações não acrescenta cobertura independente.
 
 Para refazer as amostras privadas, use a sequência de preparação da fase 1 e `tools/sample.py` com `--phase2`, `--scale` e `--million` nessa ordem, cada uma em seu próprio comando. São necessários o corpus e os caminhos em [tools/sample.py](../tools/sample.py). Consulte os hashes em [folds.txt](../reports/phase2/folds.txt), [scale.txt](../reports/phase2/scale.txt) e [million.txt](../reports/phase2/million.txt). O repositório não redistribui os textos nem os modelos de terceiros.
+
+Para calcular as medianas a partir dos agregados públicos, basta Python 3.10 ou superior. O primeiro comando usa a seleção publicada. O segundo usa os dados locais criados com o prefixo `ensaio` do exemplo anterior.
+
+```bash
+python3 tools/phase2/benchmarks.py --output /tmp/nilc-medicoes.csv
+cmp reports/phase2/benchmarks.csv /tmp/nilc-medicoes.csv
+python3 tools/phase2/benchmarks.py --prefix ensaio \
+  --experiments reports/phase2/ensaio-experiments.csv --output "$Q/state/ensaio-medianas.csv"
+```
+
+O agrupamento separa os binários, os índices, o conjunto de entrada, as opções, a afinidade e o controle de equivalência. O script recusa amostragem de instruções, verificadores internos ou divergências nas medições selecionadas. O pico de RSS é o maior de todas as repetições. O pico de memória de GPU é o maior valor em uma placa, incluindo o contexto e a memória já ocupada. A utilização é a média entre as amostras de todas as placas selecionadas, seguida da mediana entre as execuções. A potência é somada entre as placas de cada amostra. Os intervalos de trabalhadores incluem espera e podem se sobrepor. `run_check_wall` está dentro de `batch_work`.
+
+O [teste da auditoria](../tests/phase2_audit.py) usa apenas dados sintéticos e um diretório temporário. Ele confere a rejeição de diferenças de um ULP, falhas no esquema, IDs ausentes ou repetidos, sobreposição entre amostras, ordem alterada, NaN trocado por nulo e exceções inesperadas. O [controle dos conjuntos](../tools/phase2/fold_audit.py) relê os bytes UTF-8 dos seis arquivos principais, exige unicidade global dos IDs e dos hashes de texto e verifica a origem dos quatro recortes da campanha. Este último requer as partições privadas já preparadas, incluindo as amostras de diagnóstico.
 
 ## 6. Repetir as verificações de memória
 

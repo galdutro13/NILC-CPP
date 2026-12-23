@@ -1,0 +1,67 @@
+{
+  "hardware": {
+    "cpu": "AMD Ryzen Threadripper PRO 7975WX",
+    "sockets": 1,
+    "physical_cores": 32,
+    "logical_cpus": 64,
+    "L3_MiB": 128,
+    "numa_nodes": 1,
+    "memory_KiB": 263393704,
+    "scratch_fs": "ext4",
+    "gpu": "NVIDIA RTX 4000 Ada Generation",
+    "cards": 4,
+    "MiB_per_gpu": 20475,
+    "power_limit_W_per_gpu": 130,
+    "compute_capability": "8.9",
+    "nvidia_driver": "595.112.07"
+  },
+  "host": {
+    "linux": "7.0.0-48-generic",
+    "glibc": "2.43",
+    "arch": "x86_64",
+    "cmake": "4.2.3",
+    "generator": "Ninja",
+    "gcc": "15.2.0",
+    "nvcc": "13.1.115",
+    "nvcc_host_gcc": "13.4.0",
+    "icu": "78.2",
+    "pcre2": "10.46",
+    "json-c": "0.18",
+    "kenlm": "0.3.0",
+    "python": "3.12.14",
+    "pyarrow": "21.0.0",
+    "numpy": "2.5.3"
+  },
+  "production": {
+    "revision": "c8bd865064147ad17a41b551d343c923bfba65de",
+    "test_suite_revision": "82cb0cb4bf83d976227a982bb69d8c1130021770",
+    "cli_sha256": "6b3ef6447768edb87e4be2ff97d6804f42938ac78ecb53dba4cd0a93f89e0dde",
+    "baseline_revision": "c5ac1684b2584c2fe7d85ee14d5cec5bba1c8f31",
+    "baseline_cli_sha256": "d55afec5fd3c9a0abb2e0e927ae0126886d4efdf450fe32ea48547c1881de9ce",
+    "cpu_flags": "-O3 -DNDEBUG -g1 -std=gnu++23 -march=native -ffp-contract=off -Wall -fopenmp",
+    "cuda_flags": "-O3 -DNDEBUG -std=c++20 --generate-code=arch=compute_89,code=[compute_89,sm_89] --fmad=false",
+    "NILC_IPO": "OFF",
+    "NILC_PGO": "off",
+    "NILC_ORDERED_BLAS": "ON",
+    "blas_sha256": "e748efcae5753fe4a652877fccdb5895ac6f7605668a2db878b19c914e78e3a8",
+    "lapack_sha256": "851bb1fc5833ede9ed704b4417a251a899976d5e0915de40452615187a65278f",
+    "historical_index_sha256": "c9bd463e1681214b24efddf938b9c91a974ad50a0e5497e1b4b2793a5dccb11f",
+    "vacuum_index_sha256": "58f26cbd06aa8f44603bc3850be4e0f1920c0550101d5c43fa9d0667e660407d"
+  },
+  "oracle": {
+    "revision": "5416e430747530e0054a45259329a306d37c8b69",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "python": "3.12.3",
+    "numpy": "1.26.4",
+    "postgresql": "16.16",
+    "postgres_image": "postgres@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea",
+    "database_sha256": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "core_sha256": "8659b1ead7482c8ea1d888ea0d81dca8be3ba461b450d6bb1693077e813aa971",
+    "oracle_py_sha256": "b029fea750f353ac23470d43e9fd8a6a3ba5a46a2779a27b06127e5270a6ff91",
+    "PYTHONHASHSEED": 42
+  },
+  "env": {
+    "OMP_NUM_THREADS": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  }
+}

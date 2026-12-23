@@ -50,6 +50,15 @@ for row in csv.DictReader((Q / "state/trials.csv").open()):
     row["gpu_peak_w"] = (
         round(max(sum(g[2] for g in sample) for sample in gpu), 2) if gpu else ""
     )
+    # This is a wall interval contained in batch_work. In particular it
+    # must not be added to the per-worker times in text, kenlm, etc.
+    log = state.with_suffix(".log")
+    match = (
+        re.search(r"\brun_check_wall=([\deE.+-]+)", log.read_text())
+        if log.is_file()
+        else None
+    )
+    row["run_check_wall"] = float(match[1]) if match else ""
     records.append(row)
 assert records
 reports.mkdir(parents=True, exist_ok=True)

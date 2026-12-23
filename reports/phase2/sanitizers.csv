@@ -1,0 +1,6 @@
+cuda_path,tool,documents,compared,different,errors,hazards,leaked_bytes
+default,memcheck,208,30160,0,0,,0
+default,initcheck,208,30160,0,0,,
+default,synccheck,208,30160,0,0,,
+default,racecheck,208,30160,0,0,0,
+legacy,memcheck,208,30160,0,0,,0
