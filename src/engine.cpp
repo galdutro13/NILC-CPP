@@ -1,5 +1,6 @@
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"
+#include "gpu_span.hpp"
 #include <omp.h>
 #include <lm/model.hh>
 #include <python/score_sentence.hh>
@@ -108,6 +109,7 @@ struct Punkt {
 #include "tag.hpp"
 #include "stats.hpp"
 #include "extra.hpp"
+#include "span_queue.hpp"
 #include "dependency.hpp"
 #include "lx.hpp"
 struct Model {
@@ -182,6 +184,7 @@ struct Model {
   Network net;
   vector<PartOfSpeech> classes;
   vector<shared_ptr<PairDevice>> pairDevices;
+  vector<shared_ptr<SpanDevice>> spanDevices;
   Punkt pt, en;
   Normalizer normalizer;
   Penn penn;
@@ -230,6 +233,9 @@ struct Model {
       throw runtime_error("CUDA disabled at build time");
 #endif
 #ifdef NILC_CUDA
+    if (auto *threshold = getenv("NILC_CUDA_QR"); threshold && stoul(threshold))
+      for (int id : devices)
+        spanDevices.push_back(make_span(id));
     if (auto *threshold = getenv("NILC_CUDA_PAIRS")) {
       size_t limit = stoul(threshold);
       if (limit > 0)
@@ -237,7 +243,7 @@ struct Model {
           pairDevices.push_back(make_pairs(id, max(size_t(2), limit)));
     }
 #endif
-    if (!getenv("NILC_CPU_NLP") || pairDevices.empty())
+    if (!getenv("NILC_CPU_NLP") || (pairDevices.empty() && spanDevices.empty()))
       net.devices = move(devices);
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/config.json").c_str()), json_object_put);
@@ -350,7 +356,8 @@ struct Model {
     }
   }
   Result analyze(const Document &doc, span<const vector<string>> group,
-                 span<const vector<int>> tagged, Diagnostics &audit) const {
+                 span<const vector<int>> tagged, Diagnostics &audit,
+                 SpanAnalysis *late) const {
     const auto &raw = doc.raw;
     const auto &text = doc.text;
     if (getenv("NILC_TRACE"))
@@ -366,6 +373,7 @@ struct Model {
     Stats stats;
     stats.vocabulary.prepare(raw.size());
     Extra extra;
+    extra.lsa.deferred = late;
     extra.lsa.prepare(group.size(), doc.ends);
     if (!pairDevices.empty())
       extra.lsa.within.device =
@@ -451,6 +459,8 @@ struct Model {
     }
     extra.lsa.originalLengths(lex, group);
     extra.publish(m, lex, stats, text);
+    if (late)
+      *late = move(static_cast<SpanAnalysis &>(extra.lsa));
     lap.mark(Detail::ExtraPublish);
     for (auto &[k, v] : m) {
       if ((k.ends_with("_std") && k.starts_with("lsa_")) ||
@@ -478,6 +488,9 @@ static void run(const Model &model, const Inputs &texts,
                 vector<Diagnostics> *diagnostics, F emit) {
   if (diagnostics)
     diagnostics->assign(texts.size(), {});
+  unique_ptr<SpanQueue> projections;
+  if (!model.spanDevices.empty())
+    projections = make_unique<SpanQueue>(model.spanDevices);
   vector<exception_ptr> err(texts.size());
   vector<size_t> order(texts.size());
   iota(order.begin(), order.end(), 0);
@@ -562,9 +575,21 @@ static void run(const Model &model, const Inputs &texts,
         Diagnostics local;
         auto &doc = docs[k];
         auto n = doc.original.size();
-        emit(i, model.analyze(doc, span(group).subspan(pos, n),
-                              span(tagged).subspan(pos, n),
-                              diagnostics ? (*diagnostics)[i] : local));
+        auto analyze = [&](SpanAnalysis *late) {
+          return model.analyze(doc, span(group).subspan(pos, n),
+                               span(tagged).subspan(pos, n),
+                               diagnostics ? (*diagnostics)[i] : local, late);
+        };
+        if (projections && projections->want(n)) {
+          SpanQueue::Pending p{i, {}, {}};
+          p.values = analyze(&p.data);
+          double start = model.measure ? omp_get_wtime() : 0;
+          projections->add(move(p), model.lex, emit);
+          if (model.measure)
+            model.seconds[5].fetch_add(omp_get_wtime() - start,
+                                       memory_order_relaxed);
+        } else
+          emit(i, analyze(nullptr));
         pos += n;
       }
     } catch (...) {
@@ -574,6 +599,8 @@ static void run(const Model &model, const Inputs &texts,
   for (auto &e : err)
     if (e)
       rethrow_exception(e);
+  if (projections)
+    projections->flush(model.lex, emit);
 }
 vector<Result> Engine::process_batch(const vector<string> &texts,
                                      vector<Diagnostics> *diagnostics) const {
