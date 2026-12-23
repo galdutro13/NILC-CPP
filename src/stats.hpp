@@ -24,45 +24,48 @@ struct Stats {
   vector<uint8_t> personal;
   vector<uint32_t> words[8];
   vector<double> fractions[7], scores[4];
-  array<double, 7> freq{};
+  size_t exactVerbs = 0;
+  array<size_t, 8> last{};
   double persons[3] = {}, bins[4] = {};
   bool zero = false;
   void add(const Lexicon &lex, uint32_t id, const lexical::Word &row,
-           const Token &word, const string &tag, bool v, bool noun, bool adj,
-           bool ad, bool pro, bool cw, bool fw) {
+           const Token &word, const PartOfSpeech &tag) {
     vocabulary.observe(id);
     text.push_back(word.conjunction);
     personal.push_back(word.personal);
-    bool keep[] = {v, noun, adj, ad, pro, cw, fw, true};
-    for (int i = 0; i < 8; i++)
-      if (keep[i])
-        words[i].push_back(id);
-    for (int i = 0; i < 6; i++)
-      freq[i] += i == 0 ? tag == "V" : keep[i];
-    freq[6]++;
+    for (int i = 0; i < tag.count; i++)
+      words[tag.lists[i]].push_back(id);
+    words[7].push_back(id);
+    exactVerbs += tag.verb;
     if (word.person >= 0)
       persons[word.person]++;
-    if (!cw)
+    if (!tag.content)
       return;
-    int type = tag == "V"     ? 0
-               : tag == "N"   ? 1
-               : tag == "ADJ" ? 2
-               : tag == "ADV" ? 3
-                              : 4;
-    auto lemma = row.lemma(type);
+    auto lemma = row.lemma(tag.psych);
     auto psy = lex.index.words[lemma].psy;
     if (psy)
       for (int i = 0; i < 4; i++)
         scores[i].push_back(lex.index.scores[psy][i]);
   }
   void finish(size_t tokens) {
-    double n = freq[6];
+    auto growth = [&](int i) {
+      size_t total = words[i].size();
+      return double(total - exchange(last[i], total));
+    };
+    double n = growth(7);
     zero |= n == 0;
     bins[n < 12 ? 0 : n < 14 ? 1 : n < 16 ? 2 : 3]++;
-    for (int i = 0; i < 6; i++)
-      fractions[i].push_back(i == 5 ? freq[i] / tokens : n ? freq[i] / n : 0);
+    // The original diversity includes participles and auxiliaries, but
+    // sentence frequency counts only V. Content includes punctuation in
+    // its denominator, even for an empty sentence (0/0).
+    fractions[0].push_back(n ? exactVerbs / n : 0);
+    exactVerbs = 0;
+    for (int i = 1; i < 5; i++) {
+      auto count = growth(i);
+      fractions[i].push_back(n ? count / n : 0);
+    }
+    fractions[5].push_back(growth(5) / tokens);
     fractions[6].push_back(n);
-    freq.fill(0);
   }
   void publish(Result &m) {
     string divs[] = {"verb_diversity",

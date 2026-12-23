@@ -4,11 +4,11 @@ struct Readability {
   deque<array<int, 6>> history;
   Mean ana[4];
   void sentence(const Lexicon &l, const vector<Token> &w,
-                const vector<int> &labels, const vector<string> &tags) {
+                const vector<int> &labels, const vector<PartOfSpeech> &tags) {
     array<int, 6> nouns{};
     for (size_t i = 0; i < w.size(); i++) {
       auto &tag = tags[labels[i]];
-      if (tag == "N" || tag == "NPROP") {
+      if (tag.noun) {
         int k = l.index.words[w[i].key].gender;
         if (k >= 0 && k < 4) {
           nouns[k]++;

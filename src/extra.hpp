@@ -13,7 +13,8 @@ struct Extra {
   double simple = 0, abstract = 0, dialog = 0, tokens = 0, oblique = 0;
   bool suffix = false, atono = false, prevPrep = false;
   void sentence(const Lexicon &l, const vector<string> &words,
-                const vector<int> &labels, const vector<string> &tags) {
+                const vector<int> &labels, const vector<string> &tags,
+                const vector<PartOfSpeech> &classes) {
     counts.resize(l.names.size());
     tokens += words.size();
     Detail::Lap lap(detail);
@@ -23,7 +24,7 @@ struct Extra {
     for (auto &s : words)
       w.push_back(l.lookup(s));
     lap.mark(Detail::Lower);
-    read.sentence(l, w, labels, tags);
+    read.sentence(l, w, labels, classes);
     lap.mark(Detail::Read);
     lsa.add(l, w);
     lap.mark(Detail::Semantics);
@@ -46,14 +47,15 @@ struct Extra {
   }
   void add(const Lexicon &l, Vocabulary &vocab, uint32_t id,
            const lexical::Word &row, const string &raw, const Token &word,
-           const string &tag, bool noun, bool pro, bool cw, int tagId) {
+           const PartOfSpeech &tag, int tagId) {
+    bool noun = tag.noun, pro = tag.pronoun, cw = tag.content;
     read.add(l, word, row, cw);
-    oblique += suffix || (atono ? tag == "V" && !raw.ends_with('r')
-                                : prevPrep && tag == "PROPESS");
+    oblique += suffix || (atono ? tag.verb && !raw.ends_with('r')
+                                : prevPrep && tag.personal);
     suffix = word.suffix;
     atono = word.atono;
-    prevPrep = tag == "PREP";
-    if (tag.starts_with("PREP"))
+    prevPrep = tag.prep;
+    if (tag.anyPrep)
       prep.push_back(id);
     if (pro && word.indefinite)
       indef.push_back(id);
@@ -74,16 +76,12 @@ struct Extra {
     auto stemId = row.stem ? vocab.known(row.stem) : id;
     ov[1].add(vocab.types[stemId].overlap[1], sentenceId);
     ov[2].add(vocab.types[id].overlap[2], sentenceId);
-    if (tag == "V" || tag == "PCP") {
+    if (tag.verbal) {
       int x = l.index[raw].hypernyms;
       if (x >= 0)
         hyp.add(x);
     }
-    int i = tag == "V"                          ? 0
-            : noun                              ? 1
-            : tag == "ADJ"                      ? 2
-            : tag == "ADV" || tag == "PREP+ADV" ? 3
-                                                : 4;
+    int i = tag.ambiguity;
     if (i < 4) {
       auto lemma = row.lemma(i);
       if (lemma) {

@@ -105,6 +105,7 @@ struct Punkt {
 #include "normalizer.hpp"
 #include "clean.hpp"
 } // namespace
+#include "tag.hpp"
 #include "stats.hpp"
 #include "extra.hpp"
 #include "dependency.hpp"
@@ -179,6 +180,7 @@ struct Model {
   unique_ptr<lm::base::Model> language;
   Lexicon lex;
   Network net;
+  vector<PartOfSpeech> classes;
   vector<shared_ptr<PairDevice>> pairDevices;
   Punkt pt, en;
   Normalizer normalizer;
@@ -249,6 +251,8 @@ struct Model {
     }
     language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
     net.load(j, dir + "/weights");
+    for (const auto &t : net.tags)
+      classes.emplace_back(t);
     pt.load(at(j, "pt"));
     en.load(at(j, "en"));
     end = Regex(str(at(j, "end")));
@@ -369,8 +373,7 @@ struct Model {
     auto &entropy = doc.entropy;
     Mean dependencies;
     Syntax syntax;
-    double paragraphs = doc.ends.size(), ns = group.size(), n = 0, verbs = 0,
-           nouns = 0, adj = 0, adv = 0, pro = 0, cw = 0, fw = 0;
+    double paragraphs = doc.ends.size(), ns = group.size();
     size_t paragraph = 0;
     auto close = [&](size_t pos) {
       while (paragraph < doc.ends.size() && doc.ends[paragraph] == pos) {
@@ -388,7 +391,7 @@ struct Model {
         dependencies.add(malt.distance(tokens));
         mark(4);
       }
-      extra.sentence(lex, tokens, labels, net.tags);
+      extra.sentence(lex, tokens, labels, net.tags, classes);
       if (getenv("NILC_TRACE")) {
         cerr << "S\n";
         for (size_t j = 0; j < tokens.size(); j++)
@@ -400,32 +403,15 @@ struct Model {
       }
       Detail::Lap lap(detail);
       for (size_t i = 0; i < labels.size(); i++) {
-        auto &tag = net.tags[labels[i]];
-        if (tag == "PU" || extra.w[i].skip)
+        const auto &tag = classes[labels[i]];
+        if (tag.punctuation || extra.w[i].skip)
           continue;
-        n++;
-        bool v = tag == "V" || tag == "PCP" || tag == "VAUX",
-             noun = tag == "N" || tag == "NPROP", a = tag == "ADJ",
-             ad = tag == "ADV" || tag == "PREP+ADV" || tag == "PDEN",
-             pron = tag.contains("PRO") && !noun;
-        verbs += v;
-        nouns += noun;
-        adj += a;
-        adv += ad;
-        pro += pron;
-        bool c = v || noun || a || ad;
-        cw += c;
-        bool f = pron || tag.starts_with("PREP") || tag == "ART" ||
-                 tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
-                 tag.starts_with("ADV-KS");
-        fw += f;
         const auto &w = extra.w[i];
         auto key = w.key;
         auto id = stats.vocabulary.intern(key, w.form);
         const auto &row = lex.index.words[key];
-        extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, noun, pron,
-                  c, labels[i]);
-        stats.add(lex, id, row, w, tag, v, noun, a, ad, pron, c, f);
+        extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, labels[i]);
+        stats.add(lex, id, row, w, tag);
       }
       lap.mark(Detail::Words);
       stats.finish(tokens.size());
@@ -435,6 +421,9 @@ struct Model {
       mark(5);
     }
     auto div = [](double x, double y) { return y ? x / y : 0.; };
+    auto size = [&](int i) { return double(stats.words[i].size()); };
+    double n = size(7), verbs = size(0), nouns = size(1), adj = size(2),
+           adv = size(3), pro = size(4), cw = size(5), fw = size(6);
     Result m = {{"paragraphs", paragraphs},
                 {"sentences", ns},
                 {"words", n},
