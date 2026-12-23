@@ -109,6 +109,7 @@ struct Punkt {
 #include "penn.hpp"
 #include "normalizer.hpp"
 #include "clean.hpp"
+#include "markup.hpp"
 } // namespace
 #include "tag.hpp"
 #include "stats.hpp"
@@ -205,41 +206,6 @@ struct Model {
   Punkt pt, en;
   Normalizer normalizer;
   Penn penn;
-  // Mirror the greedy capture and lazy closing match without regex
-  // backtracking.
-  static string strip(string_view s) {
-    static const Regex special(R"((?s)\[...\]|\(\)|•|<)");
-    string result;
-    size_t prev = 0;
-    special.scan(s, [&](auto o, int) {
-      size_t i = o[0];
-      if (i < prev)
-        return;
-      result.append(s, prev, i - prev);
-      prev = o[1];
-      if (s[i] != '<')
-        return;
-      size_t end = s.find('>', i + 1);
-      if (end == string::npos) {
-        result += '<';
-        return;
-      }
-      prev = end + 1;
-      size_t best = 0;
-      for (size_t j = s.find("</", prev); j != string::npos;
-           j = s.find("</", j + 2)) {
-        for (size_t k = 0; i + 1 + k < j && j + 2 + k < s.size() &&
-                           s[i + 1 + k] == s[j + 2 + k];
-             k++) {
-          if (s[i + 1 + k] == '>' && k + 1 > best) {
-            best = k + 1;
-            prev = j + 2 + best;
-          }
-        }
-      }
-    });
-    return result.append(s, prev);
-  }
   Regex trim{R"(^\s+|\s+$)"}, realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"},
       dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
@@ -372,7 +338,7 @@ struct Model {
         throw invalid_argument("UTF-8");
     }
     auto &text = doc.text;
-    text = normalizer.apply(strip(raw));
+    text = normalizer.apply(Markup::strip(raw));
     static const Regex newlines(R"(\n{2,})");
     if (text.contains("\n\n"))
       text = newlines.sub(text, "\n");
