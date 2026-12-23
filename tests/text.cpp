@@ -6,6 +6,9 @@ using namespace std;
 #include "regex.hpp"
 #include "penn.hpp"
 #include "normalizer.hpp"
+#include <unicode/uchar.h>
+#include <unicode/unistr.h>
+#include "clean.hpp"
 int main() {
   Penn tok;
   for (auto [pattern, replacement] : Penn::expected)
@@ -24,6 +27,10 @@ int main() {
   if (dependent.compiled || dependent.apply("abc") != "dddddd")
     return 4;
   auto test = [&](const string &s) {
+    if (!s.contains('\n') && Clean::apply(s) != Clean::reference(s)) {
+      cerr << "KenLM clean " << quoted(s) << "\n";
+      exit(6);
+    }
     if (norm.apply(s) != norm.reference(s))
       exit(5);
     vector<string> out{"x"}, reference = out;
@@ -40,6 +47,11 @@ int main() {
       exit(1);
     }
   };
+  for (int i = 0; i < 256; i++) {
+    string t;
+    icu::UnicodeString(i).toUTF8String(t);
+    test(t + "a" + t + "1,2" + t);
+  }
   vector<string> chars = {
       "",      " ",     "a",    "A",  "É",      "ã",     "1",     ".",
       "...",   ";",     "@",    ":",  ",",      "0",     "!",     "?",

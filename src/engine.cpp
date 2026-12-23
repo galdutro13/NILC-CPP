@@ -102,6 +102,7 @@ struct Punkt {
 #include "network.hpp"
 #include "penn.hpp"
 #include "normalizer.hpp"
+#include "clean.hpp"
 } // namespace
 #include "stats.hpp"
 #include "extra.hpp"
@@ -111,6 +112,7 @@ struct Model {
   mutable array<atomic<double>, 6> seconds{};
   mutable atomic<size_t> hits = 0, skipped = 0, total = 0;
   bool measure = getenv("NILC_TIMING");
+  bool verifyText = getenv("NILC_VERIFY_TEXT");
   ~Model() {
     if (measure) {
       cerr << "worker_seconds";
@@ -302,9 +304,6 @@ struct Model {
     Mean entropy;
     Mean dependencies;
     Syntax syntax;
-    static const Regex quotes("``"), nums(R"(\d+([,.]\d*)?)"),
-        parens(R"(\(.*?\))"), invalid(R"([^\x{0}-\x{FF}]|(?!(?:%))\p{P})"),
-        spaces(R"([ \t]+)");
     if (raw.size() > INT_MAX)
       throw length_error("document too large");
     for (int32_t i = 0, n = raw.size(); i < n;) {
@@ -398,16 +397,13 @@ struct Model {
       for (auto &sent : parts) {
         ns++;
         mark(0);
-        auto clean = trim.sub(
-            spaces.sub(
-                invalid.sub(
-                    parens.sub(nums.sub(quotes.sub(sent, "\""), "<NUM>"), " "),
-                    " "),
-                " "),
-            "");
-        if (!clean.empty())
-          entropy.add(-1. / icu::UnicodeString::fromUTF8(clean).countChar32() *
-                      lm::base::ScoreSentence(language.get(), clean.c_str()));
+        auto clean = Clean::apply(sent);
+        if (verifyText && clean != Clean::reference(sent))
+          throw logic_error("KenLM input mismatch");
+        if (clean.characters)
+          entropy.add(
+              -1. / clean.characters *
+              lm::base::ScoreSentence(language.get(), clean.text.c_str()));
         mark(1);
         vector<string> tokens;
         for (auto &t : sentences(sent, en))
