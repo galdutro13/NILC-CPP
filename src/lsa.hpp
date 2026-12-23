@@ -8,19 +8,25 @@
 // document. No views into a tokenizer, a batch or a lexical cache.
 struct RebuildSpan {};
 struct SpanAnalysis {
+  struct Recheck {
+    size_t n;
+    Embedding first;
+  };
+  vector<Recheck> checks;
   bool reference = false;
   vector<uint32_t> delayed;
   vector<size_t> endings;
   vector<Embedding> sentences;
   vector<Vec> saved;
   vector<double> span;
-  void stable(const Lexicon &l, vector<double> &result,
-              bool singlesOnly) const {
+  void stable(const Lexicon &l, vector<double> &result, bool singlesOnly,
+              bool deferChecks = true) {
     Basis basis;
     SingleSolver solver;
     Pool prefix;
     size_t cursor = 0;
     bool allSingle = true;
+    double history2 = 0;
     // Resolve an ambiguous insertion with the same SVD rank test as
     // NumPy. Rechecking rank, rather than accepting a nonzero residual
     // from a badly conditioned basis, also repairs all later projections.
@@ -53,6 +59,8 @@ struct SpanAnalysis {
       auto &v = sentences[i];
       if (singlesOnly && (i >= 300 || !v.single))
         break;
+      if (sentences.size() > 300 && i >= 2)
+        history2 += sentences[i - 1].norm * sentences[i - 1].norm;
       // At 300 sentences NILC replaces just the first column, retaining all
       // others.
       double score = 0;
@@ -79,9 +87,15 @@ struct SpanAnalysis {
         if (rank < 300 && prefix.n) {
           auto extra = prefix.get();
           basis.project(extra.x, true);
-          uncertain = basis.uncertain;
-          if (uncertain)
-            score = probe.project(std::span(sentences).first(i), v, &extra);
+          uncertain = basis.uncertain ||
+                      check_prefix(i, basis.remainder * basis.remainder,
+                                   extra.norm * extra.norm, history2);
+          if (uncertain) {
+            if (deferChecks)
+              checks.push_back({i, move(extra)});
+            else
+              score = probe.project(std::span(sentences).first(i), v, &extra);
+          }
         }
         if (uncertain) {
           basis.q.resize(rank);
@@ -102,6 +116,8 @@ struct SpanAnalysis {
     }
   }
   void exact(const Lexicon &l) {
+    checks.clear();
+    reference = true;
     Pool prefix;
     size_t cursor = 0;
     LeastSquares solver;
@@ -139,6 +155,8 @@ struct SpanAnalysis {
     } catch (const NonConvergence &e) {
       if (getenv("NILC_SOLVE_TRACE"))
         osyncstream(cerr) << "gel_failed " << e.n << " " << e.info << "\n";
+      checks.clear();
+      reference = true;
       span.assign(1, numeric_limits<double>::quiet_NaN());
     }
   }
@@ -162,7 +180,7 @@ struct SpanAnalysis {
                         << fast << " " << repeat << "\n";
     if (fast && (repeat || getenv("NILC_VERIFY_QR"))) {
       vector<double> original(span.size());
-      stable(l, original, false);
+      stable(l, original, false, repeat);
       if (repeat)
         span = move(original);
       else {

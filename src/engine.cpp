@@ -1,6 +1,7 @@
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"
 #include "gpu_span.hpp"
+#include "conditioning.hpp"
 #include <omp.h>
 #include <lm/model.hh>
 #include <python/score_sentence.hh>
@@ -109,8 +110,8 @@ struct Punkt {
 #include "tag.hpp"
 #include "stats.hpp"
 #include "extra.hpp"
-#include "span_queue.hpp"
 #include "run_checks.hpp"
+#include "span_queue.hpp"
 #include "dependency.hpp"
 #include "lx.hpp"
 struct Model {
@@ -500,7 +501,8 @@ struct Model {
     }
     extra.lsa.originalLengths(lex, group);
     extra.publish(m, lex, stats, text);
-    checks.capture(index, extra.lsa.sentences);
+    if (!late)
+      checks.capture(index, extra.lsa);
     if (late)
       *late = move(static_cast<SpanAnalysis &>(extra.lsa));
     lap.mark(Detail::ExtraPublish);
@@ -540,7 +542,7 @@ static void run(const Model &model, const Inputs &texts,
     diagnostics->assign(texts.size(), {});
   unique_ptr<SpanQueue> projections;
   if (!model.spanDevices.empty())
-    projections = make_unique<SpanQueue>(model.spanDevices);
+    projections = make_unique<SpanQueue>(model.spanDevices, checks);
   vector<exception_ptr> err(texts.size());
   vector<size_t> order(texts.size());
   iota(order.begin(), order.end(), 0);

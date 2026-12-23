@@ -1,4 +1,5 @@
 #include "gpu_span.hpp"
+#include "conditioning.hpp"
 #include <cuda_runtime.h>
 #include <algorithm>
 #include <cmath>
@@ -207,8 +208,12 @@ __global__ void factor(Row *rows, Step *steps, const Slice *slices) {
     double a, b;
     warp.squares(f, s.rank, a, b);
     double c = warp.at(f, s.rank);
-    if (!warp.lane)
+    if (!warp.lane) {
       supplement(s, m[i].den, sqrt(a + b), b, c, true);
+      // After the supplement the original target energies are dead.
+      s.energy = a + b;
+      s.tail = b;
+    }
   }
 }
 struct Buffer {
@@ -315,7 +320,14 @@ struct Device : SpanDevice {
       auto &j = jobs[i];
       Step *s = b->cpu + slices[i].offset;
       j.safe = true;
+      double history2 = 0;
+      const Row *input = b->host + slices[i].offset;
       for (int k = 1; k < j.n; k++) {
+        if (j.n > d && k >= 2)
+          history2 += input[k - 1].den * input[k - 1].den;
+        if (k > d && input[k].den && s[k].rank < d &&
+            check_prefix(k, s[k].tail, s[k].energy, history2))
+          j.safe = false;
         j.scores[k - 1] = s[k].score;
         if (s[k].unsafe || !std::isfinite(s[k].score))
           j.safe = false;

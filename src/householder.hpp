@@ -115,6 +115,8 @@ struct Householder {
       auto *p = slot(x);
       return p && (*p)[0] == x[0] && *p == x;
     };
+    double history2 = 0;
+    bool risky = false;
     int repeats = 0;
     auto advance = [&](size_t i) {
       if (i - dim <= reuse.size())
@@ -125,6 +127,8 @@ struct Householder {
     };
     double prefixNorm[Panel::width / 2];
     for (size_t i = separate; i < v.size(); i++) {
+      if (separate && i >= 2)
+        history2 += v[i - 1].norm * v[i - 1].norm;
       if (!v[i].norm)
         continue;
       const auto &target = v[i];
@@ -200,6 +204,7 @@ struct Householder {
         if (n) {
           transform(x0, batch ? priorRank : 0);
           double r = sqrt(inner(x0, x0, rank));
+          risky |= nilc::check_prefix(i, r * r, n * n, history2);
           if (keep(r, n)) {
             complete = rank == dim - 1;
             double a = inner(x, x0, rank) / r;
@@ -220,6 +225,6 @@ struct Householder {
     if (getenv("NILC_SPAN_REPORT"))
       osyncstream(cerr) << "quality " << smallest << " " << largestDropped
                         << " " << repeats << "\n";
-    return smallest > 5e-12 && largestDropped < 2e-13;
+    return !risky && smallest > 5e-12 && largestDropped < 2e-13;
   }
 };

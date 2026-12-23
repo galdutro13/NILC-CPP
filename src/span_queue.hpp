@@ -8,6 +8,7 @@ struct SpanQueue {
     SpanAnalysis data;
     Result values;
   };
+  RunChecks &checks;
   vector<SpanDevice *> free;
   static constexpr size_t limits[] = {32,  48,  64,  96,  128, 160, 192,  240,
                                       300, 350, 420, 512, 640, 800, 1024, 1325};
@@ -22,7 +23,8 @@ struct SpanQueue {
     auto *p = getenv(name);
     return p ? stoul(p) : fallback;
   }
-  explicit SpanQueue(const vector<shared_ptr<SpanDevice>> &devices) {
+  SpanQueue(const vector<shared_ptr<SpanDevice>> &devices, RunChecks &checks)
+      : checks(checks) {
     for (auto &d : devices)
       free.push_back(d.get());
     minimum = clamp(option("NILC_CUDA_QR", 64), size_t(24),
@@ -43,6 +45,7 @@ struct SpanQueue {
     auto rounded = [](double x) { return nearbyint(x * 1e5) / 1e5; };
     p.values.at("lsa_span_mean") = rounded(avg(p.data.span));
     p.values.at("lsa_span_std") = rounded(deviation(p.data.span));
+    checks.capture(p.index, p.data);
     emit(p.index, move(p.values));
   }
   template <class Emit>

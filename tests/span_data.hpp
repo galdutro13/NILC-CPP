@@ -1,6 +1,7 @@
 #pragma once
 #include <bits/stdc++.h>
 #include "index.hpp"
+#include "conditioning.hpp"
 using namespace std;
 namespace lexical = nilc::lexical;
 using Vec = lexical::Vector;
