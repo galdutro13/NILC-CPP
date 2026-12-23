@@ -24,7 +24,7 @@ template <class F> F reference(const char *name) {
 int modes() {
   static int value = [] {
     const char *p = std::getenv("NILC_BLAS");
-    return p ? std::atoi(p) : 7;
+    return p ? std::atoi(p) : 63;
   }();
   return value;
 }
@@ -134,6 +134,48 @@ void mm(int m, int n, int k, D a, int lda, double alpha, D b, int ldb,
     mv(m, k, a, lda, alpha, transB ? b + j : b + j * ldb, transB ? ldb : 1, y);
   }
 }
+
+// For A^T B, Netlib scales the finished dot products. Pack small blocks
+// of A^T, then visit k in order for several columns of B at a time.
+void cross(int m, int n, int k, D a, int lda, double alpha, D b, int ldb,
+           double beta, double *__restrict c, int ldc) {
+  constexpr int rows = 8, cols = 6;
+  alignas(64) double panel[320][rows];
+  int i = 0;
+  for (; i + rows <= m; i += rows) {
+    for (int r = 0; r < rows; r++)
+      for (int p = 0; p < k; p++)
+        panel[p][r] = a[p + (i + r) * lda];
+    int j = 0;
+    for (; j + cols <= n; j += cols) {
+      alignas(64) double tile[cols][rows]{};
+      for (int p = 0; p < k; p++) {
+#pragma GCC unroll 6
+        for (int q = 0; q < cols; q++) {
+#pragma omp simd
+          for (int r = 0; r < rows; r++)
+            tile[q][r] += b[p + (j + q) * ldb] * panel[p][r];
+        }
+      }
+      for (int q = 0; q < cols; q++) {
+        auto y = c + i + (j + q) * ldc;
+        for (int r = 0; r < rows; r++)
+          y[r] =
+              beta == 0 ? alpha * tile[q][r] : alpha * tile[q][r] + beta * y[r];
+      }
+    }
+    for (; j < n; j++) {
+      auto y = c + i + j * ldc;
+      scale(rows, beta, y);
+      mtv(k, rows, a + i * lda, lda, alpha, b + j * ldb, y);
+    }
+  }
+  for (int j = 0; j < n; j++) {
+    auto y = c + i + j * ldc;
+    scale(m - i, beta, y);
+    mtv(k, m - i, a + i * lda, lda, alpha, b + j * ldb, y);
+  }
+}
 } // namespace
 extern "C" void dgemv_(C t, I m, I n, D alpha, D a, I lda, D x, I sx, D beta,
                        double *y, I sy, size_t len) {
@@ -150,6 +192,25 @@ extern "C" void dgemv_(C t, I m, I n, D alpha, D a, I lda, D x, I sx, D beta,
       mtv(*m, *n, a, *lda, *alpha, x, y);
       return;
     }
+  }
+  if (*m >= 1 && *m <= 320 && *n >= 1 && *n <= 320 && *lda >= *m &&
+      *lda <= 32768 && *sx >= 1 && *sx <= 32768 && *sy >= 1 && *sy <= 32768 &&
+      *alpha != 0 && (op == 'N' || op == 'T' || op == 'C') && (modes() & 8)) {
+    alignas(64) double xx[320], yy[320];
+    int nx = op == 'N' ? *n : *m, ny = op == 'N' ? *m : *n;
+    for (int i = 0; i < nx; i++)
+      xx[i] = x[i * *sx];
+    if (*beta != 0)
+      for (int i = 0; i < ny; i++)
+        yy[i] = y[i * *sy];
+    scale(ny, *beta, yy);
+    if (op == 'N')
+      mv(*m, *n, a, *lda, *alpha, xx, 1, yy);
+    else
+      mtv(*m, *n, a, *lda, *alpha, xx, yy);
+    for (int i = 0; i < ny; i++)
+      y[i * *sy] = yy[i];
+    return;
   }
   static auto orig = reference<decltype(&dgemv_)>("dgemv_");
   orig(t, m, n, alpha, a, lda, x, sx, beta, y, sy, len);
@@ -168,6 +229,33 @@ extern "C" void dgemm_(C t, C u, I m, I n, I k, D alpha, D a, I lda, D b, I ldb,
       mm<true>(*m, *n, *k, a, *lda, *alpha, b, *ldb, *beta, c, *ldc);
     return;
   }
+  if (((*t & ~32) == 'T' || (*t & ~32) == 'C') && op == 'N' && *m >= 8 &&
+      *m <= 32768 && *n >= 6 && *n <= 32768 && *k > 0 && *k <= 320 &&
+      *lda >= *k && *lda <= 32768 && *ldb >= *k && *ldb <= 32768 &&
+      *ldc >= *m && *ldc <= 32768 && *alpha != 0 && (modes() & 16)) {
+    cross(*m, *n, *k, a, *lda, *alpha, b, *ldb, *beta, c, *ldc);
+    return;
+  }
   static auto orig = reference<decltype(&dgemm_)>("dgemm_");
   orig(t, u, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc, len1, len2);
+}
+
+extern "C" void dger_(I m, I n, D alpha, D x, I sx, D y, I sy, double *a,
+                      I lda) {
+  if (*m > 0 && *m <= 32768 && *n > 0 && *n <= 32768 && *lda >= *m &&
+      *lda <= 32768 && *sx == 1 && *sy >= 1 && *sy <= 32768 && *alpha != 0 &&
+      (modes() & 32)) {
+    for (int j = 0; j < *n; j++) {
+      if (y[j * *sy] == 0)
+        continue;
+      auto p = *alpha * y[j * *sy];
+      auto col = a + j * *lda;
+#pragma omp simd
+      for (int i = 0; i < *m; i++)
+        col[i] += x[i] * p;
+    }
+    return;
+  }
+  static auto orig = reference<decltype(&dger_)>("dger_");
+  orig(m, n, alpha, x, sx, y, sy, a, lda);
 }

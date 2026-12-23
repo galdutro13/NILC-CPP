@@ -28,7 +28,7 @@ if(NILC_ORDERED_BLAS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_sources(${target} PRIVATE $<TARGET_OBJECTS:nilc_ordered>)
     target_link_libraries(${target} PRIVATE ${CMAKE_DL_LIBS})
     target_link_options(${target} PRIVATE
-      LINKER:--export-dynamic-symbol=dgemv_ LINKER:--export-dynamic-symbol=dgemm_)
+      LINKER:--export-dynamic-symbol=dgemv_ LINKER:--export-dynamic-symbol=dgemm_ LINKER:--export-dynamic-symbol=dger_)
   endfunction()
   use_ordered_blas(nilc-cpp)
 endif()
