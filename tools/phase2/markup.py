@@ -92,7 +92,7 @@ def main():
         cpp_s = re_s = 0.0
         pending = []
 
-        def check():
+        def check(pending=pending, fold=fold):
             nonlocal count, changed, cpp_s, re_s, total
             data = bytearray()
             for text in pending:
@@ -132,16 +132,16 @@ def main():
             check()
         print(
             json.dumps(
-                dict(
-                    fold=fold,
-                    compared=count,
-                    removed=changed,
-                    outside_microbench=skipped,
-                    bytes=total,
-                    cpp_pipe_s=cpp_s,
-                    python_re_s=re_s,
-                    wall=time.monotonic() - start,
-                )
+                {
+                    "fold": fold,
+                    "compared": count,
+                    "removed": changed,
+                    "outside_microbench": skipped,
+                    "bytes": total,
+                    "cpp_pipe_s": cpp_s,
+                    "python_re_s": re_s,
+                    "wall": time.monotonic() - start,
+                }
             ),
             flush=True,
         )
