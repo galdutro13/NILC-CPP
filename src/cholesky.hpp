@@ -53,6 +53,29 @@ struct Cholesky {
     for (int j = 0; j < 8; j++)
       a[j] = p[j];
   }
+  // The sign or magnitude of a nearly cancelled Cholesky pivot does
+  // not diagnose rank. Reconstruct the candidate residual from source
+  // columns in double. Unresolved cases go back to QR with all columns.
+  static double residual(const Context &c, const vector<Embedding> &v, int n) {
+    const auto &target = v[c.which[n]];
+    auto x = target.x;
+    const auto *row = c.l[n / lanes].row;
+    double y[dim];
+    for (int k = 0; k < n; k++)
+      y[k] = lane(row[k], n % lanes);
+    for (int j = n - 1; j >= 0; j--) {
+      auto coeff = y[j] * c.inv[j];
+      if (!coeff)
+        continue;
+      const auto &d = v[c.which[j]].x;
+      for (int k = 0; k < dim; k++)
+        x[k] -= coeff * d[k];
+      auto *prior = c.l[j / lanes].row;
+      for (int k = 0; k < j; k++)
+        y[k] -= coeff * lane(prior[k], j % lanes);
+    }
+    return sqrt(dot(x, x)) / target.norm;
+  }
   bool run(const vector<Embedding> &v, vector<double> &scores) {
     if (v.size() > dim || scores.size() + 1 != v.size())
       return false;
@@ -100,14 +123,27 @@ struct Cholesky {
             auto &e = v[c.which[i + j]];
             double diag = lane(a[j], j);
             double scale = lane(accumulated, j) + diag;
-            // Pivots below 1% of the column norm are intentionally
-            // rejected, even if the system has full numerical rank.
-            if (!(diag > scale * 1e-4))
-              return false;
-            smallest = min(smallest, diag / scale);
-            c.inv[i + j] = 1. / sqrt(diag);
-            if (c.which[i + j])
-              scores[c.which[i + j] - 1] = sqrt(lane(accumulated, j)) / e.norm;
+            if (!(diag > scale * 1e-4)) {
+              double rel = residual(c, v, i + j);
+              if (getenv("NILC_CHOLESKY_DIAG"))
+                osyncstream(cerr)
+                    << "pivot " << v.size() << " " << i + j << " "
+                    << diag / scale << " " << rel << " " << e.single << " "
+                    << (e.x.front() == e.x.back()) << "\n";
+              if (!(rel < 1.e-14) || !(i + j))
+                return false;
+              // This column is contained in the preceding span. A
+              // zero inverse masks it in every subsequent update.
+              c.inv[i + j] = 0;
+              scores[c.which[i + j] - 1] =
+                  e.single ? sqrt(dot(e.x, e.x)) / e.norm : 1.;
+            } else {
+              smallest = min(smallest, diag / scale);
+              c.inv[i + j] = 1. / sqrt(diag);
+              if (c.which[i + j])
+                scores[c.which[i + j] - 1] =
+                    sqrt(lane(accumulated, j)) / e.norm;
+            }
           }
           auto f = _mm512_mul_pd(a[j], _mm512_set1_pd(c.inv[k + j]));
           u[k + j] = f;
