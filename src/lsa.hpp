@@ -5,6 +5,7 @@
 #include "pairs.hpp"
 #include "basis.hpp"
 #include "householder.hpp"
+#include "cholesky.hpp"
 // Only the state needed to finish a projection may outlive the
 // document. No views into a tokenizer, a batch or a lexical cache.
 struct RebuildSpan {};
@@ -165,17 +166,30 @@ struct SpanAnalysis {
     if (sentences.size() < 2)
       return;
     span.resize(sentences.size() - 1);
-    bool use = sentences.size() >= 24 && !getenv("NILC_SPAN") &&
-               !getenv("NILC_LEGACY_SPAN");
-    bool fast = gpu ? *gpu
-                    : use && Householder{}.run(sentences, l.index, delayed,
-                                               endings, span, saved);
+    bool adaptive = !getenv("NILC_SPAN") && !getenv("NILC_LEGACY_SPAN");
+    bool use = adaptive && sentences.size() >= 24;
+    Cholesky trial;
+    bool attempt = adaptive && !gpu && sentences.size() >= 8 &&
+                   sentences.size() <= 300 && getenv("NILC_CHOLESKY");
+    bool accepted = attempt && trial.run(sentences, span);
+    if (attempt && !accepted)
+      ranges::fill(span, 0.);
+    bool fast =
+        gpu ? *gpu
+            : accepted || (use && Householder{}.run(sentences, l.index, delayed,
+                                                    endings, span, saved));
     stable(l, span, fast);
-    auto unsafe = [](double x) {
+    // A wider replay region applies to normal equations. Both paths
+    // still compare the published values at exactly five decimal places.
+    auto unsafe = [&](double x) {
       double a = x * 1e5;
-      return !(abs(a - (floor(a) + .5)) > 1e-3);
+      double radius = accepted ? .02 : .001;
+      return !(abs(a - (floor(a) + .5)) > radius);
     };
     bool repeat = fast && (unsafe(avg(span)) || unsafe(deviation(span)));
+    if (attempt && getenv("NILC_CHOLESKY_REPORT"))
+      osyncstream(cerr) << "spd " << sentences.size() << " " << accepted << " "
+                        << repeat << " " << trial.smallest << "\n";
     if (getenv("NILC_SPAN_REPORT"))
       osyncstream(cerr) << "qr " << sentences.size() << " " << use << " "
                         << fast << " " << repeat << "\n";
@@ -194,7 +208,7 @@ struct SpanAnalysis {
         };
         if (!eq(avg(span), avg(original)) ||
             !eq(deviation(span), deviation(original)))
-          throw logic_error("Householder projection mismatch");
+          throw logic_error("incremental projection mismatch");
       }
     }
   }
