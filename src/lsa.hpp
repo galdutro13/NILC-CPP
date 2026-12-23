@@ -8,14 +8,14 @@ struct Pool {
   void add(const Lexicon &lex, const string &w) {
     if (icu::UnicodeString::fromUTF8(w).countChar32() <= 2)
       return;
-    auto it = lex.vocab.find(w);
+    auto pos = lex.index[w].embedding;
     n++;
-    if (it == lex.vocab.end()) {
+    if (pos == UINT32_MAX) {
       promoted = true;
       for (auto &x : sum)
         x += .001;
     } else {
-      auto &v = lex.vectors[it->second];
+      auto &v = lex.index.vectors[pos];
       for (int j = 0; j < 300; j++) {
         sum[j] += v[j];
         small[j] += float(v[j]);

@@ -3,6 +3,7 @@
 #include <lm/model.hh>
 #include <python/score_sentence.hh>
 #include "nilc/engine.hpp"
+#include "index.hpp"
 #include <bits/stdc++.h>
 #include <json-c/json.h>
 #include <unicode/locid.h>
@@ -31,7 +32,8 @@ int num(J o) { return json_object_get_int(o); }
 #include "latin.hpp"
 string lower(string_view s) {
   string r(s);
-  if(Latin::fold(r)) return r;
+  if (Latin::fold(r))
+    return r;
   r.clear();
   icu::UnicodeString::fromUTF8(icu::StringPiece(s.data(), s.size()))
       .toLower(icu::Locale::getRoot())
@@ -264,7 +266,8 @@ struct Model {
   Regex trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
       realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"}, dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
-  Model(string dir, vector<int> devices, Profile p) : profile(p) {
+  Model(string dir, vector<int> devices, Profile p, const string &index)
+      : profile(p) {
 #ifndef NILC_CUDA
     if (!devices.empty())
       throw runtime_error("CUDA disabled at build time");
@@ -275,7 +278,7 @@ struct Model {
     auto j = doc.get();
     if (!j)
       throw runtime_error("Missing model config");
-    lex.load(dir);
+    lex.load(dir, index);
     if (profile == Profile::full) {
       malt.load(dir);
       lx.load(dir);
@@ -420,7 +423,7 @@ struct Model {
                    tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
                    tag.starts_with("ADV-KS");
           fw += f;
-          extra.add(lex, tokens[i], tag, noun, pron, c);
+          extra.add(lex, tokens[i], tag, noun, pron, c, labels[i]);
           stats.add(lex, lower(tokens[i]), tag, v, noun, a, ad, pron, c, f);
         }
         lap.mark(Detail::Words);
@@ -522,12 +525,12 @@ struct Model {
     }
     lap.mark(Detail::Round);
     mark(5);
-    detail.write(raw.size(),ns,extra.tokens);
+    detail.write(raw.size(), ns, extra.tokens);
     return m;
   }
 };
-Engine::Engine(string dir, vector<int> devices, Profile p)
-    : model(make_shared<Model>(dir, move(devices), p)) {}
+Engine::Engine(string dir, vector<int> devices, Profile p, string index)
+    : model(make_shared<Model>(dir, move(devices), p, index)) {}
 vector<Result> Engine::process_batch(const vector<string> &texts,
                                      vector<Diagnostics> *diagnostics) const {
   if (diagnostics)

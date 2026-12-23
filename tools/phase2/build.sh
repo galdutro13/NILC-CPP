@@ -4,7 +4,7 @@ source tools/env.sh
 export Q=${Q:-$D/phase2}
 mkdir -p "$Q"/{bin,state,out,build}
 export NVCC_PREPEND_FLAGS="-I$D/cuda-compat"
-cmake -S . -B "$Q/build" -G Ninja -DNETLIB="$D/lapack" \
+cmake -S . -B "$Q/build" -G Ninja -DNILC_TEST_ROOT="$D" -DNETLIB="$D/lapack" \
   -DKENLM="$D/kenlm-0.3.0" -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG -g1" \
   -DARROW_HOME=$("$PY" -c 'import pyarrow;print(pyarrow.get_library_dirs()[0])') \

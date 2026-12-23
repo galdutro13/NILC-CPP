@@ -41,7 +41,7 @@ struct Extra {
     lap.mark(Detail::Pattern);
   }
   void add(const Lexicon &l, const string &raw, const string &tag, bool noun,
-           bool pro, bool cw) {
+           bool pro, bool cw, int tagId) {
     auto w = lower(raw);
     read.add(l, raw, w, cw);
     static const unordered_set<string> atonos = {
@@ -68,35 +68,32 @@ struct Extra {
         abstract += raw.ends_with(e);
     if (noun || pro)
       ov[0].cur[w]++;
-    double br = l.get(1, w + "_" + lower(tag)), bra = l.get(2, w);
+    auto &row = l.index[w];
+    double br = l.index.brwac(row, tagId), bra = row.bra;
     freqs[3].add(br);
     freqs[4].add(bra);
     if (!cw)
       return;
-    freqs[0].add(l.get(0, w));
+    freqs[0].add(row.frequency);
     freqs[1].add(br);
     freqs[2].add(bra);
-    auto it = l.lemma.find(w);
-    if (it != l.lemma.end())
-      simple += l.simple.contains(it->second);
-    ov[1].cur[it == l.lemma.end() ? w : it->second]++;
+    simple += l.index.words[row.stem].simple;
+    ov[1].cur[row.stem ? string(l.index.spelling(row.stem)) : w]++;
     ov[2].cur[w]++;
-    if ((tag == "V" || tag == "PCP") && l.data[4].contains(raw))
-      hyp.add(l.get(4, raw));
+    if (tag == "V" || tag == "PCP") {
+      int x = l.index[raw].hypernyms;
+      if (x >= 0)
+        hyp.add(x);
+    }
     int i = tag == "V"                          ? 0
             : noun                              ? 1
             : tag == "ADJ"                      ? 2
             : tag == "ADV" || tag == "PREP+ADV" ? 3
                                                 : 4;
     if (i < 4) {
-      static const string pos[] = {"V", "N", "A", "ADV"},
-                          tep[] = {"Verbo", "Substantivo", "Adjetivo",
-                                   "Advérbio"};
-      auto lemma = l.lemma.find(w + "\t" + pos[i]);
-      if (lemma == l.lemma.end())
-        lemma = it;
-      if (lemma != l.lemma.end()) {
-        double x = l.get(3, lemma->second + "\t" + tep[i]);
+      auto lemma = row.lemma(i);
+      if (lemma) {
+        double x = l.index.words[lemma].tep[i];
         amb[i].add(x);
         amb[4].add(x);
       }

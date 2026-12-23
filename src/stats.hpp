@@ -2,29 +2,9 @@
 #pragma once
 #include "lexical.hpp"
 struct Lexicon : Dictionaries {
-  unordered_map<string, string> lemma;
-  unordered_map<string, array<double, 4>> psy;
-  void load(string dir) {
+  void load(const string &dir, const string &path) {
+    index.load(dir, path);
     init(dir);
-    ifstream a(dir + "/delaf.tsv"), b(dir + "/psy.tsv");
-    if (!a || !b)
-      throw runtime_error("Missing dictionaries");
-    string line;
-    while (getline(a, line)) {
-      auto p = line.find('\t'), q = line.rfind('\t');
-      auto l = line.substr(q + 1);
-      lemma.try_emplace(line.substr(0, p), l);
-      lemma.try_emplace(line.substr(0, q), l);
-    }
-    while (getline(b, line)) {
-      istringstream s(line);
-      string k;
-      getline(s, k, '\t');
-      auto &scores = psy[k];
-      for (double &x : scores)
-        if (!(s >> x))
-          throw runtime_error("invalid psy");
-    }
   }
 };
 double mattr(const vector<string> &t) {
@@ -65,15 +45,16 @@ struct Stats {
       persons[2]++;
     if (!cw)
       return;
-    auto l = lex.lemma.find(w + '\t' + (tag == "ADJ" ? "A" : tag));
-    if (l == lex.lemma.end())
-      l = lex.lemma.find(w);
-    if (l != lex.lemma.end()) {
-      auto p = lex.psy.find(l->second);
-      if (p != lex.psy.end())
-        for (int i = 0; i < 4; i++)
-          scores[i].push_back(p->second[i]);
-    }
+    int type = tag == "V"     ? 0
+               : tag == "N"   ? 1
+               : tag == "ADJ" ? 2
+               : tag == "ADV" ? 3
+                              : 4;
+    auto lemma = lex.index[w].lemma(type);
+    auto psy = lex.index.words[lemma].psy;
+    if (psy)
+      for (int i = 0; i < 4; i++)
+        scores[i].push_back(lex.index.scores[psy][i]);
   }
   void finish(size_t tokens) {
     double n = freq[6];

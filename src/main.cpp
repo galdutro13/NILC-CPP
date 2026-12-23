@@ -25,15 +25,22 @@ void check(Status s) {
 int main(int argc, char **argv) try {
   double start = omp_get_wtime();
   std::map<string, string> args;
-  const set<string> allowed = {"--input",      "--output",   "--threads",
-                               "--models",     "--profile",  "--devices",
-                               "--batch-size", "--prefetch", "--audit"};
+  const set<string> allowed = {
+      "--input",   "--output",     "--threads",  "--models", "--profile",
+      "--devices", "--batch-size", "--prefetch", "--audit",  "--index"};
   if (argc % 2)
     throw invalid_argument("missing option value");
   for (int i = 2; i + 1 < argc; i += 2) {
     if (!allowed.contains(argv[i]) || args.contains(argv[i]))
       throw invalid_argument(argv[i]);
     args[argv[i]] = argv[i + 1];
+  }
+  if (argc >= 2 && string(argv[1]) == "index") {
+    if (args.size() != 2 || !args.contains("--models") ||
+        !args.contains("--output"))
+      throw invalid_argument("index --models DIR --output FILE");
+    nilc::prepare_index(args.at("--models"), args.at("--output"));
+    return 0;
   }
   if (argc < 2 || string(argv[1]) != "extract" || !args.contains("--input") ||
       !args.contains("--output") || !args.contains("--models"))
@@ -81,7 +88,8 @@ int main(int argc, char **argv) try {
     throw invalid_argument("prefetch");
   nilc::Engine engine(args["--models"], devices,
                       profile == "full" ? nilc::Profile::full
-                                        : nilc::Profile::core);
+                                        : nilc::Profile::core,
+                      args["--index"]);
   auto file = get(io::ReadableFile::Open(args["--input"]));
   auto reader = get(parquet::arrow::OpenFile(file, default_memory_pool()));
   reader->set_batch_size(batchSize);

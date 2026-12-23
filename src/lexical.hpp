@@ -6,28 +6,11 @@ struct Term {
 #include "rules.hpp"
 #include "conjunction.hpp"
 struct Dictionaries : Language {
-  unordered_map<string, double> data[5];
-  unordered_set<string> simple, indef, personal;
+  unordered_set<string> indef, personal;
   vector<string> names;
   Conjunctions conjunctions;
   unordered_map<string, vector<pair<size_t, vector<Term>>>> patterns;
   void init(string dir) {
-    string files[] = {"freq", "brwac", "bra", "tep", "hyp"};
-    for (int i = 0; i < 5; i++) {
-      ifstream f(dir + "/" + files[i] + ".tsv");
-      if (!f)
-        throw runtime_error(files[i]);
-      string line;
-      while (getline(f, line)) {
-        auto p = line.rfind('\t');
-        double x;
-        if (p == string::npos ||
-            from_chars(line.data() + p + 1, line.data() + line.size(), x).ec !=
-                errc{})
-          throw runtime_error(files[i]);
-        data[i].insert_or_assign(line.substr(0, p), x);
-      }
-    }
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/patterns.json").c_str()),
         json_object_put);
@@ -39,7 +22,6 @@ struct Dictionaries : Language {
     };
     fill(indef, "indef");
     fill(personal, "personal");
-    fill(simple, "simple");
     for (int i = 0; i < 2; i++) {
       vector<string> list;
       fill(list, i ? "hard" : "easy");
@@ -65,10 +47,6 @@ struct Dictionaries : Language {
         patterns[key].emplace_back(names.size() - 1, move(pat));
       }
     }
-  }
-  double get(int id, const string &key) const {
-    auto it = data[id].find(key);
-    return it == data[id].end() ? 0 : it->second;
   }
 };
 struct Overlap {

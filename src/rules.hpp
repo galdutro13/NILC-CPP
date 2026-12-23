@@ -1,7 +1,7 @@
 #pragma once
 using Vec = array<double, 300>;
 struct Language {
-  unordered_map<string, string> gender;
+  lexical::Index index;
   unordered_map<string, int> refs[3];
   vector<pair<string, int>> suffix;
   unordered_map<int, int> letters;
@@ -11,21 +11,11 @@ struct Language {
     int count[2][2]{};
   };
   vector<Node> trie{1};
-  unordered_map<string, size_t> vocab;
-  vector<Vec> vectors;
   static int category(const string &g) {
     static const vector<string> keys = {"ms", "fs", "mp", "fp", "as", "ap"};
     return ranges::find(keys, g) - keys.begin();
   }
   void linguistic(string dir, J patterns) {
-    ifstream f(dir + "/nouns.tsv");
-    string line;
-    if (!f)
-      throw runtime_error("nouns");
-    while (getline(f, line)) {
-      auto p = line.find('\t');
-      gender.try_emplace(line.substr(0, p), line.substr(p + 1));
-    }
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/rules.json").c_str()), json_object_put);
     auto a = at(doc.get(), "table");
@@ -66,15 +56,6 @@ struct Language {
         }
         trie[pos].count[i][wild]++;
       }
-    }
-    ifstream dict(dir + "/lsa.words"), values(dir + "/lsa.vec", ios::binary);
-    if (!dict || !values)
-      throw runtime_error("lsa");
-    vectors.reserve(300000);
-    while (getline(dict, line)) {
-      vocab[line] = vectors.size();
-      if (!values.read((char *)vectors.emplace_back().data(), sizeof(Vec)))
-        throw runtime_error("lsa.vec");
     }
   }
   void sentiment(const string &w, double *scores) const {

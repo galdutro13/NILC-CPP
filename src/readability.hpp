@@ -9,13 +9,10 @@ struct Readability {
     for (size_t i = 0; i < w.size(); i++) {
       auto &tag = tags[labels[i]];
       if (tag == "N" || tag == "NPROP") {
-        auto it = l.gender.find(w[i]);
-        if (it != l.gender.end()) {
-          int k = l.category(it->second);
-          if (k < 4) {
-            nouns[k]++;
-            nouns[4 + k / 2]++;
-          }
+        int k = l.index[w[i]].gender;
+        if (k >= 0 && k < 4) {
+          nouns[k]++;
+          nouns[4 + k / 2]++;
         }
       }
       if (history.empty())
@@ -52,8 +49,7 @@ struct Readability {
       content += n;
       l.sentiment(raw, affect);
     }
-    auto it = l.lemma.find(w);
-    familiar += it != l.lemma.end() && l.simple.contains(it->second);
+    familiar += l.index.words[l.index[w].stem].simple;
   }
   void publish(Result &m, double cw) {
     double n = m["words"], avg = m["words_per_sentence"];

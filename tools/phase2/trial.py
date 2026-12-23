@@ -117,6 +117,8 @@ def trial(args, fold, rep):
         "--prefetch",
         str(args.prefetch),
     ]
+    if args.index:
+        cmd += ["--index", str(args.index)]
     if devices:
         cmd += ["--devices", args.devices]
     env = os.environ.copy()
@@ -129,6 +131,8 @@ def trial(args, fold, rep):
         for k, v in env.items()
         if k.startswith(("NILC_", "OMP_", "OPENBLAS_", "GOMP_"))
     }
+    if args.index:
+        settings["index"] = pathlib.Path(args.index).name
     record = dict(
         label=label,
         tag=args.tag,
@@ -266,6 +270,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--freeze", action="store_true", help="write baseline for a new fold"
     )
+    parser.add_argument("--index")
     parser.add_argument("--models", default=D / "models")
     parser.add_argument("--exe", default=Q / "build" / "nilc-cpp")
     parser.add_argument("--csv", default=Q / "state" / "trials.csv")
