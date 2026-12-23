@@ -1,4 +1,5 @@
 #pragma once
+#include <bit>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -7,6 +8,14 @@
 #include <span>
 #include <vector>
 namespace nilc {
+// Dedicated quiet NaN payload for a failed PostgreSQL text lookup. A plain
+// mathematical NaN remains distinct from a Parquet null in those columns.
+inline constexpr auto query_error =
+    std::bit_cast<double>(std::uint64_t{0x7ff8000000004e55ULL});
+inline constexpr bool is_query_error(double value) noexcept {
+  return std::bit_cast<std::uint64_t>(value) ==
+         std::bit_cast<std::uint64_t>(query_error);
+}
 using Result = std::map<std::string, double>;
 enum class Profile { full, core };
 // reference solves every LSA system using the pinned DGELSD implementation.

@@ -81,7 +81,7 @@ int main() {
     }
     test(s);
   }
-  Regex whitespace(R"(\s)");
+  Regex whitespace(R"([\s\x1c-\x1f])");
   for (UChar32 c = 0; c <= 0x10ffff; ++c) {
     if (c >= 0xd800 && c <= 0xdfff)
       continue;

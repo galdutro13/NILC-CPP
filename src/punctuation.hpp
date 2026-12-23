@@ -4,10 +4,13 @@
 // whitespace wins. Never let two matches consume the same bytes.
 struct Punctuation {
   static const Regex &pattern() {
-    static const Regex r(R"(\.\.+|\s+\-|\-\s+|[.!(),:;?—–])");
+    static const Regex r(
+        R"(\.\.+|[\s\x1c-\x1f]+\-|\-[\s\x1c-\x1f]+|[.!(),:;?—–])");
     return r;
   }
   static bool space(UChar32 x) {
+    if (x >= 0x1c && x <= 0x1f)
+      return true;
     // PCRE2 also treats the Mongolian vowel separator as horizontal
     // whitespace on the pinned runtime. Probe it for other builds.
     if (x != 0x180e)

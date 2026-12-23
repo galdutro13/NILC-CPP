@@ -118,6 +118,7 @@ struct Punkt {
 #include "tag.hpp"
 #include "stats.hpp"
 #include "extra.hpp"
+#include "query_errors.hpp"
 namespace {
 #include "prepared.hpp"
 #include "embedding_batch.hpp"
@@ -320,7 +321,8 @@ struct Model {
     normalizer.build();
   }
   template <class F>
-  void sentences(string_view s, const Punkt &p, F emit) const {
+  void sentences(string_view s, string_view original, const Punkt &p,
+                 F emit) const {
     size_t start = 0, prior = 0, at = 0, stop = 0, next = 0, after = 0;
     auto flush = [&] {
       if (!stop || stop <= start ||
@@ -336,7 +338,9 @@ struct Model {
       start = next;
     };
     end.scan(s, [&](auto o, int n) {
-      auto pos = s.substr(at, o[0] - at).find_last_of(" \t\r\n\v\f");
+      // Unlike its regular expressions, Punkt explicitly uses Python's
+      // six-character string.whitespace in _get_last_whitespace_index.
+      auto pos = original.substr(at, o[0] - at).find_last_of(" \t\r\n\v\f");
       size_t base = (pos != string::npos && pos) ? at + pos + 1 : prior;
       if (at <= base)
         flush();
@@ -355,6 +359,7 @@ struct Model {
   struct Document {
     string_view raw;
     string text;
+    bool hasNul = false;
     vector<string_view> original;
     vector<size_t> ends;
     Mean entropy;
@@ -364,22 +369,39 @@ struct Model {
     auto &raw = doc.raw;
     if (raw.size() > INT_MAX)
       throw length_error("document too large");
+    bool pythonSpaces = false;
     for (int32_t i = 0, n = raw.size(); i < n;) {
       UChar32 cp;
       U8_NEXT(raw.data(), i, n, cp);
       if (cp < 0)
         throw invalid_argument("UTF-8");
+      if (cp < 32) {
+        pythonSpaces |= cp >= 28;
+        doc.hasNul |= cp == 0;
+      }
     }
     auto &text = doc.text;
     text = normalizer.apply(Markup::strip(raw));
     static const Regex newlines(R"(\n{2,})");
     if (text.contains("\n\n"))
       text = newlines.sub(text, "\n");
+    // Python treats the four ASCII information separators as whitespace
+    // for strip(), regex boundaries and split(). Preserve the original
+    // bytes in doc.text for KenLM. Each substitution preserves offsets.
+    string scratch;
+    string_view segmented = text;
+    if (pythonSpaces) {
+      scratch = text;
+      for (char &c : scratch)
+        if (c >= 28 && c <= 31)
+          c = '\t';
+      segmented = scratch;
+    }
     phase.mark(Detail::Normalize);
     size_t pos = 0;
     while (pos < text.size()) {
       auto last = text.find('\n', pos);
-      auto part = string_view(text).substr(pos, last - pos);
+      auto part = segmented.substr(pos, last - pos);
       pos = last == string::npos ? text.size() : last + 1;
       auto line = part;
       constexpr string_view spaces = " \t\r\v\f";
@@ -401,14 +423,17 @@ struct Model {
         throw logic_error("line trimming mismatch");
       if (line.empty())
         continue;
-      sentences(line, pt, [&](string_view sent) {
+      auto original = [&](string_view part) {
+        return string_view(text).substr(part.data() - segmented.data(), part.size());
+      };
+      sentences(line, original(line), pt, [&](string_view sent) {
         auto &tokens = group.emplace_back();
-        sentences(sent, en, [&](string_view part) {
+        sentences(sent, original(sent), en, [&](string_view part) {
           phase.mark(Detail::Segment);
           penn.append(part, tokens);
           phase.mark(Detail::Tokenize);
         });
-        doc.original.push_back(sent);
+        doc.original.push_back(original(sent));
       });
       doc.ends.push_back(doc.original.size());
     }
@@ -514,6 +539,7 @@ struct Model {
     Stats stats;
     stats.vocabulary.prepare(raw.size());
     Extra extra;
+    QueryErrors errors;
     extra.lsa.deferred = late;
     extra.lsa.reference = referenceSpan;
     extra.lsa.prepare(group.size(), doc.ends);
@@ -552,6 +578,8 @@ struct Model {
       }
       extra.sentence(lex, tokens, labels, net.tags, classes,
                      prepared.words(first + idx));
+      if (doc.hasNul)
+        errors.sentence(idx, tokens, labels, classes, extra.w);
       if (trace) {
         cerr << "S\n";
         for (size_t j = 0; j < tokens.size(); j++)
@@ -630,6 +658,8 @@ struct Model {
       auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
       from_chars(buf, r.ptr, v);
     }
+    if (doc.hasNul)
+      errors.publish(m, group.size());
     lap.mark(Detail::Round);
     mark(5);
     detail.write(raw.size(), ns, extra.tokens);

@@ -182,7 +182,7 @@ Output must be a new path. Rows keep the original order.
         check(values.Reserve(results.rows));
         for (size_t j = 0; j < results.rows; j++) {
           auto x = results.values[j * cols + k];
-          if (nullable && isnan(x))
+          if ((nullable && isnan(x)) || nilc::is_query_error(x))
             values.UnsafeAppendNull();
           else
             values.UnsafeAppend(x);
