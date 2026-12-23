@@ -1,0 +1,19 @@
+{
+  "fold": "p2scalechanges",
+  "label": "p2scaleoracle",
+  "cpus": "30",
+  "workers": 1,
+  "input_sha256": "2b1d18189c7e4ea26d4895196741064750996943de3b2e72eafee7d6d4aa2e5c",
+  "output_sha256": "ed49d2e30dae3cf3e45e90a1bfbcef0cc2c25b4adbebb9527d3dd7e061ee37ef",
+  "docs": 14,
+  "start": 1798045148.5835614,
+  "end": 1798045327.5764282,
+  "wall_s": 178.99286675453186,
+  "docs_per_s": 0.07821540742849485,
+  "worker_median_s": 4.767637760553043,
+  "worker_max_s": 49.503187648020685,
+  "worker_p95_s": 44.0410161117732,
+  "sampled_peak_bytes": 1319813120,
+  "sampled_cpu_s": 173.690723,
+  "failed": 0
+}

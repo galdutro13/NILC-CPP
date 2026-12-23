@@ -68,6 +68,58 @@ struct Semantics {
     within.ends.reserve(ends.size());
   }
   size_t start() const { return within.ends.empty() ? 0 : within.ends.back(); }
+  template <bool Para>
+  void collect(Pool &p, const lexical::Index &lex, uint32_t pos) {
+    static constexpr Vec absent = [] {
+      Vec x;
+      x.fill(.001);
+      return x;
+    }();
+    p.n++;
+    history.n++;
+    if constexpr (Para)
+      paragraph.n++;
+    bool unknown = pos == UINT32_MAX;
+    const auto &v = unknown ? absent : lex.vectors[pos];
+    if (unknown) {
+      p.promoted = history.promoted = true;
+      if constexpr (Para)
+        paragraph.promoted = true;
+    }
+#pragma omp simd
+    for (int j = 0; j < 300; j++) {
+      double x = v[j];
+      p.sum[j] += x;
+      history.sum[j] += x;
+      if constexpr (Para)
+        paragraph.sum[j] += x;
+    }
+    if (p.promoted)
+      return;
+    // The nested pools promote monotonically, from left to right in
+    // time. When history is single, the sentence and paragraph are too.
+    if (!history.promoted) {
+#pragma omp simd
+      for (int j = 0; j < 300; j++) {
+        float x = float(v[j]);
+        p.small[j] += x;
+        history.small[j] += x;
+        if constexpr (Para)
+          paragraph.small[j] += x;
+      }
+    } else if (Para && !paragraph.promoted) {
+#pragma omp simd
+      for (int j = 0; j < 300; j++) {
+        float x = float(v[j]);
+        p.small[j] += x;
+        paragraph.small[j] += x;
+      }
+    } else {
+#pragma omp simd
+      for (int j = 0; j < 300; j++)
+        p.small[j] += float(v[j]);
+    }
+  }
   void add(const Lexicon &l, const vector<Token> &words) {
     Detail::Lap lap(detail);
     Pool p;
@@ -77,10 +129,10 @@ struct Semantics {
       if (!Pool::include(words[k].form))
         continue;
       auto pos = l.index.words[words[k].key].embedding;
-      p.add(l.index, pos);
-      history.add(l.index, pos);
-      if (!one)
-        paragraph.add(l.index, pos);
+      if (one)
+        collect<false>(p, l.index, pos);
+      else
+        collect<true>(p, l.index, pos);
       delayed.push_back(pos);
     }
     endings.push_back(delayed.size());
