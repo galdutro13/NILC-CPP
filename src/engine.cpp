@@ -110,10 +110,12 @@ struct Punkt {
 #include "stats.hpp"
 #include "extra.hpp"
 #include "span_queue.hpp"
+#include "run_checks.hpp"
 #include "dependency.hpp"
 #include "lx.hpp"
 struct Model {
   mutable array<atomic<double>, 6> seconds{};
+  mutable atomic<double> check_seconds{0};
   mutable atomic<size_t> hits = 0, skipped = 0, total = 0;
   bool referenceSpan;
   bool measure = getenv("NILC_TIMING");
@@ -124,6 +126,7 @@ struct Model {
       int i = 0;
       for (auto key : {"text", "kenlm", "nlpnet", "lx", "malt", "metrics"})
         cerr << " " << key << "=" << seconds[i++].load();
+      cerr << " run_check_wall=" << check_seconds.load();
       cerr << " hits=" << hits << " skipped=" << skipped << " trees=" << total
            << "\n";
     }
@@ -362,7 +365,7 @@ struct Model {
   }
   Result analyze(const Document &doc, span<const vector<string>> group,
                  span<const vector<int>> tagged, Diagnostics &audit,
-                 SpanAnalysis *late) const {
+                 SpanAnalysis *late, RunChecks &checks, size_t index) const {
     const auto &raw = doc.raw;
     const auto &text = doc.text;
     if (getenv("NILC_TRACE"))
@@ -465,6 +468,7 @@ struct Model {
     }
     extra.lsa.originalLengths(lex, group);
     extra.publish(m, lex, stats, text);
+    checks.capture(index, extra.lsa.sentences);
     if (late)
       *late = move(static_cast<SpanAnalysis &>(extra.lsa));
     lap.mark(Detail::ExtraPublish);
@@ -492,7 +496,14 @@ Engine::Engine(string dir, vector<int> devices, Profile p, string index,
     : model(make_shared<Model>(dir, move(devices), p, index, solver)) {}
 template <class Inputs, class F>
 static void run(const Model &model, const Inputs &texts,
-                vector<Diagnostics> *diagnostics, F emit) {
+                vector<Diagnostics> *diagnostics, F write) {
+  RunChecks checks(texts.size(), model.referenceSpan);
+  auto emit = [&](size_t i, Result &&row) {
+    if (auto &c = checks.rows[i])
+      c->row = move(row);
+    else
+      write(i, move(row));
+  };
   if (diagnostics)
     diagnostics->assign(texts.size(), {});
   unique_ptr<SpanQueue> projections;
@@ -583,9 +594,9 @@ static void run(const Model &model, const Inputs &texts,
         auto &doc = docs[k];
         auto n = doc.original.size();
         auto analyze = [&](SpanAnalysis *late) {
-          return model.analyze(doc, span(group).subspan(pos, n),
-                               span(tagged).subspan(pos, n),
-                               diagnostics ? (*diagnostics)[i] : local, late);
+          return model.analyze(
+              doc, span(group).subspan(pos, n), span(tagged).subspan(pos, n),
+              diagnostics ? (*diagnostics)[i] : local, late, checks, i);
         };
         if (projections && projections->want(n)) {
           SpanQueue::Pending p{i, {}, {}};
@@ -608,6 +619,11 @@ static void run(const Model &model, const Inputs &texts,
       rethrow_exception(e);
   if (projections)
     projections->flush(model.lex, emit);
+  double start = model.measure ? omp_get_wtime() : 0;
+  checks.finish(write);
+  if (model.measure)
+    model.check_seconds.fetch_add(omp_get_wtime() - start,
+                                  memory_order_relaxed);
 }
 vector<Result> Engine::process_batch(const vector<string> &texts,
                                      vector<Diagnostics> *diagnostics) const {

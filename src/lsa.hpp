@@ -124,40 +124,12 @@ struct SpanAnalysis {
                           << "\n";
     }
   }
-  // Repeated nonzero columns can make the divide-and-conquer SVD in
-  // the original fail to converge before the history window changes.
-  // The check below uses the original system, never a guessed error.
-  void checkRuns(size_t limit) const {
-    if (!limit || sentences.size() <= limit)
-      return;
-    size_t run = 0, checks = 0;
-    LeastSquares test;
-    for (size_t i = 1; i < min(sentences.size(), size_t(300)); i++) {
-      auto &v = sentences[i - 1];
-      if (!v.norm) {
-        run = 0;
-        continue;
-      }
-      if (!run || v.x[0] != sentences[i - 2].x[0] || v.x != sentences[i - 2].x)
-        run = 0;
-      ++run;
-      if (run >= limit && run < i) {
-        test.solve(std::span(sentences).first(i), sentences[i]);
-        ++checks;
-      }
-    }
-    if (checks && getenv("NILC_RANK_TRACE"))
-      osyncstream(cerr) << "checked " << sentences.size() << " " << checks
-                        << "\n";
-  }
   void project(const Lexicon &l, optional<bool> gpu = nullopt) {
     try {
       if (reference && sentences.size() > 1) {
         span.resize(sentences.size() - 1);
         exact(l);
       } else {
-        if (auto rule = getenv("NILC_CHECK_RUNS"))
-          checkRuns(stoul(rule));
         try {
           incremental(l, gpu);
         } catch (const RebuildSpan &) {
