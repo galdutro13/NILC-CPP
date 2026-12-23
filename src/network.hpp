@@ -1,4 +1,5 @@
 #pragma once
+using Keys = array<int, 7>;
 using Features = array<double, 70>;
 struct Network {
   vector<int> devices;
@@ -12,7 +13,7 @@ struct Network {
   Features left, right;
   int rare;
   vector<string> tags;
-  Features lookup(array<int, 7> keys) const {
+  Features lookup(Keys keys) const {
     Features r;
     int pos = 0;
     for (int i = 0; i < 7; i++) {
@@ -63,12 +64,12 @@ struct Network {
     for (int i = 0; i < 26; i++)
       tags.push_back(str(item(at(j, "tags"), i)));
   }
-  Features convert(string token) const {
+  Keys encode(const string &token) const {
     auto w = lower(token);
     for (char &c : w)
       if (c >= '0' && c <= '9')
         c = '9';
-    array<int, 7> keys{};
+    Keys keys{};
     keys[0] = words.contains(w) ? words.at(w) : rare;
     auto u = icu::UnicodeString::fromUTF8(token);
     bool letter = false, lo = false, up = false, tailLo = false, tailUp = false;
@@ -97,7 +98,28 @@ struct Network {
       if (suf[i].contains(suffix))
         keys[2 + i] = suf[i].at(suffix);
     }
-    return lookup(keys);
+    return keys;
+  }
+  Keys cached(const string &s) const {
+    // Direct mapped and bounded even on streams of unique tokens. Always
+    // verify the full token, and never reuse an entry across model versions.
+    struct Entry {
+      unsigned long long revision = 0;
+      string token;
+      Keys keys;
+    };
+    constexpr size_t slots = 32768;
+    thread_local auto cache = make_unique<Entry[]>(slots);
+    if (s.size() > 96)
+      return encode(s);
+    auto &entry = cache[hash<string>{}(s) % slots];
+    if (entry.revision == revision && entry.token == s)
+      return entry.keys;
+    auto result = encode(s);
+    entry.token = s;
+    entry.keys = result;
+    entry.revision = revision;
+    return result;
   }
   void features(vector<double> &x, const vector<string> &w) const {
     auto add = [&](const Features &f) {
@@ -106,7 +128,7 @@ struct Network {
     add(left);
     add(left);
     for (auto &s : w)
-      add(convert(s));
+      add(lookup(cached(s)));
     add(right);
     add(right);
   }
