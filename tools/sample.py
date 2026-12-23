@@ -5,12 +5,14 @@ from pathlib import Path
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 
 pa.set_cpu_count(4)
-scale = sys.argv[1:] == ["--scale"]
+million = sys.argv[1:] == ["--million"]
+scale = sys.argv[1:] == ["--scale"] or million
 phase2 = sys.argv[1:] == ["--phase2"] or scale
 holdout = sys.argv[1:] == ["--holdout"] or phase2
 assert not sys.argv[1:] or holdout
 new_sizes = {"p2tune": 20000, "p2oracle": 5000, "p2test": 50000, "p2blind": 5000}
 scale_sizes = {"p2scale": 250000}
+large_sizes = {"p2million": 1000000}
 dest = Path(os.environ["D"]) / "data"
 base = Path(os.environ["P"]) / "artifacts/full/documents.parquet"
 root = Path(
@@ -122,9 +124,14 @@ if phase2:
     sizes.update(new_sizes)
 if scale:
     sizes.update(scale_sizes)
+    if million:
+        sizes.update(large_sizes)
     assert sum(sizes.values()) <= len(pool)
     print("eligible", len(pool), file=sys.stderr, flush=True)
-    if any((dest / (n + ".parquet")).exists() for n in scale_sizes):
+    if any(
+        (dest / (n + ".parquet")).exists()
+        for n in (large_sizes if million else scale_sizes)
+    ):
         raise FileExistsError("scale fold already exists")
 sel = split(pool, sizes)
 if holdout:
@@ -134,11 +141,19 @@ if holdout:
         )
     assert len(set(sum(sel.values(), []))) == sum(sizes.values())
     if scale:
-        for name in new_sizes:
+        for name in [*new_sizes, *(scale_sizes if million else [])]:
             assert pool.take(sel[name])[0].equals(
                 pq.read_table(dest / (name + ".parquet"), columns=["document_id"])[0]
             )
-    selected = scale_sizes if scale else new_sizes if phase2 else ["holdout"]
+    selected = (
+        large_sizes
+        if million
+        else scale_sizes
+        if scale
+        else new_sizes
+        if phase2
+        else ["holdout"]
+    )
     sel = {name: sel[name] for name in selected}
 needed = {int(idx[j]) for ids in sel.values() for j in ids}
 rows = {}
@@ -154,4 +169,23 @@ for p in fs:
                 )
         offset += len(t)
 for name, ids in sel.items():
-    save(name, pa.Table.from_pylist([rows[idx[i]] for i in ids]))
+    if million:
+        # Bound Arrow UTF-8 offsets even if the complete sample is > 2 GiB.
+        out = dest / (name + ".parquet")
+        tmp = out.with_suffix(".tmp")
+        schema = pa.schema([("document_id", pa.string()), ("text", pa.string())])
+        with pq.ParquetWriter(tmp, schema, compression="zstd") as writer:
+            for start in range(0, len(ids), 4096):
+                part = [rows.pop(idx[i]) for i in ids[start : start + 4096]]
+                writer.write_table(pa.Table.from_pylist(part, schema=schema))
+        actual = pq.ParquetFile(tmp)
+        assert actual.metadata.num_rows == len(ids) and not rows
+        tmp.replace(out)
+        print(
+            name,
+            len(ids),
+            hashlib.file_digest(out.open("rb"), "sha256").hexdigest(),
+            flush=True,
+        )
+    else:
+        save(name, pa.Table.from_pylist([rows[idx[i]] for i in ids]))
