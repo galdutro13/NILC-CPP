@@ -5,21 +5,32 @@ struct Pool {
   array<float, 300> small{};
   size_t n = 0;
   bool promoted = false;
-  void add(const Lexicon &lex, const string &w) {
-    if (icu::UnicodeString::fromUTF8(w).countChar32() <= 2)
-      return;
-    auto pos = lex.index[w].embedding;
-    n++;
+  static bool include(string_view word) {
+    // Validated UTF-8. The original keeps words with > 2 code points.
+    if (word.size() < 3)
+      return false;
+    if ((static_cast<unsigned char>(word[0]) |
+         static_cast<unsigned char>(word[1])) < 128)
+      return true;
+    int count = 0;
+    for (unsigned char c : word)
+      if ((c & 192) != 128 && ++count == 3)
+        return true;
+    return false;
+  }
+  void add(const lexical::Index &lex, uint32_t pos) {
+    ++n;
     if (pos == UINT32_MAX) {
       promoted = true;
       for (auto &x : sum)
         x += .001;
     } else {
-      auto &v = lex.index.vectors[pos];
-      for (int j = 0; j < 300; j++) {
+      const auto &v = lex.vectors[pos];
+      for (int j = 0; j < 300; j++)
         sum[j] += v[j];
-        small[j] += float(v[j]);
-      }
+      if (!promoted)
+        for (int j = 0; j < 300; j++)
+          small[j] += float(v[j]);
     }
   }
   Embedding get() const {
@@ -68,7 +79,9 @@ struct Basis {
 };
 struct Semantics {
   Pool history, paragraph, prefix;
-  deque<vector<string>> delayed;
+  vector<uint32_t> delayed;
+  vector<size_t> endings;
+  size_t cursor = 0;
   bool allSingle = true;
   vector<Embedding> sentences, paras;
   size_t start = 0;
@@ -77,15 +90,25 @@ struct Semantics {
   void add(const Lexicon &l, const vector<string> &words) {
     Detail::Lap lap(detail);
     Pool p;
+    auto before = history.get();
+    bool keep = sentences.size() <= 300 || basis.q.size() < 300;
     for (auto &w : words) {
-      p.add(l, w);
-      paragraph.add(l, w);
+      if (!Pool::include(w))
+        continue;
+      auto pos = l.index[w].embedding;
+      p.add(l.index, pos);
+      history.add(l.index, pos);
+      paragraph.add(l.index, pos);
+      if (keep)
+        delayed.push_back(pos);
     }
+    if (keep)
+      endings.push_back(delayed.size());
     auto v = p.get();
     lap.mark(Detail::Pooling);
     size_t i = sentences.size();
     if (i) {
-      given.push_back(cosine(v, history.get()));
+      given.push_back(cosine(v, before));
       if (start == i)
         adj.push_back(cosine(sentences.back(), v));
       for (size_t j = start; j < i; j++) {
@@ -113,25 +136,27 @@ struct Semantics {
         for (size_t j = 1; j < i; j++)
           basis.project(sentences[j].x, true);
       } else {
-        for (auto &w : delayed.front())
-          prefix.add(l, w);
-        delayed.pop_front();
+        if (basis.q.size() < 300)
+          while (cursor < endings[i - 301])
+            prefix.add(l.index, delayed[cursor++]);
       }
       auto rank = basis.q.size();
-      basis.project(prefix.get().x, true);
-      score = basis.project(v.x, false, v.single);
-      basis.q.resize(rank);
-      basis.project(v.x, true);
+      if (rank < 300 && prefix.n)
+        basis.project(prefix.get().x, true);
+      if (rank == basis.q.size()) {
+        score = basis.project(v.x, true, v.single);
+      } else {
+        score = basis.project(v.x, false, v.single);
+        basis.q.resize(rank);
+        basis.project(v.x, true);
+      }
     }
     lap.mark(Detail::Span);
-    delayed.push_back(words);
     if (getenv("NILC_SPAN"))
       cerr << i << " " << score << " " << basis.q.size() << " " << v.single
            << "\n";
     if (i)
       span.push_back(score);
-    for (auto &w : words)
-      history.add(l, w);
     sentences.push_back(v);
     lap.mark(Detail::History);
   }
