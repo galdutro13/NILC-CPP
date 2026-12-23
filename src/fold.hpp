@@ -48,7 +48,7 @@ struct Fold {
     if (k[0] == match[0] && equal(k.begin() + 2, k.end(), match.begin() + 2))
       k.row = row;
   }
-  double error = 0, amplitude = 0;
+  double error = 0, amplitude = 0, emissionError = 0;
   void build(const vector<double> (&tables)[7], const array<double, 35000> &w,
              const vector<double> &offset, const vector<double> &out,
              const vector<double> &bias, const vector<double> &trans) {
@@ -95,6 +95,12 @@ struct Fold {
     for (auto x : trans)
       edge = max(edge, abs(x));
     error = 2048 * numeric_limits<double>::epsilon() * inner * outer;
+    // Optional CUDA mixed output. The hidden units have already
+    // been clamped in double to [-1,1]. Each contribution crosses
+    // two float casts, <=25 rounded FMAs and two tree levels.
+    // Retain the bias, path scores and margin comparison in double.
+    constexpr double u = 0x1p-24;
+    emissionError = (32 * u / (1 - 32 * u)) * outer;
     amplitude = outer + edge;
   }
   // Twice the worst score discrepancy for any length-n path including

@@ -1,6 +1,7 @@
 #include "cuda.hpp"
 #include <cuda_runtime.h>
 #include <algorithm>
+#include <type_traits>
 #include <atomic>
 #include <cstring>
 #include <cstdio>
@@ -20,19 +21,21 @@ struct alignas(64) Column {
   double h[100];
 };
 struct Model {
+  float weights[100][32];
   double offset[100], output[100][32], bias[26], transition[26][32],
       initial[26];
 };
 
 // One block per actual token. Projected embedding columns for the five
 // positions are shared by every batch and stream assigned to this card.
-__global__ void emissions(const Column *__restrict__ projected,
-                          const Column *__restrict__ joined,
-                          const Model *__restrict__ model,
-                          const DeviceKey *__restrict__ keys,
-                          const int *__restrict__ windows,
-                          double *__restrict__ logits) {
-  __shared__ double h[100], partial[4][32];
+template <bool Mixed>
+__global__ void
+emissions(const Column *__restrict__ projected,
+          const Column *__restrict__ joined, const Model *__restrict__ model,
+          const DeviceKey *__restrict__ keys, const int *__restrict__ windows,
+          double *__restrict__ logits) {
+  using Value = std::conditional_t<Mixed, float, double>;
+  __shared__ Value h[100], partial[4][32];
   int word = blockIdx.x;
   int j = threadIdx.x;
   if (j < 100) {
@@ -54,10 +57,14 @@ __global__ void emissions(const Column *__restrict__ projected,
   }
   __syncthreads();
   int warp = j / 32, lane = j % 32;
-  double sum = 0;
+  Value sum = 0;
 #pragma unroll
   for (int k = 0; k < 25; k++)
-    sum += h[25 * warp + k] * model->output[25 * warp + k][lane];
+    if constexpr (Mixed)
+      sum =
+          __fmaf_rn(h[25 * warp + k], model->weights[25 * warp + k][lane], sum);
+    else
+      sum += h[25 * warp + k] * model->output[25 * warp + k][lane];
   partial[warp][lane] = sum;
   __syncthreads();
   if (j < 26)
@@ -161,6 +168,7 @@ struct Buffer {
 };
 struct Network final : DeviceNetwork {
   int id;
+  bool mixed = false;
   Model *model = nullptr;
   Column *projected = nullptr, *joined = nullptr;
   // Some OpenMP runtimes keep worker threads alive until _exit(). Tie
@@ -174,10 +182,15 @@ struct Network final : DeviceNetwork {
   void load(const DeviceWeights &w) {
     checked(cudaSetDevice(id));
     Model m{};
+    mixed = w.mixed;
+    std::memcpy(m.output, w.out, sizeof(m.output));
+    if (mixed)
+      for (int k = 0; k < 100; k++)
+        for (int j = 0; j < 32; j++)
+          m.weights[k][j] = float(m.output[k][j]);
     std::copy_n(w.offset, 100, m.offset);
     std::copy_n(w.bias, 26, m.bias);
     std::copy_n(w.initial, 26, m.initial);
-    std::memcpy(m.output, w.out, sizeof(m.output));
     std::memcpy(m.transition, w.transition, sizeof(m.transition));
     auto bytes = sizeof(Column) * w.rows;
     checked(cudaMalloc(&model, sizeof(m)));
@@ -222,8 +235,12 @@ struct Network final : DeviceNetwork {
     auto win = reinterpret_cast<int *>(w.device + nkeys + nseg);
     checked(cudaMemcpyAsync(w.device, w.host, bytes, cudaMemcpyHostToDevice,
                             w.stream));
-    emissions<<<words, 128, 0, w.stream>>>(projected, joined, model, key, win,
-                                           w.scores);
+    if (mixed)
+      emissions<true><<<words, 128, 0, w.stream>>>(projected, joined, model,
+                                                   key, win, w.scores);
+    else
+      emissions<false><<<words, 128, 0, w.stream>>>(projected, joined, model,
+                                                    key, win, w.scores);
     checked(cudaGetLastError());
     viterbi<<<(count + 3) / 4, 128, 0, w.stream>>>(model, w.scores, segment,
                                                    count, w.trace, w.result);

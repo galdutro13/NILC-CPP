@@ -2,13 +2,16 @@
 #ifdef NILC_CUDA
 vector<shared_ptr<DeviceNetwork>> accelerators;
 bool verifyGpu = getenv("NILC_VERIFY_CUDA");
+bool mixed = getenv("NILC_CUDA_FLOAT");
 void upload() {
   if (devices.empty() || fold.data.empty())
     return;
   static_assert(sizeof(Fold::Column) == 104 * sizeof(double));
-  DeviceWeights w{fold.data.data(),  fold.combined.data(), fold.data.size(),
-                  offset.data(),     &outputWeights[0][0], bias.data(),
-                  &transition[0][0], trans.data() + 676};
+  DeviceWeights w{fold.data.data(),  fold.combined.data(),
+                  fold.data.size(),  mixed,
+                  offset.data(),     &outputWeights[0][0],
+                  bias.data(),       &transition[0][0],
+                  trans.data() + 676};
   vector<future<shared_ptr<DeviceNetwork>>> tasks;
   for (auto device : devices)
     tasks.push_back(
@@ -42,7 +45,10 @@ vector<vector<int>> offload(span<const vector<string>> group,
     for (auto &word : words)
       keys.push_back(deviceKey(cached(word)));
     keys.insert(keys.end(), 2, deviceKey(rightId));
-    segments.push_back({begin, int(words.size()), fold.margin(words.size())});
+    double margin = fold.margin(words.size());
+    if (mixed)
+      margin += 2. * words.size() * fold.emissionError;
+    segments.push_back({begin, int(words.size()), margin});
     begin += words.size();
   }
   lap.mark(Detail::Features);

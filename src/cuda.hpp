@@ -30,6 +30,7 @@ struct DeviceNetwork {
 struct DeviceWeights {
   const void *projected, *joined;
   size_t rows;
+  bool mixed;
   const double *offset, *out, *bias, *transition, *initial;
 };
 std::shared_ptr<DeviceNetwork> upload_network(int id,
