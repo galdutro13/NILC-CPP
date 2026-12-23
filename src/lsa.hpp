@@ -77,7 +77,7 @@ struct Basis {
     return den ? dot(x, y) / den : 0;
   }
 };
-#include "gram.hpp"
+#include "householder.hpp"
 struct Semantics {
   Pool history, paragraph;
   vector<uint32_t> delayed;
@@ -173,17 +173,18 @@ struct Semantics {
     span.resize(sentences.size() - 1);
     bool use = sentences.size() >= 24 && !getenv("NILC_SPAN") &&
                !getenv("NILC_LEGACY_SPAN");
-    bool fast = use && Gram{}.run(sentences, l.index, delayed, endings, span);
+    bool fast =
+        use && Householder{}.run(sentences, l.index, delayed, endings, span);
     stable(l, span, fast);
     auto unsafe = [](double x) {
       double a = x * 1e5;
       return !(abs(a - (floor(a) + .5)) > 1e-3);
     };
     bool repeat = fast && (unsafe(avg(span)) || unsafe(deviation(span)));
-    if (getenv("NILC_GRAM_REPORT"))
-      osyncstream(cerr) << "gram " << sentences.size() << " " << use << " "
+    if (getenv("NILC_SPAN_REPORT"))
+      osyncstream(cerr) << "qr " << sentences.size() << " " << use << " "
                         << fast << " " << repeat << "\n";
-    if (fast && (repeat || getenv("NILC_VERIFY_GRAM"))) {
+    if (fast && (repeat || getenv("NILC_VERIFY_QR"))) {
       vector<double> original(span.size());
       stable(l, original, false);
       if (repeat)
@@ -191,14 +192,14 @@ struct Semantics {
       else {
         double e = avg(span) - avg(original),
                d = deviation(span) - deviation(original);
-        if (getenv("NILC_GRAM_REPORT"))
+        if (getenv("NILC_SPAN_REPORT"))
           osyncstream(cerr) << "error " << e << " " << d << "\n";
         auto eq = [](double a, double b) {
           return nearbyint(a * 1e5) == nearbyint(b * 1e5);
         };
         if (!eq(avg(span), avg(original)) ||
             !eq(deviation(span), deviation(original)))
-          throw logic_error("Gram projection mismatch");
+          throw logic_error("Householder projection mismatch");
       }
     }
   }
