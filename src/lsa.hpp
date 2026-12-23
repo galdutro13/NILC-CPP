@@ -87,6 +87,7 @@ struct Semantics {
   size_t start = 0;
   vector<double> within, adj, given, span;
   Basis basis;
+  SingleSolver solver;
   void add(const Lexicon &l, const vector<string> &words) {
     Detail::Lap lap(detail);
     Pool p;
@@ -124,9 +125,9 @@ struct Semantics {
     double score = 0;
     if (i < 300) {
       score = basis.project(v.x, true, v.single);
-      if (i && allSingle && v.single) {
+      if (allSingle && v.single) {
         Detail::Lap svd(detail);
-        score = singleProjection(sentences, v);
+        score = solver.score(sentences, v, basis.q);
         svd.mark(Detail::Svd);
       }
       allSingle &= v.single;
