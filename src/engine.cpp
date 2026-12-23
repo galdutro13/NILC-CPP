@@ -287,7 +287,57 @@ struct Model {
       result.push_back(s.substr(start));
     return result;
   }
-  Result analyze(string raw, Diagnostics &audit) const {
+  struct Document {
+    string raw, text;
+    vector<string> original;
+    vector<size_t> ends;
+    Mean entropy;
+  };
+  void prepare(Document &doc, vector<vector<string>> &group) const {
+    auto &raw = doc.raw;
+    if (raw.size() > INT_MAX)
+      throw length_error("document too large");
+    for (int32_t i = 0, n = raw.size(); i < n;) {
+      UChar32 cp;
+      U8_NEXT(raw.data(), i, n, cp);
+      if (cp < 0)
+        throw invalid_argument("UTF-8");
+    }
+    auto &text = doc.text;
+    text = normalizer.apply(strip(raw));
+    static const Regex newlines(R"(\n{2,})");
+    text = newlines.sub(text, "\n");
+    istringstream lines(text);
+    string line;
+    while (getline(lines, line)) {
+      line = trim.sub(line, "");
+      if (line.empty())
+        continue;
+      auto parts = sentences(line, pt);
+      for (auto &sent : parts) {
+        auto &tokens = group.emplace_back();
+        for (auto &t : sentences(sent, en))
+          penn.append(t, tokens);
+        doc.original.push_back(move(sent));
+      }
+      doc.ends.push_back(doc.original.size());
+    }
+  }
+  void score(Document &doc) const {
+    for (auto &sent : doc.original) {
+      auto clean = Clean::apply(sent);
+      if (verifyText && clean != Clean::reference(sent))
+        throw logic_error("KenLM input mismatch");
+      if (clean.characters)
+        doc.entropy.add(
+            -1. / clean.characters *
+            lm::base::ScoreSentence(language.get(), clean.text.c_str()));
+    }
+  }
+  Result analyze(const Document &doc, span<const vector<string>> group,
+                 span<const vector<int>> tagged, Diagnostics &audit) const {
+    const auto &raw = doc.raw;
+    const auto &text = doc.text;
     if (getenv("NILC_TRACE"))
       cerr << "DOC\n";
     double last = measure ? omp_get_wtime() : 0;
@@ -301,126 +351,74 @@ struct Model {
     Stats stats;
     stats.vocabulary.prepare(raw.size());
     Extra extra;
-    Mean entropy;
+    auto &entropy = doc.entropy;
     Mean dependencies;
     Syntax syntax;
-    if (raw.size() > INT_MAX)
-      throw length_error("document too large");
-    for (int32_t i = 0, n = raw.size(); i < n;) {
-      UChar32 cp;
-      U8_NEXT(raw.data(), i, n, cp);
-      if (cp < 0)
-        throw invalid_argument("UTF-8");
-    }
-    auto text = normalizer.apply(strip(raw));
-    double paragraphs = 0, ns = 0, n = 0, verbs = 0, nouns = 0, adj = 0,
-           adv = 0, pro = 0, cw = 0, fw = 0;
-    static const Regex newlines(R"(\n{2,})");
-    text = newlines.sub(text, "\n");
-    istringstream lines(text);
-    string line;
-    vector<vector<string>> group;
-    vector<bool> closeParagraph;
-    size_t positions = 0;
-    bool batchNlp = !net.devices.empty() || getenv("NILC_PACK_NLP");
-    auto flush = [&]() {
-      if (group.empty())
-        return;
-      auto tagged = net.predict(group);
-      mark(2);
-      for (size_t idx = 0; idx < group.size(); idx++) {
-        auto &tokens = group[idx];
-        auto &labels = tagged[idx];
-        if (profile == Profile::full) {
-          parse(tokens, syntax, audit);
-          mark(3);
-          dependencies.add(malt.distance(tokens));
-          mark(4);
-        }
-        extra.sentence(lex, tokens, labels, net.tags);
-        if (getenv("NILC_TRACE")) {
-          cerr << "S\n";
-          for (size_t j = 0; j < tokens.size(); j++)
-            cerr << tokens[j] << " "
-                 << ((tokens[j] == "&" || !dash.split(tokens[j]).empty())
-                         ? "PU"
-                         : net.tags[labels[j]])
-                 << "\n";
-        }
-        Detail::Lap lap(detail);
-        for (size_t i = 0; i < labels.size(); i++) {
-          auto &tag = net.tags[labels[i]];
-          if (tag == "PU" || extra.w[i].skip)
-            continue;
-          n++;
-          bool v = tag == "V" || tag == "PCP" || tag == "VAUX",
-               noun = tag == "N" || tag == "NPROP", a = tag == "ADJ",
-               ad = tag == "ADV" || tag == "PREP+ADV" || tag == "PDEN",
-               pron = tag.contains("PRO") && !noun;
-          verbs += v;
-          nouns += noun;
-          adj += a;
-          adv += ad;
-          pro += pron;
-          bool c = v || noun || a || ad;
-          cw += c;
-          bool f = pron || tag.starts_with("PREP") || tag == "ART" ||
-                   tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
-                   tag.starts_with("ADV-KS");
-          fw += f;
-          const auto &w = extra.w[i];
-          auto key = w.key;
-          auto id = stats.vocabulary.intern(key, w.form);
-          const auto &row = lex.index.words[key];
-          extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, noun,
-                    pron, c, labels[i]);
-          stats.add(lex, id, row, w, tag, v, noun, a, ad, pron, c, f);
-        }
-        lap.mark(Detail::Words);
-        stats.finish(tokens.size());
-        extra.finish();
-        if (closeParagraph[idx])
-          extra.lsa.close();
-        lap.mark(Detail::Finish);
-        mark(5);
-      }
-      group.clear();
-      closeParagraph.clear();
-      positions = 0;
-    };
-    while (getline(lines, line)) {
-      line = trim.sub(line, "");
-      if (line.empty())
-        continue;
-      paragraphs++;
-      auto parts = sentences(line, pt);
-      for (auto &sent : parts) {
-        ns++;
-        mark(0);
-        auto clean = Clean::apply(sent);
-        if (verifyText && clean != Clean::reference(sent))
-          throw logic_error("KenLM input mismatch");
-        if (clean.characters)
-          entropy.add(
-              -1. / clean.characters *
-              lm::base::ScoreSentence(language.get(), clean.text.c_str()));
-        mark(1);
-        vector<string> tokens;
-        for (auto &t : sentences(sent, en))
-          penn.append(t, tokens);
-        mark(0);
-        positions += tokens.size() + 4;
-        group.push_back(move(tokens));
-        closeParagraph.push_back(&sent == &parts.back());
-        if (!batchNlp || positions >= 2048)
-          flush();
-      }
-      if (parts.empty()) {
-        flush();
+    double paragraphs = doc.ends.size(), ns = group.size(), n = 0, verbs = 0,
+           nouns = 0, adj = 0, adv = 0, pro = 0, cw = 0, fw = 0;
+    size_t paragraph = 0;
+    auto close = [&](size_t pos) {
+      while (paragraph < doc.ends.size() && doc.ends[paragraph] == pos) {
         extra.lsa.close();
+        paragraph++;
       }
+    };
+    close(0);
+    for (size_t idx = 0; idx < group.size(); idx++) {
+      auto &tokens = group[idx];
+      auto &labels = tagged[idx];
+      if (profile == Profile::full) {
+        parse(tokens, syntax, audit);
+        mark(3);
+        dependencies.add(malt.distance(tokens));
+        mark(4);
+      }
+      extra.sentence(lex, tokens, labels, net.tags);
+      if (getenv("NILC_TRACE")) {
+        cerr << "S\n";
+        for (size_t j = 0; j < tokens.size(); j++)
+          cerr << tokens[j] << " "
+               << ((tokens[j] == "&" || !dash.split(tokens[j]).empty())
+                       ? "PU"
+                       : net.tags[labels[j]])
+               << "\n";
+      }
+      Detail::Lap lap(detail);
+      for (size_t i = 0; i < labels.size(); i++) {
+        auto &tag = net.tags[labels[i]];
+        if (tag == "PU" || extra.w[i].skip)
+          continue;
+        n++;
+        bool v = tag == "V" || tag == "PCP" || tag == "VAUX",
+             noun = tag == "N" || tag == "NPROP", a = tag == "ADJ",
+             ad = tag == "ADV" || tag == "PREP+ADV" || tag == "PDEN",
+             pron = tag.contains("PRO") && !noun;
+        verbs += v;
+        nouns += noun;
+        adj += a;
+        adv += ad;
+        pro += pron;
+        bool c = v || noun || a || ad;
+        cw += c;
+        bool f = pron || tag.starts_with("PREP") || tag == "ART" ||
+                 tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
+                 tag.starts_with("ADV-KS");
+        fw += f;
+        const auto &w = extra.w[i];
+        auto key = w.key;
+        auto id = stats.vocabulary.intern(key, w.form);
+        const auto &row = lex.index.words[key];
+        extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, noun, pron,
+                  c, labels[i]);
+        stats.add(lex, id, row, w, tag, v, noun, a, ad, pron, c, f);
+      }
+      lap.mark(Detail::Words);
+      stats.finish(tokens.size());
+      extra.finish();
+      close(idx + 1);
+      lap.mark(Detail::Finish);
+      mark(5);
     }
-    flush();
     auto div = [](double x, double y) { return y ? x / y : 0.; };
     Result m = {{"paragraphs", paragraphs},
                 {"sentences", ns},
@@ -481,15 +479,90 @@ static void run(const Model &model, const Inputs &texts,
     stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
       return texts[a].size() > texts[b].size();
     });
+  // Combine complete documents into small jobs, still scheduling the
+  // largest ones first. Sentence and paragraph offsets are local to the
+  // document. CUDA batches may contain sentences from multiple documents.
+  auto option = [](const char *key, size_t fallback, size_t high) {
+    const char *env = getenv(key);
+    return env ? min(size_t(stoul(env)), high) : fallback;
+  };
+  size_t bytes =
+      option("NILC_GROUP_BYTES", model.net.devices.empty() ? 0 : 24576, 262144);
+  size_t maxTokens = option("NILC_GROUP_TOKENS", 8192, DeviceNetwork::capacity);
+  vector<size_t> jobs{0};
+  size_t total = 0;
+  for (size_t j = 0; j < order.size(); j++) {
+    size_t length = texts[order[j]].size();
+    if (j > jobs.back() &&
+        (!bytes || total + length > bytes || j - jobs.back() >= 64)) {
+      jobs.push_back(j);
+      total = 0;
+    }
+    total += length;
+  }
+  if (!order.empty())
+    jobs.push_back(order.size());
 #pragma omp parallel for schedule(dynamic, 1)
-  for (size_t j = 0; j < texts.size(); j++) {
-    auto i = order[j];
+  for (size_t j = 0; j < jobs.size() - 1; j++) {
+    auto first = jobs[j];
     try {
-      Diagnostics local;
-      emit(i, model.analyze(string(texts[i]),
-                            diagnostics ? (*diagnostics)[i] : local));
+      double last = model.measure ? omp_get_wtime() : 0.;
+      auto mark = [&](int part) {
+        if (model.measure) {
+          double now = omp_get_wtime();
+          model.seconds[part].fetch_add(now - last, memory_order_relaxed);
+          last = now;
+        }
+      };
+      vector<Model::Document> docs(jobs[j + 1] - first);
+      vector<vector<string>> group;
+      for (size_t k = 0; k < docs.size(); k++) {
+        auto &doc = docs[k];
+        doc.raw = texts[order[first + k]];
+        model.prepare(doc, group);
+      }
+      mark(0);
+      bool pending = true;
+      auto score = [&] {
+        if (!pending)
+          return;
+        mark(2);
+        for (auto &doc : docs)
+          model.score(doc);
+        pending = false;
+        mark(1);
+      };
+      vector<vector<int>> tagged;
+      size_t begin = 0;
+      while (begin < group.size()) {
+        size_t end = begin, n = 0;
+        do {
+          n += group[end++].size() + 4;
+        } while (end < group.size() && n + group[end].size() + 4 <= maxTokens);
+        auto labels =
+            model.net.predict(span(group).subspan(begin, end - begin), score);
+        if (begin == 0)
+          tagged = move(labels);
+        else
+          tagged.insert(tagged.end(), make_move_iterator(labels.begin()),
+                        make_move_iterator(labels.end()));
+        begin = end;
+      }
+      score();
+      mark(2);
+      size_t pos = 0;
+      for (size_t k = 0; k < docs.size(); k++) {
+        size_t i = order[first + k];
+        Diagnostics local;
+        auto &doc = docs[k];
+        auto n = doc.original.size();
+        emit(i, model.analyze(doc, span(group).subspan(pos, n),
+                              span(tagged).subspan(pos, n),
+                              diagnostics ? (*diagnostics)[i] : local));
+        pos += n;
+      }
     } catch (...) {
-      err[i] = current_exception();
+      err[order[first]] = current_exception();
     }
   }
   for (auto &e : err)

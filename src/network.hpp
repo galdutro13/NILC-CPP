@@ -339,7 +339,7 @@ struct Network {
     }
     return labels;
   }
-  vector<vector<int>> projected(const vector<vector<string>> &group) const {
+  vector<vector<int>> projected(span<const vector<string>> group) const {
     Detail::Lap lap(detail);
     vector<vector<int>> labels;
     labels.reserve(group.size());
@@ -363,10 +363,11 @@ struct Network {
 #include "offload.hpp"
   // Each input has its own two left and right padding vectors. Discard
   // the inter-sentence windows and restart the Viterbi path at every offset.
-  vector<vector<int>> predict(const vector<vector<string>> &group) const {
+  vector<vector<int>> predict(span<const vector<string>> group,
+                              const function<void()> &overlap) const {
 #ifdef NILC_CUDA
     if (!accelerators.empty())
-      return offload(group);
+      return offload(group, overlap);
 #endif
     if (!fold.data.empty())
       return projected(group);

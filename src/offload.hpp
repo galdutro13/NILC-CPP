@@ -23,7 +23,8 @@ DeviceKey deviceKey(const Keys &k) const {
   key.combined = k.row;
   return key;
 }
-vector<vector<int>> offload(const vector<vector<string>> &group) const {
+vector<vector<int>> offload(span<const vector<string>> group,
+                            const function<void()> &overlap) const {
   size_t n = 0;
   for (auto &words : group)
     n += words.size();
@@ -48,7 +49,7 @@ vector<vector<int>> offload(const vector<vector<string>> &group) const {
   auto &device = accelerators[omp_get_thread_num() % accelerators.size()];
   vector<uint8_t> predictions(n);
   device->evaluate(keys.data(), segments.data(), segments.size(),
-                   predictions.data(), n);
+                   predictions.data(), n, overlap);
   lap.mark(Detail::Dense);
   vector<vector<int>> tags;
   tags.reserve(group.size());

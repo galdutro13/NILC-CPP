@@ -188,7 +188,8 @@ struct Network final : DeviceNetwork {
     checked(cudaMemcpy(joined, w.joined, bytes, cudaMemcpyHostToDevice));
   }
   void evaluate(const DeviceKey *keys, const Segment *segments, int count,
-                uint8_t *labels, int words) const override {
+                uint8_t *labels, int words,
+                const std::function<void()> &overlap) const override {
     if (words < 1 || words > capacity || count < 1 || count > capacity)
       throw std::invalid_argument("invalid GPU batch");
     checked(cudaSetDevice(id));
@@ -229,6 +230,8 @@ struct Network final : DeviceNetwork {
     checked(cudaGetLastError());
     checked(cudaMemcpyAsync(w.host, w.result, words, cudaMemcpyDeviceToHost,
                             w.stream));
+    if (overlap)
+      overlap();
     checked(cudaStreamSynchronize(w.stream));
     std::memcpy(labels, w.host, words);
     {
