@@ -1,0 +1,2 @@
+p2scale {'flesch': 14, 'gunning_fox': 8, 'syllables_per_content_word': 14}
+documents 14
