@@ -339,18 +339,25 @@ struct Network {
     }
     return labels;
   }
-  vector<vector<int>> projected(span<const vector<string>> group) const {
+  vector<vector<int>> projected(span<const vector<string>> group,
+                                span<const Keys> encoded = {}) const {
     Detail::Lap lap(detail);
     vector<vector<int>> labels;
     labels.reserve(group.size());
     vector<Keys> keys;
+    size_t cursor = 0;
     for (auto &words : group) {
       keys.clear();
       keys.reserve(words.size() + 4);
       keys.push_back(leftId);
       keys.push_back(leftId);
-      for (auto &s : words)
-        keys.push_back(cached(s));
+      if (!encoded.empty()) {
+        auto batch = encoded.subspan(cursor, words.size());
+        keys.insert(keys.end(), batch.begin(), batch.end());
+        cursor += words.size();
+      } else
+        for (auto &s : words)
+          keys.push_back(cached(s));
       keys.push_back(rightId);
       keys.push_back(rightId);
       lap.mark(Detail::Features);
@@ -364,13 +371,14 @@ struct Network {
   // Each input has its own two left and right padding vectors. Discard
   // the inter-sentence windows and restart the Viterbi path at every offset.
   vector<vector<int>> predict(span<const vector<string>> group,
-                              const function<void()> &overlap) const {
+                              const function<void()> &overlap,
+                              span<const Keys> encoded = {}) const {
 #ifdef NILC_CUDA
     if (!accelerators.empty())
-      return offload(group, overlap);
+      return offload(group, overlap, encoded);
 #endif
     if (!fold.data.empty())
-      return projected(group);
+      return projected(group, encoded);
     Detail::Lap lap(detail);
     vector<double> x;
     size_t positions = 0;

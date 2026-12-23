@@ -29,13 +29,14 @@ DeviceKey deviceKey(const Keys &k) const {
   return key;
 }
 vector<vector<int>> offload(span<const vector<string>> group,
-                            const function<void()> &overlap) const {
+                            const function<void()> &overlap,
+                            span<const Keys> encoded) const {
   size_t n = 0;
   for (auto &words : group)
     n += words.size();
   if (!n || n > DeviceNetwork::capacity ||
       group.size() > DeviceNetwork::capacity)
-    return projected(group);
+    return projected(group, encoded);
   Detail::Lap lap(detail);
   vector<DeviceKey> keys;
   vector<Segment> segments;
@@ -44,8 +45,12 @@ vector<vector<int>> offload(span<const vector<string>> group,
   int begin = 0;
   for (auto &words : group) {
     keys.insert(keys.end(), 2, deviceKey(leftId));
-    for (auto &word : words)
-      keys.push_back(deviceKey(cached(word)));
+    if (!encoded.empty()) {
+      for (auto &k : encoded.subspan(begin, words.size()))
+        keys.push_back(deviceKey(k));
+    } else
+      for (auto &word : words)
+        keys.push_back(deviceKey(cached(word)));
     keys.insert(keys.end(), 2, deviceKey(rightId));
     double margin = fold.margin(words.size());
     if (mixed)

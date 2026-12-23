@@ -110,6 +110,9 @@ struct Punkt {
 #include "tag.hpp"
 #include "stats.hpp"
 #include "extra.hpp"
+namespace {
+#include "prepared.hpp"
+} // namespace
 #include "run_checks.hpp"
 #include "span_queue.hpp"
 #include "dependency.hpp"
@@ -187,6 +190,7 @@ struct Model {
   unique_ptr<lm::base::Model> language;
   Lexicon lex;
   Network net;
+  Prepared::Common common;
   vector<PartOfSpeech> classes;
   vector<shared_ptr<PairDevice>> pairDevices;
   vector<shared_ptr<SpanDevice>> spanDevices;
@@ -266,6 +270,8 @@ struct Model {
     }
     language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
     net.load(j, dir + "/weights");
+    if (auto *env = getenv("NILC_FREQUENT"))
+      common.build(net, lex, stoul(env));
     for (const auto &t : net.tags)
       classes.emplace_back(t);
     pt.load(at(j, "pt"));
@@ -396,7 +402,8 @@ struct Model {
   }
   Result analyze(const Document &doc, span<const vector<string>> group,
                  span<const vector<int>> tagged, Diagnostics &audit,
-                 SpanAnalysis *late, RunChecks &checks, size_t index) const {
+                 SpanAnalysis *late, RunChecks &checks, size_t index,
+                 const Prepared &prepared, size_t first) const {
     const auto &raw = doc.raw;
     const auto &text = doc.text;
     bool trace = getenv("NILC_TRACE");
@@ -440,7 +447,8 @@ struct Model {
         dependencies.add(malt.distance(tokens));
         mark(4);
       }
-      extra.sentence(lex, tokens, labels, net.tags, classes);
+      extra.sentence(lex, tokens, labels, net.tags, classes,
+                     prepared.words(first + idx));
       if (trace) {
         cerr << "S\n";
         for (size_t j = 0; j < tokens.size(); j++)
@@ -560,6 +568,7 @@ static void run(const Model &model, const Inputs &texts,
   size_t bytes =
       option("NILC_GROUP_BYTES", model.net.devices.empty() ? 0 : 24576, 262144);
   size_t maxTokens = option("NILC_GROUP_TOKENS", 8192, DeviceNetwork::capacity);
+  size_t slots = bit_floor(option("NILC_TOKEN_SLOTS", 0, 131072));
   vector<size_t> jobs{0};
   size_t total = 0;
   for (size_t j = 0; j < order.size(); j++) {
@@ -593,6 +602,9 @@ static void run(const Model &model, const Inputs &texts,
         model.prepare(doc, group);
       }
       mark(0);
+      Prepared prepared;
+      if (slots)
+        prepared.fill(model.net, model.lex, group, slots, model.common);
       bool pending = true;
       auto score = [&] {
         if (!pending)
@@ -610,8 +622,8 @@ static void run(const Model &model, const Inputs &texts,
         do {
           n += group[end++].size() + 4;
         } while (end < group.size() && n + group[end].size() + 4 <= maxTokens);
-        auto labels =
-            model.net.predict(span(group).subspan(begin, end - begin), score);
+        auto labels = model.net.predict(span(group).subspan(begin, end - begin),
+                                        score, prepared.features(begin, end));
         if (begin == 0)
           tagged = move(labels);
         else
@@ -628,9 +640,10 @@ static void run(const Model &model, const Inputs &texts,
         auto &doc = docs[k];
         auto n = doc.original.size();
         auto analyze = [&](SpanAnalysis *late) {
-          return model.analyze(
-              doc, span(group).subspan(pos, n), span(tagged).subspan(pos, n),
-              diagnostics ? (*diagnostics)[i] : local, late, checks, i);
+          return model.analyze(doc, span(group).subspan(pos, n),
+                               span(tagged).subspan(pos, n),
+                               diagnostics ? (*diagnostics)[i] : local, late,
+                               checks, i, prepared, pos);
         };
         if (projections && projections->want(n)) {
           SpanQueue::Pending p{i, {}, {}};

@@ -172,3 +172,22 @@ struct Lexicon : Dictionaries {
     return e.description;
   }
 };
+struct SentenceTokens {
+  vector<Token> local;
+  span<const Token *const> view;
+  void prepare(const Lexicon &l, const vector<string> &raw,
+               span<const Token *const> cached) {
+    view = cached;
+    if (view.empty()) {
+      local.clear();
+      local.reserve(raw.size());
+      for (auto &s : raw)
+        local.push_back(l.lookup(s));
+    } else if (view.size() != raw.size())
+      throw logic_error("wrong lexical batch length");
+  }
+  size_t size() const { return view.empty() ? local.size() : view.size(); }
+  const Token &operator[](size_t i) const {
+    return view.empty() ? local[i] : *view[i];
+  }
+};

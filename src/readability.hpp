@@ -3,7 +3,7 @@ struct Readability {
   double syll = 0, content = 0, complex = 0, familiar = 0, affect[2]{};
   deque<array<int, 6>> history;
   Mean ana[4];
-  void sentence(const Lexicon &l, const vector<Token> &w,
+  void sentence(const Lexicon &l, const SentenceTokens &w,
                 const vector<int> &labels, const vector<PartOfSpeech> &tags) {
     array<int, 6> nouns{};
     for (size_t i = 0; i < w.size(); i++) {

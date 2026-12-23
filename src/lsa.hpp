@@ -285,7 +285,7 @@ struct Semantics : SpanAnalysis {
     else
       include(lex.vectors[pos]);
   }
-  void add(const Lexicon &l, const vector<Token> &words) {
+  void add(const Lexicon &l, const SentenceTokens &words) {
     Detail::Lap lap(detail);
     Pool p;
     auto before = history.get();

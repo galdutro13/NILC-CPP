@@ -8,21 +8,19 @@ struct Extra {
   Overlap ov[3];
   uint32_t sentenceId = 0;
   vector<uint32_t> prep, indef;
-  vector<Token> w;
+  SentenceTokens w;
   vector<double> counts;
   double simple = 0, abstract = 0, dialog = 0, tokens = 0, oblique = 0;
   bool suffix = false, atono = false, prevPrep = false;
   void sentence(const Lexicon &l, const vector<string> &words,
                 const vector<int> &labels, const vector<string> &tags,
-                const vector<PartOfSpeech> &classes) {
+                const vector<PartOfSpeech> &classes,
+                span<const Token *const> prepared) {
     counts.resize(l.names.size());
     tokens += words.size();
     Detail::Lap lap(detail);
-    w.clear();
     ++sentenceId;
-    w.reserve(words.size());
-    for (auto &s : words)
-      w.push_back(l.lookup(s));
+    w.prepare(l, words, prepared);
     lap.mark(Detail::Lower);
     read.sentence(l, w, labels, classes);
     lap.mark(Detail::Read);
