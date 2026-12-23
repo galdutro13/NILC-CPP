@@ -104,6 +104,24 @@ struct Householder {
     Panel panel;
     size_t indices[Panel::width];
     int count = 0, lane = 0, priorRank = 0;
+    // A hit means an accepted nonzero column is exactly equal. A hash
+    // collision only loses a shortcut. The separately held first column
+    // is never entered because it disappears at the history transition.
+    const Vec *seen[512]{};
+    auto slot = [&](const Vec &x) -> const Vec *& {
+      return seen[(bit_cast<uint64_t>(x[0]) * 11400714819323198485ull) >> 55];
+    };
+    auto duplicate = [&](const Vec &x) {
+      auto *p = slot(x);
+      return p && (*p)[0] == x[0] && *p == x;
+    };
+    int repeats = 0;
+    auto advance = [&](size_t i) {
+      while (cursor < ends[i - dim - 1])
+        prefix.add(lex, ids[cursor++]);
+      return prefix.get();
+    };
+    double prefixNorm[Panel::width / 2];
     for (size_t i = separate; i < v.size(); i++) {
       if (!v[i].norm)
         continue;
@@ -111,25 +129,53 @@ struct Householder {
         scores[i - 1] = 1;
         continue;
       }
+      const auto &target = v[i];
+      // A skipped row was already checked when the panel was built,
+      // even if the corresponding direct-mapped slot has since changed.
+      // At rank 299 a dynamic prefix may fill the whole space. That case
+      // returns exactly 1 even for a float32 input with a rounded norm.
+      bool shortcut = (i <= dim || rank < dim - 1 || !target.single);
+      if ((lane < count && indices[lane] > i) ||
+          (shortcut && duplicate(target.x))) {
+        if (lane < count && indices[lane] == i)
+          ++lane;
+        scores[i - 1] =
+            target.single ? sqrt(dot(target.x, target.x)) / target.norm : 1.;
+        ++repeats;
+        continue;
+      }
       Vec x;
-      if (lane == count && rank > 16 && i + Panel::width <= v.size()) {
+      // In a long, low-rank document both the target and its dynamic
+      // prefix need the same earlier reflections. Batch them together.
+      bool dynamic = i > dim;
+      int width = dynamic ? Panel::width / 2 : Panel::width;
+      if (lane == count && rank > 16 && i + width <= v.size()) {
         lane = count = 0;
-        for (size_t j = i; j < v.size() && count < Panel::width; j++)
-          if (v[j].norm)
+        size_t stop = dynamic ? v.size() : min(v.size(), size_t(dim + 1));
+        for (size_t j = i; j < stop && count < width; j++)
+          if (v[j].norm && ((dynamic && rank + width >= dim && v[j].single) ||
+                            !duplicate(v[j].x)))
             indices[count++] = j;
-        if (count == Panel::width) {
-          for (int j = 0; j < count; j++)
+        if (count == width) {
+          for (int j = 0; j < count; j++) {
             panel.insert(j, v[indices[j]].x);
+            if (dynamic) {
+              auto p = advance(indices[j]);
+              panel.insert(width + j, p.x);
+              prefixNorm[j] = sqrt(dot(p.x, p.x));
+            }
+          }
           panel.apply(h, rank);
           priorRank = rank;
         } else
           count = 0;
       }
-      if (lane < count) {
-        panel.extract(lane++, x);
+      bool batch = lane < count;
+      if (batch) {
+        panel.extract(lane, x);
         transform(x, priorRank);
       } else {
-        x = v[i].x;
+        x = target.x;
         transform(x);
       }
       double energy = inner(x, x, 0, rank);
@@ -142,31 +188,39 @@ struct Householder {
           double c = inner(x, first, rank) / r;
           energy += c * c;
         }
-      } else if (i > dim) {
-        while (cursor < ends[i - dim - 1])
-          prefix.add(lex, ids[cursor++]);
-        auto p = prefix.get();
-        if (p.norm) {
-          double n = sqrt(dot(p.x, p.x));
-          transform(p.x);
-          double r = sqrt(inner(p.x, p.x, rank));
+      } else if (dynamic) {
+        Vec x0;
+        double n;
+        if (batch) {
+          panel.extract(width + lane, x0);
+          n = prefixNorm[lane];
+        } else {
+          x0 = advance(i).x;
+          n = sqrt(dot(x0, x0));
+        }
+        if (n) {
+          transform(x0, batch ? priorRank : 0);
+          double r = sqrt(inner(x0, x0, rank));
           if (keep(r, n)) {
             complete = rank == dim - 1;
-            double a = inner(x, p.x, rank) / r;
+            double a = inner(x, x0, rank) / r;
             energy += a * a;
           }
         }
       }
+      lane += batch;
       if (i)
         scores[i - 1] = complete ? 1. : sqrt(energy) / v[i].norm;
       int prior = rank;
-      append(x, sqrt(dot(v[i].x, v[i].x)));
+      append(x, target.single ? sqrt(dot(target.x, target.x)) : target.norm);
+      if (prior != rank)
+        slot(target.x) = &target.x;
       if (separate && i < dim && norm0)
         transform(first, prior);
     }
     if (getenv("NILC_SPAN_REPORT"))
       osyncstream(cerr) << "quality " << smallest << " " << largestDropped
-                        << "\n";
+                        << " " << repeats << "\n";
     return smallest > 5e-12 && largestDropped < 2e-13;
   }
 };

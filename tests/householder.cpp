@@ -40,6 +40,10 @@ struct Series {
           x[j] = raw[0][j] + 2e-12 * x[j];
       if (mode == 5 && i > 0 && i % 4 == 0)
         x.fill(.001);
+      // Rank 299, repeated singles and a varying prefix which completes
+      // the basis. A full basis always returns exactly 1.
+      if (mode == 6 && i >= 300)
+        x = raw[1];
       words.push_back(i);
       ends.push_back(i + 1);
       Embedding p;
@@ -86,12 +90,14 @@ int main(int argc, char **argv) {
   if (timing)
     cout << "mode,sentences,accepted,max_error,median_us\n";
   double guard = 0;
-  for (int mode : {0, 1, 2, 3, 4, 5})
+  for (int mode : {0, 1, 2, 3, 4, 5, 6})
     for (int n : {2, 23, 24, 32, 48, 64, 96, 128, 192, 256, 299, 300, 301, 302,
                   384, 512, 1024}) {
-      if (timing && (mode == 3 || mode == 4 || mode == 5))
+      if (timing && (mode >= 3))
         continue;
       if (!timing && (n == 512 || n == 1024))
+        continue;
+      if (mode == 6 && n < 302)
         continue;
       if (mode == 4 && n > 300)
         continue;
@@ -108,7 +114,8 @@ int main(int argc, char **argv) {
       auto eq = [](double a, double b) {
         return nearbyint(a * 1e5) == nearbyint(b * 1e5);
       };
-      if ((safe &&
+      if ((safe && mode == 6 && d > 1e-9) ||
+          (safe &&
            (!eq(avg(ref), avg(s)) || !eq(deviation(ref), deviation(s)))) ||
           (!safe && mode == 0) || (safe && mode == 4 && n > 2)) {
         cerr << "mode=" << mode << " n=" << n << " safe=" << safe << " d=" << d
