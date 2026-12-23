@@ -10,6 +10,7 @@ class Model;
 namespace nilc::grams {
 struct GramModel {
   Tables data;
+  Key start = 0, end = 0;
   std::shared_ptr<void> owner;
   void load(const std::string &file, const lm::base::Model &model);
   static void hash(const char *sentence, std::vector<Key> &keys);

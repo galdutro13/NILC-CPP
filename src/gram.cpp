@@ -58,10 +58,11 @@ void GramModel::load(const std::string &file, const lm::base::Model &model) {
   data.trigrams = table<float>(p, Last::Size(n[2], config.probing_multiplier));
   data.start = vocab.BeginSentence();
   data.end = vocab.EndSentence();
+  start = lm::ngram::detail::HashForVocab("<s>", 3);
+  end = lm::ngram::detail::HashForVocab("</s>", 4);
   if (p != begin + bytes || data.start >= data.count ||
-      data.end >= data.count ||
-      data.lookup(lm::ngram::detail::HashForVocab("<s>", 3)) != data.start ||
-      data.lookup(lm::ngram::detail::HashForVocab("</s>", 4)) != data.end)
+      data.end >= data.count || data.lookup(start) != data.start ||
+      data.lookup(end) != data.end)
     throw std::runtime_error("inconsistent KenLM layout");
   owner = std::move(format);
 }

@@ -2,6 +2,7 @@
 #include "gpu_pairs.hpp"
 #include "gpu_span.hpp"
 #include "gram.hpp"
+#include "gpu_gram.hpp"
 #include "conditioning.hpp"
 #include <omp.h>
 #include <lm/model.hh>
@@ -190,6 +191,7 @@ struct Model {
   LX lx;
   unique_ptr<lm::base::Model> language;
   grams::GramModel trigrams;
+  vector<shared_ptr<grams::GramDevice>> gramDevices;
   int gramMode = 0;
   bool verifyGram = getenv("NILC_VERIFY_GRAM");
   Lexicon lex;
@@ -260,8 +262,6 @@ struct Model {
           pairDevices.push_back(make_pairs(id, max(size_t(2), limit)));
     }
 #endif
-    if (!getenv("NILC_CPU_NLP") || (pairDevices.empty() && spanDevices.empty()))
-      net.devices = move(devices);
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/config.json").c_str()), json_object_put);
     auto j = doc.get();
@@ -275,11 +275,27 @@ struct Model {
     language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
     if (auto *m = getenv("NILC_GRAM")) {
       gramMode = stoi(m);
-      if (gramMode < 0 || gramMode > 2)
+      if (gramMode < 0 || gramMode > 3)
         throw invalid_argument("unknown trigram mode");
       if (gramMode)
         trigrams.load(dir + "/lm.bin", *language);
     }
+    if (gramMode == 3) {
+      if (devices.empty())
+        throw invalid_argument("NILC_GRAM=3 requires a CUDA device");
+#ifdef NILC_CUDA
+      vector<future<shared_ptr<grams::GramDevice>>> uploads;
+      for (int id : devices)
+        uploads.push_back(async(launch::async, [this, id] {
+          return grams::upload_grams(id, trigrams.data);
+        }));
+      for (auto &f : uploads)
+        gramDevices.push_back(f.get());
+#endif
+    }
+    if (!getenv("NILC_CPU_NLP") ||
+        (pairDevices.empty() && spanDevices.empty() && gramDevices.empty()))
+      net.devices = move(devices);
     net.load(j, dir + "/weights");
     if (auto *env = getenv("NILC_FREQUENT"))
       common.build(net, lex, stoul(env));
@@ -417,6 +433,64 @@ struct Model {
       }
       lap.mark(Detail::Score);
     }
+  }
+  void scoreBatch(span<Document> docs) const {
+    auto host = [&] {
+      for (auto &doc : docs)
+        score(doc);
+    };
+    if (gramDevices.empty())
+      return host();
+    Detail::Lap lap(detail);
+    struct Row {
+      Mean *mean;
+      size_t characters;
+      float reference;
+    };
+    thread_local vector<grams::Key> keys;
+    thread_local vector<grams::Sentence> sentences;
+    thread_local vector<Row> rows;
+    thread_local vector<float> result;
+    keys.clear();
+    sentences.clear();
+    rows.clear();
+    for (auto &doc : docs) {
+      for (auto &sent : doc.original) {
+        auto clean = Clean::apply(sent);
+        if (verifyText && clean != Clean::reference(sent))
+          throw logic_error("KenLM input mismatch");
+        if (!clean.characters)
+          continue;
+        auto input = clean.text.c_str();
+        int begin = keys.size();
+        keys.push_back(trigrams.start);
+        grams::GramModel::hash(input, keys);
+        keys.push_back(trigrams.end);
+        // No row has been published yet. Oversize jobs can be safely
+        // recalculated in full without dividing any sentence.
+        if (keys.size() > grams::GramDevice::capacity)
+          return host();
+        rows.push_back({&doc.entropy, clean.characters,
+                        verifyGram
+                            ? lm::base::ScoreSentence(language.get(), input)
+                            : 0.f});
+        sentences.push_back({begin, int(keys.size()) - begin});
+      }
+    }
+    lap.mark(Detail::Clean);
+    if (rows.empty())
+      return;
+    auto &gpu = gramDevices[omp_get_thread_num() % gramDevices.size()];
+    result.resize(rows.size());
+    gpu->evaluate(keys.data(), keys.size(), sentences.data(), sentences.size(),
+                  result.data());
+    for (size_t i = 0; i < rows.size(); i++) {
+      auto &r = rows[i];
+      if (verifyGram && grams::bits(result[i]) != grams::bits(r.reference))
+        throw logic_error("CUDA trigram verification");
+      r.mean->add(-1. / r.characters * result[i]);
+    }
+    lap.mark(Detail::Score);
   }
   Result analyze(const Document &doc, span<const vector<string>> group,
                  span<const vector<int>> tagged, Diagnostics &audit,
@@ -628,8 +702,7 @@ static void run(const Model &model, const Inputs &texts,
         if (!pending)
           return;
         mark(2);
-        for (auto &doc : docs)
-          model.score(doc);
+        model.scoreBatch(docs);
         pending = false;
         mark(1);
       };
