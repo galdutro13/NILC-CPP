@@ -175,6 +175,19 @@ Cada painel executa três rodadas com inversão da ordem na segunda. O controle 
 
 Retire `--dry-run` para medir. Em seguida use `archive.py --prefix replica` e `benchmarks.py --prefix replica` com as opções de arquivo da seção 5. Para uma auditoria das alterações no arquivo completo, `audit_changes.py --all-replay` compara também os campos inalterados nas linhas selecionadas. O utilitário [replay_reference.py](../tools/phase2/replay_reference.py) reúne registros JSONL originais já existentes quando os IDs e os textos são idênticos. Use somente referências do mesmo ambiente e da mesma captura do banco.
 
+Para conferir o ganho na capacidade máxima de CPU aceita pelo binário antigo, use 32 trabalhadores e os 32 núcleos físicos de `p2scale`. Este exemplo parte de uma cópia nova do controle histórico inicial. Na campanha a primeira medição já havia produzido o controle `init-p2scale`. As três repetições a 32 núcleos usam esse controle para detectar mudanças entre execuções do próprio binário antigo.
+
+```bash
+"$PY" tools/phase2/trial.py referencia20 p2scale --exe "$Q/bin/baseline" \
+  --threads 20 --cpus 8-27 --models "$D/models" --batch 8192 --prefetch 1 \
+  --against referencia20 --freeze
+"$PY" tools/phase2/trial.py replica-base32 p2scale --exe "$Q/bin/baseline" \
+  --threads 32 --cpus 0-31 --models "$D/models" --batch 8192 --prefetch 1 \
+  --against referencia20 --repeat 3
+```
+
+Para a matriz atual, use um controle separado, gerado pela versão atual com o mesmo léxico, e faça a auditoria das diferenças com o original. A coluna `reference` identifica o alvo da comparação automática. A concordância de um binário com ele próprio em diferentes números de threads estabelece determinismo nesse teste.
+
 ### Conferir as projeções e o gráfico
 
 Com os CSV do repositório, `python3 tests/release_report.py` confere a consistência dos painéis e a reprodução de `benchmarks.csv` e `projections.csv` em uma pasta temporária. A geração direta aceita caminhos novos para a saída. O gráfico usa Matplotlib 3.11.1. As tabelas numéricas usam somente a biblioteca padrão.
@@ -186,6 +199,14 @@ cmp reports/phase2/projections.csv /tmp/nilc-projecoes.csv
 ```
 
 Por padrão, o cálculo dos cenários DGX usa a melhor mediana de máquina inteira sobre o milhão com o léxico do Python. A opção `--model-set historical` permite refazer a análise usando apenas o léxico anterior como origem das projeções. As linhas locais identificam a captura de cada medição.
+
+A versão em [HTML](../reports/phase2/RELATORIO.html) permite navegar no relatório e imprimir diretamente do navegador. Mantenha `throughput.png` ao lado do HTML. Para regenerar a apresentação a partir do Markdown com Pandoc 3.7, execute na raiz do projeto o comando abaixo.
+
+```bash
+pandoc -f gfm -t html5 --section-divs --toc --toc-depth=1 \
+  --shift-heading-level-by=-1 --wrap=none --template=tools/phase2/report.template.html \
+  -o reports/phase2/RELATORIO.html reports/phase2/RELATORIO.md
+```
 
 ## 6. Repetir as verificações de memória
 

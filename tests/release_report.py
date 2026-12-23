@@ -12,6 +12,8 @@ import re
 import subprocess
 import sys
 import tempfile
+from html.parser import HTMLParser
+from urllib.parse import unquote
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 REPORT = ROOT / "reports/phase2"
@@ -29,6 +31,21 @@ def summary(name):
 def require(check, message):
     if not check:
         raise ValueError(message)
+
+
+class ReportLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.targets = []
+        self.anchors = set()
+
+    def handle_starttag(self, tag, attrs):
+        for key, value in attrs:
+            if key == "id":
+                require(value not in self.anchors, f"duplicate anchor {value}")
+                self.anchors.add(value)
+            elif key in ("src", "href"):
+                self.targets.append(value)
 
 
 def main():
@@ -268,6 +285,15 @@ def main():
         for target in re.findall(r"\]\(([^)]+)\)", text):
             if not target.startswith(("https://", "http://")):
                 require((path.parent / target.split("#")[0]).exists(), target)
+    links = ReportLinks()
+    links.feed((REPORT / "RELATORIO.html").read_text(encoding="utf-8"))
+    links.close()
+    require("throughput.png" in links.targets, "missing chart")
+    for target in links.targets:
+        if target.startswith("#"):
+            require(unquote(target[1:]) in links.anchors, target)
+        elif not target.startswith(("https://", "http://")):
+            require((REPORT / unquote(target.split("#")[0])).exists(), target)
     print("Public tables and report links OK")
 
 

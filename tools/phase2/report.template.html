@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NILC-CPP · Fase 2 · Avaliação do perfil core</title>
+<style>
+:root { color-scheme:light; --ink:#142e42; --green:#006454; --line:#cedddf; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#fff; font:16px/1.65 Inter,"Segoe UI",sans-serif; }
+header { background:#122f42; color:white; border-bottom:5px solid #42b69b; }
+header div, .page { margin:auto; max-width:1230px; padding:2.25rem 3.1rem; }
+header small { color:#94e4cf; font-weight:650; text-transform:uppercase; letter-spacing:.14em; font-size:.83rem; }
+header h1 { font-size:clamp(1.8rem,3.8vw,3rem); line-height:1.14; letter-spacing:-.04em; margin:.55rem 0 .35rem; }
+header p { color:#d1e3ec; margin:.5rem 0 0; font-size:1.04rem; }
+.page { display:grid; grid-template-columns:220px minmax(0,1fr); gap:3rem; }
+aside { align-self:start; position:sticky; top:1rem; font-size:.89rem; max-height:95vh; overflow:auto; }
+aside h2 { margin:0; font-size:.81rem; color:var(--green); text-transform:uppercase; letter-spacing:.11em; }
+aside ul { list-style:none; padding:0; margin:.65rem 0 1.5rem; }
+aside a { text-decoration:none; color:var(--ink); display:block; padding:.55rem .15rem; border-bottom:1px solid var(--line); line-height:1.34; }
+aside a:hover { color:var(--green); background:#f0f7f5; }
+a { color:var(--green); text-decoration-thickness:1px; text-underline-offset:.17em; }
+a:focus-visible { outline:3px solid #fcac3c; outline-offset:.14rem; }
+p, li { overflow-wrap:anywhere; }
+p { margin:.95em 0; }
+main > p:first-of-type { font-size:.86rem; margin:0 0 1.35rem; color:#526675; }
+main > p:nth-of-type(2) { padding-left:1.05em; border-left:4px solid #29a083; font-size:1.14em; }
+main > p strong, li strong { color:var(--green); }
+main h1, main h2 { color:var(--ink); line-height:1.27; letter-spacing:-.023em; }
+main h1 { font-size:1.7rem; border-top:1px solid var(--line); padding-top:1.15em; margin:1.4em 0 .65em; }
+main h2 { font-size:1.22rem; margin:1.6em 0 .7em; }
+section { scroll-margin-top:1.5rem; }
+li { margin:.55em 0; }
+code { background:#edf3f5; font-size:.9em; padding:.1em .18em; overflow-wrap:anywhere; }
+table { width:100%; border-collapse:collapse; margin:1.4rem 0; line-height:1.45; font-variant-numeric:tabular-nums; font-size:.85rem; }
+th,td { padding:.6em .53em; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:white; background:#173b50; font-weight:600; }
+tr:nth-child(even) { background:#f1f6f7; }
+td code { font-size:.97em; background:none; padding:0; }
+img { max-width:100%; height:auto; }
+figure { margin:1rem 0; }
+figcaption { font-size:.88rem; color:#526675; }
+@media screen and (max-width:1010px) {
+  .page { display:block; }
+  header div,.page { padding:1.5rem; }
+  aside { position:static; max-height:none; }
+  aside ul { display:flex; flex-wrap:wrap; gap:0 1rem; }
+  table { display:block; overflow-x:auto; }
+}
+@media print {
+  @page { size:A4; margin:16mm 16mm 18mm;
+    @bottom-left { content:"NILC-CPP   /   Fase 2   /   core"; font:8pt sans-serif; color:#496072; }
+    @bottom-right { content:counter(page); font:8pt sans-serif; color:#496072; }
+  }
+  body { font-size:10pt; line-height:1.46; print-color-adjust:exact; }
+  header { background:white; color:var(--ink); border-width:2px; }
+  header small, header p { color:var(--green); font-size:9pt; }
+  header h1 { font-size:24pt; }
+  header div,.page { display:block; padding:0 0 8pt; }
+  main > p:first-of-type { margin-top:10pt; font-size:9pt; }
+  aside { display:none; }
+  main h1 { font-size:16pt; padding-top:9pt; }
+  main h2 { font-size:12pt; }
+  h1,h2 { break-after:avoid; }
+  img, figure, tr { break-inside:avoid; }
+  table { font-size:8.3pt; margin:10pt 0; }
+  th,td { padding:4pt; }
+  p { orphans:3; widows:3; }
+}
+</style>
+</head>
+<body>
+<header><div>
+<small>Relatório técnico · 23 dez 2026</small>
+<h1>NILC-CPP · Fase 2</h1>
+<p>Equivalência e desempenho das 145 métricas do perfil core</p>
+</div></header>
+<div class="page">
+<aside>
+<nav aria-label="Sumário"><h2>Seções</h2>$table-of-contents$</nav>
+<h2>Dados e reprodução</h2>
+<ul>
+<li><a href="extended.csv">Equivalência por métrica</a></li>
+<li><a href="benchmarks.csv">Benchmarks</a></li>
+<li><a href="projections.csv">Projeções</a></li>
+<li><a href="../../docs/CORE.md">Guia operacional</a></li>
+<li><a href="RELATORIO.md">Versão Markdown</a></li>
+</ul>
+</aside>
+<main>
+$body$
+</main>
+</div>
+</body>
+</html>
