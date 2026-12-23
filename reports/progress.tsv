@@ -20,3 +20,4 @@
 2026-12-22T23:21:04Z	12411	ba1256f	Revisão PTB de capitalização em inglês. 4287/4301 iguais. Analisando discrepâncias do LX com controle de memória. Quatro GPUs ocupadas após teste inicial.
 2026-12-22T23:37:39Z	13406	8ec5746	Controle JVM ampliada atende aos 14 casos divergentes em 4301. Duas omissões isoladas ocorreram mesmo com código de retorno zero. Suítes oficiais, sintéticas e de borda repetidas.
 2026-12-23T00:33:04Z	16731	8487fe0	Validação full 4977/4999 comparáveis. 103 pares divergentes em 6 métricas. Controle 2 GiB coincidiu em 20/22 documentos divergentes. Repetição pareada em 256 e escalabilidade em CPU iniciadas.
+2026-12-23T01:17:19Z	19386	c44ab0e	Repetição da referência 256 em 1270 s, nenhuma alteração. 36 ensaios de escala concluídos. Medindo lotes de 5k e acrescentando pontos de 12 e 16 threads.
