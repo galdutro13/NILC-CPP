@@ -45,59 +45,96 @@ double singleProjection(std::span<const Embedding> cols,
 // before reconstructing, as in the reference.
 struct SingleSolver {
   vector<vector<double>> columns;
-  bool identical = true;
+  bool report = getenv("NILC_SOLVER_REPORT");
+  int size = 0, rank = 0, dups = 0, solves = 0, unstable = 0, small = 0;
+  ~SingleSolver() {
+    if (report && size >= 24)
+      osyncstream(cerr) << "solver " << size << " " << rank << " " << dups
+                        << " " << solves << " " << unstable << " " << small
+                        << "\n";
+  }
+  // Columns equal in all 300 coordinates have interchangeable coefficients.
+  // Store only the distinct independent columns of the QR factorization;
+  // the least-norm solution assigns an equal share to each copy.
+  vector<uint16_t> assignment, copies;
   bool verify = getenv("NILC_VERIFY_SPAN"), legacy = getenv("NILC_LEGACY_SPAN");
   double score(std::span<const Embedding> cols, const Embedding &v,
                const vector<Vec> &q) {
     size_t n = cols.size();
-    if (n && identical)
-      identical = cols.front().x == v.x;
+    if (report) {
+      size = n + 1;
+      rank = q.size();
+      for (auto &prev : cols)
+        if (v.x == prev.x) {
+          dups++;
+          break;
+        }
+    }
     auto attempt = [&]() -> optional<double> {
-      if (legacy || !v.norm)
+      if (legacy || !v.norm || assignment.size() != n)
         return nullopt;
-      if (n && identical) {
-        // For equal nonzero columns the minimum-norm solution is 1/n
-        // in every coordinate. Do not replace the final cosine by 1.
-        Vec b;
-        fill_n(b.data(), n, 1. / n);
+      size_t r = columns.size();
+      Vec b{};
+      if (q.size() == r) {
+        size_t earlier = 0;
+        while (earlier < n && cols[earlier].x != v.x)
+          ++earlier;
+        if (earlier == n)
+          return nullopt;
+        auto id = assignment[earlier];
+        double fraction = 1. / copies[id];
+        for (size_t i = 0; i < n; i++)
+          if (assignment[i] == id)
+            b[i] = fraction;
+        copies[id]++;
+        assignment.push_back(id);
         return multiplyProjection(cols, v, b.data());
       }
-      if (columns.size() != n || q.size() < n)
+      if (q.size() != r + 1)
         return nullopt;
       Vec rhs{};
-      for (size_t i = 0; i < n; i++)
+      for (size_t i = 0; i <= r; i++)
         rhs[i] = dot(q[i], v.x);
-      if (q.size() > n) {
-        double diagonal = dot(q[n], v.x);
-        if (abs(diagonal) > 1e-4 * v.norm) {
-          rhs[n] = diagonal;
-          columns.emplace_back(rhs.begin(), rhs.begin() + n + 1);
-        }
-      }
+      if (abs(rhs[r]) > 1e-4 * v.norm) {
+        columns.emplace_back(rhs.begin(), rhs.begin() + r + 1);
+        assignment.push_back(r);
+        copies.push_back(1);
+      } else
+        small++;
       if (!n)
         return 0.;
-      for (size_t k = n; k--;) {
+      for (size_t k = r; k--;) {
         double x = rhs[k] / columns[k][k];
-        // Preserve the SVD path for numerically sensitive solutions
-        // and coefficients near a float rounding midpoint.
-        float f = float(x);
+        // Guard the actual per-copy coefficient before the float32 cast.
+        double per = x / copies[k];
+        float f = float(per);
         double nearest =
-            nextafter(f, x > f ? float(INFINITY) : float(-INFINITY));
-        if (!isfinite(f) || abs(x) > 100 || abs(x - .5 * (f + nearest)) < 2e-13)
+            nextafter(f, per > f ? float(INFINITY) : float(-INFINITY));
+        if (!isfinite(f) || abs(x) > 100 ||
+            abs(per - .5 * (f + nearest)) < 2e-13) {
+          unstable++;
           return nullopt;
-        rhs[k] = x;
+        }
+        rhs[k] = per;
         for (size_t i = 0; i < k; i++)
           rhs[i] -= columns[k][i] * x;
       }
-      return multiplyProjection(cols, v, rhs.data());
+      for (size_t i = 0; i < n; i++)
+        b[i] = rhs[assignment[i]];
+      return multiplyProjection(cols, v, b.data());
     };
     auto candidate = attempt();
     if (!n)
       return 0.;
     if (!candidate || verify) {
+      solves += !candidate;
       auto original = singleProjection(cols, v);
-      if (verify && candidate && original != *candidate)
+      if (verify && candidate && original != *candidate) {
+        osyncstream(cerr) << "projection mismatch " << n << " " << q.size()
+                          << " " << setprecision(17) << original << " "
+                          << *candidate << "\n";
         throw runtime_error("single projection mismatch");
+      }
       return original;
     }
     return *candidate;
