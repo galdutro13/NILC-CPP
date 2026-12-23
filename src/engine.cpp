@@ -531,11 +531,11 @@ struct Model {
 };
 Engine::Engine(string dir, vector<int> devices, Profile p, string index)
     : model(make_shared<Model>(dir, move(devices), p, index)) {}
-vector<Result> Engine::process_batch(const vector<string> &texts,
-                                     vector<Diagnostics> *diagnostics) const {
+template <class Inputs, class F>
+static void run(const Model &model, const Inputs &texts,
+                vector<Diagnostics> *diagnostics, F emit) {
   if (diagnostics)
     diagnostics->assign(texts.size(), {});
-  vector<Result> ret(texts.size());
   vector<exception_ptr> err(texts.size());
   vector<size_t> order(texts.size());
   iota(order.begin(), order.end(), 0);
@@ -548,8 +548,8 @@ vector<Result> Engine::process_batch(const vector<string> &texts,
     auto i = order[j];
     try {
       Diagnostics local;
-      ret[i] =
-          model->analyze(texts[i], diagnostics ? (*diagnostics)[i] : local);
+      emit(i, model.analyze(string(texts[i]),
+                            diagnostics ? (*diagnostics)[i] : local));
     } catch (...) {
       err[i] = current_exception();
     }
@@ -557,6 +557,35 @@ vector<Result> Engine::process_batch(const vector<string> &texts,
   for (auto &e : err)
     if (e)
       rethrow_exception(e);
+}
+vector<Result> Engine::process_batch(const vector<string> &texts,
+                                     vector<Diagnostics> *diagnostics) const {
+  vector<Result> ret(texts.size());
+  run(*model, texts, diagnostics,
+      [&](size_t i, Result row) { ret[i] = move(row); });
+  return ret;
+}
+DenseBatch Engine::process_dense(span<const string_view> texts,
+                                 vector<Diagnostics> *diagnostics) const {
+  DenseBatch ret;
+  ret.rows = texts.size();
+  once_flag first;
+  run(*model, texts, diagnostics, [&](size_t i, const Result &row) {
+    call_once(first, [&] {
+      for (auto &[name, _] : row)
+        ret.names.push_back(name);
+      ret.values.resize(ret.rows * row.size());
+    });
+    if (row.size() != ret.names.size())
+      throw logic_error("number of metrics changed");
+    auto *values = ret.values.data() + i * row.size();
+    size_t k = 0;
+    for (auto &[name, x] : row) {
+      if (name != ret.names[k])
+        throw logic_error("metric name changed");
+      values[k++] = x;
+    }
+  });
   return ret;
 }
 } // namespace nilc

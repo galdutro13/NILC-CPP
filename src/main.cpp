@@ -56,7 +56,7 @@ int main(int argc, char **argv) try {
     return result;
   };
   int threads = integer("--threads", 8);
-  if (threads < 1 || threads > 32)
+  if (threads < 1 || threads > omp_get_thread_limit() || threads > 1024)
     throw runtime_error("threads");
   omp_set_num_threads(threads);
   vector<int> devices;
@@ -126,55 +126,79 @@ int main(int argc, char **argv) try {
   };
   auto current = next();
   double work = 0;
+  future<void> writing;
   while (auto batch = current.get()) {
     current = next();
     auto text = static_pointer_cast<StringArray>(batch->column(1));
     if (text->null_count() || batch->column(0)->null_count())
       throw runtime_error("null input");
-    vector<string> texts;
-    for (int i = 0; i < text->length(); i++)
-      texts.push_back(text->GetString(i));
+    vector<string_view> texts;
+    texts.reserve(text->length());
+    for (int64_t i = 0; i < text->length(); i++)
+      texts.push_back(text->GetView(i));
+    if (texts.empty())
+      continue;
     double begin = omp_get_wtime();
     vector<nilc::Diagnostics> diagnostics;
-    auto results = engine.process_batch(texts, audit ? &diagnostics : nullptr);
+    auto results = engine.process_dense(texts, audit ? &diagnostics : nullptr);
     work += omp_get_wtime() - begin;
-    if (results.empty())
-      continue;
-    vector<shared_ptr<Array>> arrays{batch->column(0)};
-    FieldVector fields{sch->field(indices[0])};
-    for (auto &[name, v] : results.front()) {
-      DoubleBuilder values;
-      for (auto &r : results)
-        if (isnan(r.at(name)) &&
-            (name.ends_with("_min") || name.ends_with("_max")))
-          check(values.AppendNull());
-        else
-          check(values.Append(r.at(name)));
-      arrays.push_back(get(values.Finish()));
-      fields.push_back(field(name, float64()));
-    }
-    if (audit) {
-      auto append = [&](const char *name, auto member) {
-        UInt32Builder values;
-        for (const auto &info : diagnostics)
-          check(values.Append(info.*member));
+    if (writing.valid())
+      writing.get();
+    // Only one writer may touch the Parquet stream. Retain the ID column
+    // and the compact matrix while the next group is being processed.
+    auto write = [&, ids = batch->column(0), results = move(results),
+                  diagnostics = move(diagnostics)] {
+      vector<shared_ptr<Array>> arrays{ids};
+      FieldVector fields{sch->field(indices[0])};
+      size_t cols = results.names.size();
+      for (size_t k = 0; k < cols; k++) {
+        const auto &name = results.names[k];
+        bool nullable = name.ends_with("_min") || name.ends_with("_max");
+        DoubleBuilder values;
+        check(values.Reserve(results.rows));
+        for (size_t j = 0; j < results.rows; j++) {
+          auto x = results.values[j * cols + k];
+          if (nullable && isnan(x))
+            values.UnsafeAppendNull();
+          else
+            values.UnsafeAppend(x);
+        }
         arrays.push_back(get(values.Finish()));
-        fields.push_back(field(name, uint32()));
-      };
-      append("lx_max_tokens", &nilc::Diagnostics::lx_max_tokens);
-      append("lx_omitted", &nilc::Diagnostics::lx_omitted);
-      append("lx_trees", &nilc::Diagnostics::lx_trees);
-    }
-    auto schema = arrow::schema(fields);
-    if (!writer)
-      writer = get(parquet::arrow::FileWriter::Open(
-          *schema, default_memory_pool(), out));
-    check(writer->WriteRecordBatch(
-        *RecordBatch::Make(schema, results.size(), arrays)));
-    count += results.size();
+        fields.push_back(field(name, float64()));
+      }
+      if (audit) {
+        auto append = [&](const char *name, auto member) {
+          UInt32Builder values;
+          for (const auto &info : diagnostics)
+            check(values.Append(info.*member));
+          arrays.push_back(get(values.Finish()));
+          fields.push_back(field(name, uint32()));
+        };
+        append("lx_max_tokens", &nilc::Diagnostics::lx_max_tokens);
+        append("lx_omitted", &nilc::Diagnostics::lx_omitted);
+        append("lx_trees", &nilc::Diagnostics::lx_trees);
+      }
+      auto schema = arrow::schema(fields);
+      if (!writer) {
+        parquet::WriterProperties::Builder properties;
+        if (getenv("NILC_PLAIN"))
+          properties.disable_dictionary();
+        writer = get(parquet::arrow::FileWriter::Open(
+            *schema, default_memory_pool(), out, properties.build()));
+      }
+      check(writer->WriteRecordBatch(
+          *RecordBatch::Make(schema, results.rows, arrays)));
+    };
+    if (prefetch)
+      writing = async(launch::async, move(write));
+    else
+      write();
+    count += texts.size();
     if (getenv("NILC_TIMING"))
       cerr << "progress " << count << " " << omp_get_wtime() - start << "\n";
   }
+  if (writing.valid())
+    writing.get();
   if (!writer)
     throw runtime_error("empty input");
   check(writer->Close());
