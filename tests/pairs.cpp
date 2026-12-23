@@ -3,6 +3,7 @@ using namespace std;
 using Vec = array<double, 300>;
 #include "aggregate.hpp"
 #include "embedding.hpp"
+#include "gpu_pairs.hpp"
 #include "pairs.hpp"
 
 string printed(double value) {

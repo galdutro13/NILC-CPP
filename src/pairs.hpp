@@ -16,6 +16,37 @@ struct FloatPairs {
     norms.push_back(float(v.norm));
   }
   double sum(Within *within) const {
+    static_assert(sizeof(Row) == 300 * sizeof(float));
+    if (!within || !within->device || rows.size() < within->device->minimum ||
+        rows.size() > nilc::PairDevice::capacity)
+      return direct(within);
+    const auto &first = within->first;
+    auto got = within->device->run(rows.data(), norms.data(), first.data(),
+                                   rows.size());
+    size_t count = 0;
+    for (size_t i = 0; i < first.size(); i++)
+      count += i - first[i];
+    if (getenv("NILC_VERIFY_PAIRS")) {
+      Within check;
+      check.first = first;
+      auto ref = direct(&check);
+      double total = .5 * rows.size() * (rows.size() - 1);
+      if (!(abs(got.all - ref) <= 1e-13 * total &&
+            abs(got.within - (check.sum.sum + check.sum.err)) <=
+                1e-13 * count &&
+            abs(got.squared - (check.squares.sum + check.squares.err)) <=
+                1e-13 * count))
+        throw logic_error("CUDA cosine sums mismatch");
+    }
+    if (count) {
+      within->sum.add(got.within);
+      within->sum.n += count - 1;
+      within->squares.add(got.squared);
+      within->squares.n += count - 1;
+    }
+    return got.all;
+  }
+  double direct(Within *within) const {
     constexpr size_t width = 16, block = 4;
     alignas(64) float panel[300][width];
     size_t n = rows.size();

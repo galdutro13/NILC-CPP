@@ -1,4 +1,5 @@
 #include "cuda.hpp"
+#include "gpu_pairs.hpp"
 #include <omp.h>
 #include <lm/model.hh>
 #include <python/score_sentence.hh>
@@ -178,6 +179,7 @@ struct Model {
   unique_ptr<lm::base::Model> language;
   Lexicon lex;
   Network net;
+  vector<shared_ptr<PairDevice>> pairDevices;
   Punkt pt, en;
   Normalizer normalizer;
   Penn penn;
@@ -225,7 +227,16 @@ struct Model {
     if (!devices.empty())
       throw runtime_error("CUDA disabled at build time");
 #endif
-    net.devices = move(devices);
+#ifdef NILC_CUDA
+    if (auto *threshold = getenv("NILC_CUDA_PAIRS")) {
+      size_t limit = stoul(threshold);
+      if (limit > 0)
+        for (int id : devices)
+          pairDevices.push_back(make_pairs(id, max(size_t(2), limit)));
+    }
+#endif
+    if (!getenv("NILC_CPU_NLP") || pairDevices.empty())
+      net.devices = move(devices);
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/config.json").c_str()), json_object_put);
     auto j = doc.get();
@@ -352,6 +363,9 @@ struct Model {
     stats.vocabulary.prepare(raw.size());
     Extra extra;
     extra.lsa.prepare(group.size(), doc.ends);
+    if (!pairDevices.empty())
+      extra.lsa.within.device =
+          pairDevices[omp_get_thread_num() % pairDevices.size()].get();
     auto &entropy = doc.entropy;
     Mean dependencies;
     Syntax syntax;

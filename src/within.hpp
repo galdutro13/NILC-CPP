@@ -3,6 +3,7 @@
 // boundaries instead of all n*(n-1)/2 similarities. The verification path
 // streams exactly the same pair order and NumPy reduction tree twice.
 struct Within {
+  const nilc::PairDevice *device = nullptr;
   vector<size_t> ends, first;
   Mean sum, squares;
   size_t pairs = 0;
