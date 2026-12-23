@@ -4,12 +4,13 @@ struct Readability {
   deque<array<int, 6>> history;
   Mean ana[4];
   void sentence(const Lexicon &l, const vector<string> &w,
-                const vector<int> &labels, const vector<string> &tags) {
+                const vector<uint32_t> &ids, const vector<int> &labels,
+                const vector<string> &tags) {
     array<int, 6> nouns{};
     for (size_t i = 0; i < w.size(); i++) {
       auto &tag = tags[labels[i]];
       if (tag == "N" || tag == "NPROP") {
-        int k = l.index[w[i]].gender;
+        int k = l.index.words[ids[i]].gender;
         if (k >= 0 && k < 4) {
           nouns[k]++;
           nouns[4 + k / 2]++;
@@ -41,7 +42,8 @@ struct Readability {
     if (history.size() > 5)
       history.pop_front();
   }
-  void add(const Lexicon &l, const string &raw, const string &w, bool cw) {
+  void add(const Lexicon &l, const string &raw, const lexical::Word &row,
+           bool cw) {
     int n = l.syllables(raw);
     syll += n;
     complex += n >= 3;
@@ -49,7 +51,7 @@ struct Readability {
       content += n;
       l.sentiment(raw, affect);
     }
-    familiar += l.index.words[l.index[w].stem].simple;
+    familiar += l.index.words[row.stem].simple;
   }
   void publish(Result &m, double cw) {
     double n = m["words"], avg = m["words_per_sentence"];

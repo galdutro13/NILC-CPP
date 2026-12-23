@@ -85,14 +85,15 @@ struct Semantics {
   vector<Embedding> sentences, paras;
   size_t start = 0;
   vector<double> within, adj, given, span;
-  void add(const Lexicon &l, const vector<string> &words) {
+  void add(const Lexicon &l, const vector<string> &words,
+           const vector<uint32_t> &ids) {
     Detail::Lap lap(detail);
     Pool p;
     auto before = history.get();
-    for (auto &w : words) {
-      if (!Pool::include(w))
+    for (size_t k = 0; k < words.size(); k++) {
+      if (!Pool::include(words[k]))
         continue;
-      auto pos = l.index[w].embedding;
+      auto pos = l.index.words[ids[k]].embedding;
       p.add(l.index, pos);
       history.add(l.index, pos);
       paragraph.add(l.index, pos);

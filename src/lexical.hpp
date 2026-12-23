@@ -49,16 +49,3 @@ struct Dictionaries : Language {
     }
   }
 };
-struct Overlap {
-  unordered_map<string, double> prev, all, cur;
-  double adj = 0, total = 0;
-  void next() {
-    for (auto &[w, n] : cur) {
-      adj += n * prev[w];
-      total += n * all[w];
-      all[w] += n;
-    }
-    prev.swap(cur);
-    cur.clear();
-  }
-};

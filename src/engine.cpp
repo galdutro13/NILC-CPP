@@ -345,6 +345,7 @@ struct Model {
       }
     };
     Stats stats;
+    stats.vocabulary.prepare(raw.size());
     Extra extra;
     Mean entropy;
     Mean dependencies;
@@ -423,8 +424,13 @@ struct Model {
                    tag == "NUM" || tag == "KS" || tag == "KC" || tag == "IN" ||
                    tag.starts_with("ADV-KS");
           fw += f;
-          extra.add(lex, tokens[i], tag, noun, pron, c, labels[i]);
-          stats.add(lex, lower(tokens[i]), tag, v, noun, a, ad, pron, c, f);
+          const auto &w = extra.w[i];
+          auto key = extra.ids[i];
+          auto id = stats.vocabulary.intern(key, w);
+          const auto &row = lex.index.words[key];
+          extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, noun,
+                    pron, c, labels[i]);
+          stats.add(lex, id, row, w, tag, v, noun, a, ad, pron, c, f);
         }
         lap.mark(Detail::Words);
         stats.finish(tokens.size());

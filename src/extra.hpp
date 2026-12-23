@@ -6,7 +6,10 @@ struct Extra {
   Semantics lsa;
   Mean freqs[5], mins[5], amb[5], hyp;
   Overlap ov[3];
-  vector<string> prep, indef;
+  uint32_t sentenceId = 0;
+  vector<uint32_t> prep, indef;
+  vector<string> w;
+  vector<uint32_t> ids;
   vector<double> counts;
   double simple = 0, abstract = 0, dialog = 0, tokens = 0, oblique = 0;
   string last, prevtag;
@@ -15,13 +18,17 @@ struct Extra {
     counts.resize(l.names.size());
     tokens += words.size();
     Detail::Lap lap(detail);
-    vector<string> w;
-    for (auto &s : words)
+    w.clear();
+    ids.clear();
+    ++sentenceId;
+    for (auto &s : words) {
       w.push_back(lower(s));
+      ids.push_back(l.index.find(w.back()));
+    }
     lap.mark(Detail::Lower);
-    read.sentence(l, w, labels, tags);
+    read.sentence(l, w, ids, labels, tags);
     lap.mark(Detail::Read);
-    lsa.add(l, w);
+    lsa.add(l, w, ids);
     lap.mark(Detail::Semantics);
     for (size_t i = 0; i < w.size(); i++) {
       auto p = l.patterns.find(w[i]);
@@ -40,10 +47,10 @@ struct Extra {
     }
     lap.mark(Detail::Pattern);
   }
-  void add(const Lexicon &l, const string &raw, const string &tag, bool noun,
-           bool pro, bool cw, int tagId) {
-    auto w = lower(raw);
-    read.add(l, raw, w, cw);
+  void add(const Lexicon &l, Vocabulary &vocab, uint32_t id,
+           const lexical::Word &row, const string &raw, const string &w,
+           const string &tag, bool noun, bool pro, bool cw, int tagId) {
+    read.add(l, raw, row, cw);
     static const unordered_set<string> atonos = {
         "me", "te", "o", "a", "nos", "vos", "os", "as", "lhe", "lhes"};
     bool suffix = false;
@@ -58,17 +65,16 @@ struct Extra {
     last = raw;
     prevtag = tag;
     if (tag.starts_with("PREP"))
-      prep.push_back(w);
+      prep.push_back(id);
     if (pro && l.indef.contains(w))
-      indef.push_back(w);
+      indef.push_back(id);
     dialog += w == "eu" || w == "tu" || w == "você" || w == "vocês";
     if (noun)
       for (auto e :
            {"mento", "ção", "agem", "ura", "são", "ncia", "dela", "ria"})
         abstract += raw.ends_with(e);
     if (noun || pro)
-      ov[0].cur[w]++;
-    auto &row = l.index[w];
+      ov[0].add(vocab.types[id].overlap[0], sentenceId);
     double br = l.index.brwac(row, tagId), bra = row.bra;
     freqs[3].add(br);
     freqs[4].add(bra);
@@ -78,8 +84,9 @@ struct Extra {
     freqs[1].add(br);
     freqs[2].add(bra);
     simple += l.index.words[row.stem].simple;
-    ov[1].cur[row.stem ? string(l.index.spelling(row.stem)) : w]++;
-    ov[2].cur[w]++;
+    auto stemId = row.stem ? vocab.known(row.stem) : id;
+    ov[1].add(vocab.types[stemId].overlap[1], sentenceId);
+    ov[2].add(vocab.types[id].overlap[2], sentenceId);
     if (tag == "V" || tag == "PCP") {
       int x = l.index[raw].hypernyms;
       if (x >= 0)
@@ -105,8 +112,6 @@ struct Extra {
         mins[i].add(freqs[i].least);
         freqs[i].least = INFINITY;
       }
-    for (auto &x : ov)
-      x.next();
   }
   void publish(Result &m, const Lexicon &l, const Stats &st,
                const string &raw) {
@@ -129,8 +134,9 @@ struct Extra {
     m["simple_word_ratio"] = div(simple, st.words[5].size());
     m["abstract_nouns_ratio"] = div(abstract, n);
     m["indefinite_pronoun_ratio"] = div(indef.size(), pro);
-    m["indefinite_pronouns_diversity"] = mattr(indef);
-    m["preposition_diversity"] = mattr(prep);
+    m["indefinite_pronouns_diversity"] =
+        mattr(indef, st.vocabulary.types.size());
+    m["preposition_diversity"] = mattr(prep, st.vocabulary.types.size());
     m["oblique_pronouns_ratio"] = div(oblique, pro);
     m["dialog_pronoun_ratio"] =
         div(dialog, st.persons[0] + st.persons[1] + st.persons[2]);
@@ -149,7 +155,7 @@ struct Extra {
     Detail::Lap conjTimer(detail);
     vector<double> ratios;
     double hits = 0;
-    auto &words = st.words[7];
+    auto &words = st.text;
     size_t win = min(words.size(), size_t(100));
     for (size_t i = 0; i < words.size(); i++) {
       hits += l.personal.contains(words[i]);

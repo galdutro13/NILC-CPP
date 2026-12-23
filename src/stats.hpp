@@ -1,6 +1,7 @@
 #include "aggregate.hpp"
 #pragma once
 #include "lexical.hpp"
+#include "types.hpp"
 struct Lexicon : Dictionaries {
   void load(const string &dir, const string &path) {
     index.load(dir, path);
@@ -23,17 +24,22 @@ double mattr(const vector<string> &t) {
   return avg(ratios);
 }
 struct Stats {
-  vector<string> words[8];
+  Vocabulary vocabulary;
+  vector<string> text;
+  vector<uint32_t> words[8];
   vector<double> fractions[7], scores[4];
   array<double, 7> freq{};
   double persons[3] = {}, bins[4] = {};
   bool zero = false;
-  void add(const Lexicon &lex, string w, const string &tag, bool v, bool noun,
-           bool adj, bool ad, bool pro, bool cw, bool fw) {
+  void add(const Lexicon &lex, uint32_t id, const lexical::Word &row,
+           const string &w, const string &tag, bool v, bool noun, bool adj,
+           bool ad, bool pro, bool cw, bool fw) {
+    vocabulary.observe(id);
+    text.push_back(w);
     bool keep[] = {v, noun, adj, ad, pro, cw, fw, true};
     for (int i = 0; i < 8; i++)
       if (keep[i])
-        words[i].push_back(w);
+        words[i].push_back(id);
     for (int i = 0; i < 6; i++)
       freq[i] += i == 0 ? tag == "V" : keep[i];
     freq[6]++;
@@ -50,7 +56,7 @@ struct Stats {
                : tag == "ADJ" ? 2
                : tag == "ADV" ? 3
                               : 4;
-    auto lemma = lex.index[w].lemma(type);
+    auto lemma = row.lemma(type);
     auto psy = lex.index.words[lemma].psy;
     if (psy)
       for (int i = 0; i < 4; i++)
@@ -75,7 +81,7 @@ struct Stats {
                      "function_word_diversity",
                      "ttr"};
     for (int i = 0; i < 8; i++)
-      m[divs[i]] = mattr(words[i]);
+      m[divs[i]] = mattr(words[i], vocabulary.types.size());
     string prefixes[] = {"verbs",          "nouns",    "adjectives",
                          "adverbs",        "pronouns", "content_word",
                          "sentence_length"};
@@ -114,12 +120,8 @@ struct Stats {
         m[s + "_" + labels[j] + "_ratio"] =
             v.empty() ? 0 : counts[j] / v.size();
     }
-    unordered_map<string, int> counter;
-    for (auto &w : words[7])
-      counter[w]++;
-    double n = words[7].size(), types = counter.size(),
-           single = count_if(counter.begin(), counter.end(),
-                             [](auto &p) { return p.second == 1; });
+    double n = words[7].size(), types = vocabulary.distinct,
+           single = vocabulary.singles;
     m["brunet"] = n ? pow(n, pow(types, -.165)) : 0;
     m["honore"] = n ? 100 * (log(n) / log(10.)) /
                           (single == types ? .1 : 1 - single / types)
