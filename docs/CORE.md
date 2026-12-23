@@ -32,6 +32,8 @@ export INDEX="$MODELS/core.idx"
 "$Q/build/nilc-cpp" index --models "$MODELS" --output "$INDEX"
 ```
 
+**Para reproduzir os números da fase 2, use a captura posterior à manutenção e confira o manifesto [resources.sha256](../reports/phase2/resources.sha256).** Com o mesmo binário e 64 threads, trocar somente os recursos mudou [34 métricas em 931.180 de 1 milhão de textos](../reports/phase2/snapshot-million.json). Registrar apenas a revisão do código não identifica a versão dos resultados.
+
 O script verifica as escolhas de entradas ambíguas e usa links para os recursos inalterados. Mantenha os arquivos de destino disponíveis. Os hashes da captura usada na validação estão em [snapshot.txt](../reports/phase2/snapshot.txt). Em produção sem banco, basta apontar `MODELS` para a cópia congelada. Para o léxico histórico da fase 1, use `MODELS="$D/models"` e um índice separado, como `INDEX="$Q/models/core.idx"`, após criar o diretório `$Q/models`. Um índice novo é opcional. Sem `--index`, a CLI monta as tabelas em memória. Com a opção, a CLI recusa índices incompatíveis ou danificados. Nunca troque o conjunto de modelos entre as duas versões de uma comparação.
 
 Confira os arquivos locais com os manifestos da campanha. O segundo comando inclui o índice gerado nesta máquina. Se o índice regenerado tiver outra assinatura, valide o conjunto de modelos separadamente e compare a saída com e sem o índice antes de utilizá-lo.

@@ -1,0 +1,17 @@
+{
+  "fold": "p2million",
+  "threads": 64,
+  "batch": 8192,
+  "prefetch": 1,
+  "devices": "",
+  "binary_sha256": "a4f4941e8518d75c434b3e6d29b9070d799e2d877031ba2fcc6860d43ca1dec8",
+  "input_sha256": "a50ecd8142fc258dd22d37fa75e9baecb60d11f439f9746268c7760cd6b70c78",
+  "rows": 1000000,
+  "historical": "final-cpu64-p2million-64-0-1798059861423283638",
+  "vacuum": "final-vcpu64-p2million-64-0-1798060754973557803",
+  "different_metrics": 34,
+  "different_cells": 18903065,
+  "different_docs": 931180,
+  "historical_output_sha256": "dc1f9d251b0bdc1d8e4f5d2929c75d05e251d13e33d61f5f893ab8a20cfe9e25",
+  "vacuum_output_sha256": "5027b3c32c48fc6d666749d30bcd9d79754fe705fc036a31e7bcd287c73dcd75"
+}

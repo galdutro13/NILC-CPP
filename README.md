@@ -12,19 +12,19 @@ Para conferir as tabelas e os vínculos do relatório sem o corpus, execute `pyt
 
 ## Início rápido para core
 
-Com os recursos locais já preparados, execute na raiz do repositório. A compilação usa uma pasta separada da fase 1. O exemplo usa o léxico histórico. Confira no [guia](docs/CORE.md) como reproduzir o léxico do PostgreSQL após a manutenção.
+Com os recursos locais já preparados, execute na raiz do repositório. A compilação usa uma pasta separada da fase 1. O exemplo abaixo usa o **léxico da validação com o original**. Prepare a captura posterior à manutenção conforme a [seção 2 do guia](docs/CORE.md#2-escolher-os-recursos-e-preparar-o-índice). Para reproduzir medições históricas, use o léxico e o índice da fase 1 indicados no mesmo guia. As capturas produzem resultados diferentes em [34 métricas](reports/phase2/snapshot-million.csv).
 
 ```bash
 source tools/env.sh
 export Q="$D/phase2"
-bash tools/phase2/build.sh -DNILC_CUDA=OFF
-mkdir -p "$Q/models"
-if [[ ! -f "$Q/models/core.idx" ]]; then
-  "$Q/build/nilc-cpp" index --models "$D/models" --output "$Q/models/core.idx"
+export MODELS="$Q/models-vacuum"
+Q="$Q/cpu" bash tools/phase2/build.sh -DNILC_CUDA=OFF
+if [[ ! -f "$MODELS/core.idx" ]]; then
+  "$Q/cpu/build/nilc-cpp" index --models "$MODELS" --output "$MODELS/core.idx"
 fi
-"$Q/build/nilc-cpp" extract --profile core --threads 8 \
-  --input "$D/data/official.parquet" --output "$Q/out/exemplo-core.parquet" \
-  --models "$D/models" --index "$Q/models/core.idx"
+"$Q/cpu/build/nilc-cpp" extract --profile core --threads 8 \
+  --input "$D/data/official.parquet" --output "$Q/cpu/out/exemplo-core.parquet" \
+  --models "$MODELS" --index "$MODELS/core.idx"
 ```
 
 Para CUDA, compile com `-DNILC_CUDA=ON -DNILC_GPU_ARCHS=89` no hardware local, ajustando a arquitetura para o destino. Acrescente, por exemplo, `--devices 0,1` à extração. O perfil core ativa os caminhos otimizados sem exigir variáveis experimentais. O parâmetro `--span-solver reference` força a resolução direta de todos os prefixos LSA para auditoria.

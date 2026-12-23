@@ -138,6 +138,24 @@ def main():
             "different inputs or reference for initial version",
         )
     extended = summary("extended")
+    switched = summary("snapshot-million")
+    differences = rows("snapshot-million")
+    require(
+        [r["metric"] for r in differences] == keys
+        and all(int(r["documents"]) == 1_000_000 for r in differences)
+        and switched["binary_sha256"] == env["production"]["cli_sha256"]
+        and switched["input_sha256"] == primary["p2million"]["input_sha256"]
+        and switched["historical_output_sha256"]
+        == summary("release-million")["new_sha256"]
+        and switched["vacuum_output_sha256"] == summary("paired-million")["new_sha256"]
+        and switched["different_cells"] == sum(int(r["different"]) for r in differences)
+        and switched["different_metrics"]
+        == sum(int(r["different"]) > 0 for r in differences)
+        and max(int(r["different"]) for r in differences)
+        <= switched["different_docs"]
+        <= 1_000_000,
+        "lexicon comparison",
+    )
     require(
         summary("p2first")["joined"]
         == next(
@@ -221,7 +239,8 @@ def main():
     for r in rows("benchmarks"):
         expected = env["production"][
             "baseline_cli_sha256"
-            if r["tag"] in ("initial", "final-previous4", "final-vacbase")
+            if r["tag"]
+            in ("initial", "final-previous4", "final-vacbase", "final-base32")
             else "cli_sha256"
         ]
         require(expected == r["binary_sha256"], f"binary hash {r['tag']}")
