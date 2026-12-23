@@ -28,8 +28,11 @@ string str(J o) {
   return json_object_get_string(o);
 }
 int num(J o) { return json_object_get_int(o); }
+#include "latin.hpp"
 string lower(string_view s) {
-  string r;
+  string r(s);
+  if(Latin::fold(r)) return r;
+  r.clear();
   icu::UnicodeString::fromUTF8(icu::StringPiece(s.data(), s.size()))
       .toLower(icu::Locale::getRoot())
       .toUTF8String(r);

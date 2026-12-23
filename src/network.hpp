@@ -39,10 +39,18 @@ struct Network {
     Keys l, r;
     for (int i = 0; i < 7; i++) {
       auto shape = item(at(j, "sizes"), i);
-      read(tables[i], num(item(shape, 0)) * num(item(shape, 1)));
+      int rows = num(item(shape, 0)), cols = num(item(shape, 1));
+      if (rows < 1 || (i == 1 && rows < 4) || cols != Fold::width[i] ||
+          rows > INT_MAX / cols)
+        throw runtime_error("invalid NLPNet table shape");
+      read(tables[i], rows * cols);
       l[i] = num(item(at(j, "left"), i));
       r[i] = num(item(at(j, "right"), i));
     }
+    for (int i = 0; i < 7; i++)
+      if (l[i] < 0 || r[i] < 0 ||
+          size_t(max(l[i], r[i])) >= tables[i].size() / Fold::width[i])
+        throw runtime_error("invalid NLPNet padding");
     leftId = l;
     rightId = r;
     left = lookup(l);
@@ -112,6 +120,54 @@ struct Network {
       tags.push_back(str(item(at(j, "tags"), i)));
   }
   Keys encode(const string &token) const {
+    string w(token);
+    bool letter = false, lo = false, up = false, headUp = false, tailLo = false,
+         tailUp = false;
+    int n = 0;
+    const auto &info = Latin::table();
+    for (size_t i = 0; i < token.size(); i++) {
+      unsigned c = (unsigned char)token[i];
+      if (c >= 128) {
+        if ((c != 194 && c != 195) || i + 1 == token.size())
+          return encodeUnicode(token);
+        c = (c - 192) * 64 + ((unsigned char)token[++i] - 128);
+        w[i - 1] = char(192 + (info[c].lower >> 6));
+        w[i] = char(128 + (info[c].lower & 63));
+      } else
+        w[i] = (c >= '0' && c <= '9') ? '9' : char(info[c].lower);
+      const auto &a = info[c];
+      letter |= a.letter;
+      lo |= a.lo;
+      up |= a.up;
+      if (!n)
+        headUp = a.up;
+      else {
+        tailLo |= a.lo;
+        tailUp |= a.up;
+      }
+      ++n;
+    }
+    Keys keys{};
+    auto it = words.find(w);
+    keys[0] = (it == words.end()) ? rare : it->second;
+    keys[1] = !letter                                     ? 2
+              : (lo && !up)                               ? 0
+              : (n == 1 || (headUp && tailLo && !tailUp)) ? 1
+                                                          : 3;
+    size_t pos = w.size();
+    for (int i = 0; i < 5 && i + 1 < n; i++) {
+      --pos;
+      if ((w[pos] & 192) == 128)
+        --pos;
+      auto it = suf[i].find(w.substr(pos));
+      if (it != suf[i].end())
+        keys[2 + i] = it->second;
+    }
+    if (verify && keys != encodeUnicode(token))
+      throw logic_error("NLPNet encoding");
+    return keys;
+  }
+  Keys encodeUnicode(const string &token) const {
     auto w = lower(token);
     for (char &c : w)
       if (c >= '0' && c <= '9')
