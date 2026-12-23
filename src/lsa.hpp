@@ -75,12 +75,14 @@ struct Semantics {
   vector<double> within, adj, given, span;
   Basis basis;
   void add(const Lexicon &l, const vector<string> &words) {
+    Detail::Lap lap(detail);
     Pool p;
     for (auto &w : words) {
       p.add(l, w);
       paragraph.add(l, w);
     }
     auto v = p.get();
+    lap.mark(Detail::Pooling);
     size_t i = sentences.size();
     if (i) {
       given.push_back(cosine(v, history.get()));
@@ -93,13 +95,17 @@ struct Semantics {
         within.push_back(c);
       }
     }
+    lap.mark(Detail::Within);
     // At 300 sentences NILC replaces just the first column, retaining all
     // others.
     double score = 0;
     if (i < 300) {
       score = basis.project(v.x, true, v.single);
-      if (i && allSingle && v.single)
+      if (i && allSingle && v.single) {
+        Detail::Lap svd(detail);
         score = singleProjection(sentences, v);
+        svd.mark(Detail::Svd);
+      }
       allSingle &= v.single;
     } else {
       if (i == 300) {
@@ -117,6 +123,7 @@ struct Semantics {
       basis.q.resize(rank);
       basis.project(v.x, true);
     }
+    lap.mark(Detail::Span);
     delayed.push_back(words);
     if (getenv("NILC_SPAN"))
       cerr << i << " " << score << " " << basis.q.size() << " " << v.single
@@ -126,6 +133,7 @@ struct Semantics {
     for (auto &w : words)
       history.add(l, w);
     sentences.push_back(v);
+    lap.mark(Detail::History);
   }
   void close() {
     paras.push_back(paragraph.get());
@@ -144,7 +152,9 @@ struct Semantics {
     metrics("paragraph", pairs);
     metrics("givenness", given);
     metrics("span", span);
+    Detail::Lap lap(detail);
     m["lsa_all_mean"] = meanCosine(sentences);
     m["lsa_all_std"] = deviation(within);
+    lap.mark(Detail::Pairs);
   }
 };

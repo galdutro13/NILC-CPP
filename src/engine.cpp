@@ -13,6 +13,7 @@
 namespace nilc {
 using namespace std;
 namespace {
+#include "profile.hpp"
 using J = json_object *;
 J at(J o, const char *k) {
   auto v = json_object_object_get(o, k);
@@ -295,6 +296,7 @@ struct Network {
   // Each input has its own two left and right padding vectors. Discard
   // the inter-sentence windows and restart the Viterbi path at every offset.
   vector<vector<int>> predict(const vector<vector<string>> &group) const {
+    Detail::Lap lap(detail);
     vector<double> x;
     size_t positions = 0;
     for (auto &words : group)
@@ -302,6 +304,7 @@ struct Network {
     x.reserve(positions * 70);
     for (auto &words : group)
       features(x, words);
+    lap.mark(Detail::Features);
     vector<double> scores;
     if (positions > 4 && (!devices.empty() || getenv("NILC_PACK_NLP"))) {
       scores.resize((positions - 4) * 26);
@@ -315,6 +318,7 @@ struct Network {
         for (size_t i = 0; i < positions - 4; i++)
           dense_cpu(x.data() + 70 * i, scores.data() + 26 * i);
     }
+    lap.mark(Detail::Dense);
     vector<vector<int>> labels;
     size_t pos = 0;
     for (auto &words : group) {
@@ -323,6 +327,7 @@ struct Network {
                  scores.empty() ? nullptr : scores.data() + 26 * pos));
       pos += words.size() + 4;
     }
+    lap.mark(Detail::Decode);
     return labels;
   }
 };
@@ -576,6 +581,7 @@ struct Model {
                          : net.tags[labels[j]])
                  << "\n";
         }
+        Detail::Lap lap(detail);
         for (size_t i = 0; i < labels.size(); i++) {
           auto &tag = net.tags[labels[i]];
           if (tag == "PU" || tokens[i] == "&" || !dash.split(tokens[i]).empty())
@@ -599,10 +605,12 @@ struct Model {
           extra.add(lex, tokens[i], tag, noun, pron, c);
           stats.add(lex, lower(tokens[i]), tag, v, noun, a, ad, pron, c, f);
         }
+        lap.mark(Detail::Words);
         stats.finish(tokens.size());
         extra.finish();
         if (closeParagraph[idx])
           extra.lsa.close();
+        lap.mark(Detail::Finish);
         mark(5);
       }
       group.clear();
@@ -671,13 +679,16 @@ struct Model {
                 {"ratio_function_to_content_words", div(fw, cw)}};
     static const Regex sub(R"((?s)<subtitle>.*?</subtitle>)");
     m["subtitles"] = div(sub.split(raw).size(), ns);
+    Detail::Lap lap(detail);
     stats.publish(m);
+    lap.mark(Detail::StatsPublish);
     m["cross_entropy"] = entropy.value();
     if (profile == Profile::full) {
       m["dep_distance"] = dependencies.value();
       syntax.publish(m);
     }
     extra.publish(m, lex, stats, text);
+    lap.mark(Detail::ExtraPublish);
     for (auto &[k, v] : m) {
       if ((k.ends_with("_std") && k.starts_with("lsa_")) ||
           k == "personal_pronouns" || k == "mean_noun_phrase" ||
@@ -691,7 +702,9 @@ struct Model {
       auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
       from_chars(buf, r.ptr, v);
     }
+    lap.mark(Detail::Round);
     mark(5);
+    detail.write(raw.size(),ns,extra.tokens);
     return m;
   }
 };

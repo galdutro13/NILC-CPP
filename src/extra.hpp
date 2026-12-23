@@ -14,11 +14,15 @@ struct Extra {
                 const vector<int> &labels, const vector<string> &tags) {
     counts.resize(l.names.size());
     tokens += words.size();
+    Detail::Lap lap(detail);
     vector<string> w;
     for (auto &s : words)
       w.push_back(lower(s));
+    lap.mark(Detail::Lower);
     read.sentence(l, w, labels, tags);
+    lap.mark(Detail::Read);
     lsa.add(l, w);
+    lap.mark(Detail::Semantics);
     for (size_t i = 0; i < w.size(); i++) {
       auto p = l.patterns.find(w[i]);
       if (p == l.patterns.end())
@@ -34,6 +38,7 @@ struct Extra {
         counts[id] += ok;
       }
     }
+    lap.mark(Detail::Pattern);
   }
   void add(const Lexicon &l, const string &raw, const string &tag, bool noun,
            bool pro, bool cw) {
@@ -133,15 +138,18 @@ struct Extra {
     m["dialog_pronoun_ratio"] =
         div(dialog, st.persons[0] + st.persons[1] + st.persons[2]);
     static const Regex punct(R"(\.\.+|\s+\-|\-\s+|[.!(),:;?—–])");
+    Detail::Lap lap(detail);
     auto marks = punct.split(raw);
     m["punctuation_diversity"] = mattr(marks);
     m["punctuation_ratio"] = div(marks.size(), tokens);
+    lap.mark(Detail::Punctuation);
     string types[] = {"arg", "stem", "cw"};
     for (int i = 0; i < 3; i++) {
       m["adj_" + types[i] + "_ovl"] = div(ov[i].adj, ns - 1);
       if (i < 2)
         m[types[i] + "_ovl"] = div(ov[i].total, ns * (ns - 1) / 2);
     }
+    Detail::Lap conjTimer(detail);
     string joined = "  ";
     vector<double> ratios;
     double hits = 0;
@@ -168,5 +176,6 @@ struct Extra {
       m[i ? "hard_conjunctions_ratio" : "easy_conjunctions_ratio"] =
           div(count, n);
     }
+    conjTimer.mark(Detail::Conjunction);
   }
 };
