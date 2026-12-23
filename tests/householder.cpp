@@ -1,6 +1,30 @@
 #include "span_data.hpp"
 
 int main(int argc, char **argv) {
+#ifdef __AVX512F__
+  std::mt19937_64 gen(301);
+  std::uniform_real_distribution<> uniform(-.01, .01);
+  auto h = Householder::storage();
+  Householder::Panel source;
+  for (auto &row : source.x)
+    for (auto &x : row)
+      x = uniform(gen);
+  for (int i = 0; i < 300; i++) {
+    for (auto &x : h[i].vector)
+      x = uniform(gen);
+    h[i].tau = uniform(gen);
+  }
+  for (int count : {0, 1, 2, 3, 8, 23, 64, 120, 219, 297, 298, 299, 300}) {
+    auto original = source;
+    original.apply(h, count);
+    for (int mode : {1, 2}) {
+      auto optimized = source;
+      optimized.transform(h, count, mode);
+      if (memcmp(original.x, optimized.x, sizeof(source.x)))
+        return 3;
+    }
+  }
+#endif
   bool timing = argc > 1 && string_view(argv[1]) == "--time";
   if (timing)
     cout << "mode,sentences,accepted,max_error,median_us\n";

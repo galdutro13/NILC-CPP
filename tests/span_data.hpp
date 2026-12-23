@@ -1,3 +1,6 @@
+#if defined(__AVX512F__)
+#include <immintrin.h>
+#endif
 #pragma once
 #include <bits/stdc++.h>
 #include "index.hpp"

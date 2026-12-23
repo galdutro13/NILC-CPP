@@ -1,3 +1,6 @@
+#if defined(__AVX512F__)
+#include <immintrin.h>
+#endif
 #include "byte_set.hpp"
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"

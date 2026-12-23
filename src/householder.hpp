@@ -44,6 +44,78 @@ struct Householder {
       for (int j = 0; j < dim; j++)
         row[j] = x[j][col];
     }
+#ifdef __AVX512F__
+    // In the fused traversal the next dot product starts with the
+    // updated panel still in registers. Four accumulators preserve the
+    // same reduction tree as apply(). No changes to the reflector order.
+    template <bool fused, bool fma>
+    void vectorize(const Reflector *h, int count) {
+      __m512d prev{};
+      for (int k = 0; k < count; ++k) {
+        const auto &u = h[k].vector;
+        __m512d p[4]{};
+        bool update = fused && k;
+        auto subtract = [&](int j) {
+          auto row = _mm512_load_pd(x[j]);
+          auto a = _mm512_set1_pd(h[k - 1].vector[j]);
+          if constexpr (fma)
+            row = _mm512_fnmadd_pd(prev, a, row);
+          else
+            row = _mm512_sub_pd(row, _mm512_mul_pd(prev, a));
+          _mm512_store_pd(x[j], row);
+          return row;
+        };
+        auto term = [&](int j, int lane) {
+          auto row = update ? subtract(j) : _mm512_load_pd(x[j]);
+          auto a = _mm512_set1_pd(u[j]);
+          if constexpr (fma)
+            p[lane] = _mm512_fmadd_pd(a, row, p[lane]);
+          else
+            p[lane] = _mm512_add_pd(p[lane], _mm512_mul_pd(a, row));
+        };
+        if (update)
+          subtract(k - 1);
+        int j = k;
+        for (; j + 3 < dim; j += 4) {
+          term(j, 0);
+          term(j + 1, 1);
+          term(j + 2, 2);
+          term(j + 3, 3);
+        }
+        for (; j < dim; j++)
+          term(j, 0);
+        auto sum =
+            _mm512_add_pd(_mm512_add_pd(p[0], p[1]), _mm512_add_pd(p[2], p[3]));
+        prev = _mm512_mul_pd(sum, _mm512_set1_pd(h[k].tau));
+        if (!fused || k + 1 == count) {
+          for (int m = k; m < dim; m++) {
+            auto row = _mm512_load_pd(x[m]);
+            auto a = _mm512_set1_pd(u[m]);
+            if constexpr (fma)
+              row = _mm512_fnmadd_pd(prev, a, row);
+            else
+              row = _mm512_sub_pd(row, _mm512_mul_pd(prev, a));
+            _mm512_store_pd(x[m], row);
+          }
+        }
+      }
+    }
+#endif
+    void transform(const Reflector *h, int count, int mode) {
+#ifdef __AVX512F__
+      switch (mode) {
+      case 1:
+        return vectorize<false, false>(h, count);
+      case 2:
+        return vectorize<true, false>(h, count);
+      case 3:
+        return vectorize<false, true>(h, count);
+      case 4:
+        return vectorize<true, true>(h, count);
+      }
+#endif
+      apply(h, count);
+    }
     void apply(const Reflector *h, int count) {
       for (int k = 0; k < count; k++) {
         auto &u = h[k].vector;
@@ -101,6 +173,8 @@ struct Householder {
     bool separate = v.size() > dim;
     Vec first = v[0].x;
     double norm0 = sqrt(dot(first, first));
+    const char *value = getenv("NILC_PANEL");
+    int panelMode = value ? atoi(value) : 0;
     Panel panel;
     size_t indices[Panel::width];
     int count = 0, lane = 0, priorRank = 0;
@@ -168,7 +242,7 @@ struct Householder {
               prefixNorm[j] = sqrt(dot(p, p));
             }
           }
-          panel.apply(h, rank);
+          panel.transform(h, rank, panelMode);
           priorRank = rank;
         } else
           count = 0;
