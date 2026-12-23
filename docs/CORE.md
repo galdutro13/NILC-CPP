@@ -173,6 +173,18 @@ Cada painel executa três rodadas com inversão da ordem na segunda. O controle 
 
 Retire `--dry-run` para medir. Em seguida use `archive.py --prefix replica` e `benchmarks.py --prefix replica` com as opções de arquivo da seção 5. Para uma auditoria das alterações no arquivo completo, `audit_changes.py --all-replay` compara também os campos inalterados nas linhas selecionadas. O utilitário [replay_reference.py](../tools/phase2/replay_reference.py) reúne registros JSONL originais já existentes quando os IDs e os textos são idênticos. Use somente referências do mesmo ambiente e da mesma captura do banco.
 
+### Conferir as projeções e o gráfico
+
+Com os CSV do repositório, `python3 tests/release_report.py` confere a consistência dos painéis e a reprodução de `benchmarks.csv` e `projections.csv` em uma pasta temporária. A geração direta aceita caminhos novos para a saída. O gráfico usa Matplotlib 3.11.1. As tabelas numéricas usam somente a biblioteca padrão.
+
+```bash
+python3 tools/phase2/projections.py --output /tmp/nilc-projecoes.csv
+cmp reports/phase2/projections.csv /tmp/nilc-projecoes.csv
+"$PY" tools/phase2/plot.py --output /tmp/nilc-vazao.png
+```
+
+Por padrão, o cálculo dos cenários DGX usa a melhor mediana de máquina inteira sobre o milhão com o léxico do Python. A opção `--model-set historical` permite refazer a análise usando apenas o léxico anterior como origem das projeções. As linhas locais identificam a captura de cada medição.
+
 ## 6. Repetir as verificações de memória
 
 Em uma árvore de build distinta, é possível executar as provas de CPU com AddressSanitizer e UBSan. Os dois conjuntos de testes dependem dos mesmos recursos. Para a verificação de CUDA, reserve um dispositivo livre, defina o conjunto de CPUs permitido e prepare primeiro um controle de CPU para `edge`.

@@ -4,6 +4,12 @@ Biblioteca C++23 e CLI para extrair métricas linguísticas do português de doc
 
 Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o [relatório da fase 2](reports/phase2/RELATORIO.md) e o [diário de validação e desempenho](reports/phase2/PROGRESSO.md). A referência linguística é o NILC-Metrix original. Modelos, textos e saídas individuais ficam no diretório privado de trabalho.
 
+## Resultado da fase 2
+
+Na captura do léxico posterior à manutenção, as 145 métricas coincidiram com o NILC-Metrix em [60.139 textos reais](reports/phase2/extended.json) e [77 casos sintéticos](reports/phase2/synthetic-final.json). A correspondência é empírica e exige os mesmos recursos em ambas as implementações. Consulte as [contagens por métrica](reports/phase2/extended.csv) e os [tempos de ponta a ponta](reports/phase2/benchmarks.csv).
+
+Para conferir as tabelas e os vínculos do relatório sem o corpus, execute `python3 tests/release_report.py`. A validação linguística e as medições na própria máquina estão documentadas no [guia de reprodução](docs/CORE.md).
+
 ## Início rápido para core
 
 Com os recursos locais já preparados, execute na raiz do repositório. A compilação usa uma pasta separada da fase 1. O exemplo usa o léxico histórico. Confira no [guia](docs/CORE.md) como reproduzir o léxico do PostgreSQL após a manutenção.
