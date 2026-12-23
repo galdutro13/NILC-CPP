@@ -1,7 +1,11 @@
 #pragma once
 using Keys = array<int, 7>;
 using Features = array<double, 70>;
+#include "fold.hpp"
 struct Network {
+  Fold fold;
+  Keys leftId, rightId;
+  bool verify = getenv("NILC_VERIFY_NLP");
   vector<int> devices;
   static inline atomic<unsigned long long> nextId{1};
   unsigned long long revision = nextId++;
@@ -37,6 +41,8 @@ struct Network {
       l[i] = num(item(at(j, "left"), i));
       r[i] = num(item(at(j, "right"), i));
     }
+    leftId = l;
+    rightId = r;
     left = lookup(l);
     right = lookup(r);
     read(hidden, 35000);
@@ -53,6 +59,9 @@ struct Network {
       for (int k = 0; k < 26; k++)
         transition[k][j] = trans[k * 26 + j];
     }
+    if (devices.empty() && !getenv("NILC_PACK_NLP") &&
+        !getenv("NILC_EXACT_NLP"))
+      fold.build(tables, packed, offset, out, bias, trans);
     rare = num(at(j, "rare"));
     json_object_object_foreach(at(j, "words"), k, v) { words[k] = num(v); }
     for (int i = 0; i < 5; i++) {
@@ -154,20 +163,32 @@ struct Network {
     for (int j = 0; j < 26; j++)
       result[j] = logits[j] + bias[j];
   }
-  vector<int> decode(size_t n, const double *x, const double *scores) const {
+  template <bool folded = false>
+  vector<int> decode(size_t n, const double *x, const double *scores,
+                     const Keys *ids = nullptr) const {
     if (!n)
       return {};
     struct alignas(64) Trace {
       int parent[32];
+      array<double, folded ? 26 : 0> gap;
     };
     vector<Trace> back(n);
     alignas(64) array<double, 26> prev{};
     for (size_t i = 0; i < n; i++) {
       alignas(64) double cpu[26];
-      if (!scores)
+      if constexpr (folded) {
+        if (!scores) {
+          alignas(64) double h[100]{};
+          fold.apply(ids + i, offset.data(), h);
+          output(h, cpu);
+        }
+      } else if (!scores)
         dense_cpu(x + i * 70, cpu);
       alignas(64) double best[32];
+      alignas(64) double second[32];
       if (i) {
+        if constexpr (folded)
+          fill_n(second, 32, -INFINITY);
         // Keep the first predecessor in a tie, as in numpy.argmax.
         for (int j = 0; j < 32; j++)
           best[j] = prev[0] + transition[0][j];
@@ -175,12 +196,17 @@ struct Network {
 #pragma omp simd
           for (int j = 0; j < 32; j++) {
             double score = prev[k] + transition[k][j];
+            if constexpr (folded)
+              second[j] = max(second[j], min(best[j], score));
             if (score > best[j]) {
               best[j] = score;
               back[i].parent[j] = k;
             }
           }
         }
+        if constexpr (folded)
+          for (int j = 0; j < 26; j++)
+            back[i].gap[j] = best[j] - second[j];
       } else {
         for (int j = 0; j < 26; j++)
           best[j] = n == 1 ? 0. : trans[676 + j];
@@ -193,11 +219,54 @@ struct Network {
     labels.back() = max_element(prev.begin(), prev.end()) - prev.begin();
     for (size_t i = n - 1; i > 0; i--)
       labels[i - 1] = back[i].parent[labels[i]];
+    if constexpr (folded) {
+      double gap = INFINITY;
+      for (int j = 0; j < 26; j++)
+        if (j != labels.back())
+          gap = min(gap, prev[labels.back()] - prev[j]);
+      for (size_t i = 1; i < n; i++)
+        gap = min(gap, back[i].gap[labels[i]]);
+      if (verify || !(gap > fold.margin(n))) {
+        vector<double> exact;
+        exact.reserve((n + 4) * 70);
+        for (size_t i = 0; i < n + 4; i++) {
+          auto row = lookup(ids[i]);
+          exact.insert(exact.end(), row.begin(), row.end());
+        }
+        auto repeated = decode(n, exact.data(), nullptr);
+        if (gap > fold.margin(n) && repeated != labels)
+          throw logic_error("NLPNet score margin violation");
+        return repeated;
+      }
+    }
+    return labels;
+  }
+  vector<vector<int>> projected(const vector<vector<string>> &group) const {
+    Detail::Lap lap(detail);
+    vector<vector<int>> labels;
+    labels.reserve(group.size());
+    vector<Keys> keys;
+    for (auto &words : group) {
+      keys.clear();
+      keys.reserve(words.size() + 4);
+      keys.push_back(leftId);
+      keys.push_back(leftId);
+      for (auto &s : words)
+        keys.push_back(cached(s));
+      keys.push_back(rightId);
+      keys.push_back(rightId);
+      lap.mark(Detail::Features);
+      labels.push_back(
+          decode<true>(words.size(), nullptr, nullptr, keys.data()));
+      lap.mark(Detail::Decode);
+    }
     return labels;
   }
   // Each input has its own two left and right padding vectors. Discard
   // the inter-sentence windows and restart the Viterbi path at every offset.
   vector<vector<int>> predict(const vector<vector<string>> &group) const {
+    if (!fold.data.empty())
+      return projected(group);
     Detail::Lap lap(detail);
     vector<double> x;
     size_t positions = 0;
