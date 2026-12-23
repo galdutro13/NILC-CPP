@@ -1,6 +1,7 @@
 """Exercise the acceptance gates in isolation, using only synthetic data."""
 
 import csv
+import hashlib
 import json
 import os
 import pathlib
@@ -23,6 +24,7 @@ def main(work):
         "tools/metrics.py",
         "tools/phase2/signoff.py",
         "tools/phase2/trial.py",
+        "tools/phase2/query_errors.py",
     ]
     for name in files:
         (work / name).parent.mkdir(parents=True, exist_ok=True)
@@ -59,7 +61,7 @@ def main(work):
     rows[1]["values"].update(lsa_span_mean="LinAlgError", lsa_span_std="LinAlgError")
     rows[0]["values"][low] = "ValueError"
 
-    def check(label, expected, entries, twice=False):
+    def check(label, expected, entries, twice=False, proof=False):
         oracle.write_text("".join(json.dumps(row) + "\n" for row in entries))
         result = subprocess.run(
             [
@@ -68,6 +70,7 @@ def main(work):
                 label,
                 "candidate",
                 *(["sample=oracle"] * (1 + int(twice))),
+                *(["--query-errors", "evidence"] if proof else []),
             ],
             check=False,
             capture_output=True,
@@ -109,6 +112,35 @@ def main(work):
         pass
     else:
         raise AssertionError("accepted a changed document order")
+    # A PostgreSQL ValueError is acceptable only for a NULL, with evidence
+    # from the original for this exact text, document and metric.
+    text = "O ga\x00to."
+    pq.write_table(pa.table({"document_id": ids, "text": [text, "B."]}), src)
+    pq.write_table(table({**values, "cw_freq": [None, 0.0]}), cpp)
+    sql = json.loads(json.dumps(rows))
+    sql[0]["values"]["cw_freq"] = "ValueError"
+    error = "A string literal cannot contain NUL (0x00) characters."
+
+    def evidence(s=text, metric="cw_freq", message=error):
+        row = {
+            "id": ids[0],
+            "text_sha256": hashlib.sha256(s.encode()).hexdigest(),
+            "errors": {metric: message},
+        }
+        (data / "evidence.queries").write_text(json.dumps(row) + "\n")
+
+    check("sql-unconfirmed", False, sql)
+    evidence()
+    check("sql-confirmed", True, sql, proof=True)
+    evidence(s=text + "!")
+    check("sql-text", False, sql, proof=True)
+    evidence(metric="dalechall_adapted")
+    check("sql-metric", False, sql, proof=True)
+    evidence(message="another ValueError")
+    check("sql-message", False, sql, proof=True)
+    evidence()
+    pq.write_table(table({**values, "cw_freq": [float("nan"), 0.0]}), cpp)
+    check("sql-nan", False, sql, proof=True)
     print("audit gates ok")
 
 

@@ -14,11 +14,12 @@ import pathlib
 import numpy as np
 import pyarrow.parquet as pq
 from signoff import checked_name
+from query_errors import load_evidence
 from trial import CORE, D, Q, digest
 
 
-def equivalent(key, value, expected):
-    if expected == "ValueError" and key.endswith(("_min", "_max")):
+def equivalent(key, value, expected, errors=()):
+    if expected == "ValueError" and (key.endswith(("_min", "_max")) or key in errors):
         return value is None
     if expected == "LinAlgError" and key in ("lsa_span_mean", "lsa_span_std"):
         return value is None
@@ -31,11 +32,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ["label", "fold", "base", "candidate", "subset", "reference"]:
         parser.add_argument(name, type=checked_name)
+    parser.add_argument("--query-errors", type=checked_name)
     args = parser.parse_args()
     root = D / "data"
     source = root / f"{args.fold}.parquet"
     sub = root / f"{args.subset}.parquet"
     ref = root / f"{args.reference}.ref"
+    errors = (
+        load_evidence(sub, root / f"{args.query_errors}.queries")
+        if args.query_errors
+        else {}
+    )
     paths = [Q / "out" / (x + "-" + args.fold) for x in (args.base, args.candidate)]
     keys = pq.read_table(source, columns=["document_id"], use_threads=False)[0]
     old, new = [pq.read_table(fn, use_threads=False) for fn in paths]
@@ -75,8 +82,9 @@ def main():
         for offset in indices:
             j = int(offset)
             value = expected[keys[j].as_py()][key]
-            x += int(equivalent(key, before[j].as_py(), value))
-            y += int(equivalent(key, after[j].as_py(), value))
+            confirmed = errors.get(keys[j].as_py(), ())
+            x += int(equivalent(key, before[j].as_py(), value, confirmed))
+            y += int(equivalent(key, after[j].as_py(), value, confirmed))
         total += len(indices)
         old_correct += x
         new_correct += y

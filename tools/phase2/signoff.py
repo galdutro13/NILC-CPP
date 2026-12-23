@@ -31,6 +31,11 @@ def main():
         "prefix", type=checked_name, help="C++ outputs in Q/out/<prefix>-<fold>"
     )
     cli.add_argument("folds", nargs="+", help="input fold or fold=reference label")
+    cli.add_argument(
+        "--query-errors",
+        type=checked_name,
+        help="independent original database error replay in D/data",
+    )
     args = cli.parse_args()
     data = D / "data"
     (data / "phase2").mkdir(exist_ok=True)
@@ -98,6 +103,11 @@ def main():
                 ref.name,
                 out.resolve(),
                 "phase2/" + run,
+                *(
+                    [inp.resolve(), (data / f"{args.query_errors}.queries").resolve()]
+                    if args.query_errors
+                    else []
+                ),
             ],
             check=False,
         )
@@ -161,6 +171,8 @@ def main():
     }
     print(json.dumps(result))
     result["folds"] = runs
+    if args.query_errors:
+        result["query_evidence_sha256"] = digest(data / f"{args.query_errors}.queries")
     (dest / f"{args.label}.json").write_text(json.dumps(result, indent=2) + "\n")
     if result["different_cells"]:
         sys.exit(1)

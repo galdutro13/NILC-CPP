@@ -54,7 +54,11 @@ def main():
     with tempfile.TemporaryDirectory(dir=root / "state") as work:
         work = Path(work)
         source = work / "source.parquet"
-        pq.write_table(examples(), source, row_group_size=2)
+        from controls import samples
+
+        precision = examples()
+        inputs = pa.concat_tables([precision, samples()])
+        pq.write_table(inputs, source, row_group_size=2)
 
         def extract(name, *flags):
             dest = work / name
@@ -91,10 +95,25 @@ def main():
             "--prefetch",
             "0",
         )
-        assert actual[0].equals(examples()[0])
+        assert actual[0].equals(inputs[0]) and strict[0].equals(inputs[0])
         assert actual.num_columns == 146 and actual.column_names == strict.column_names
         for name in actual.column_names:
-            assert actual[name].equals(strict[name]), name
+            assert actual[name][: len(precision)].equals(
+                strict[name][: len(precision)]
+            ), name
+        for table in (actual, strict):
+            cases = {row["document_id"]: row for row in table.to_pylist()}
+            for sep in range(28, 32):
+                row = cases[f"sep_{sep}_1"]
+                assert row["words"] == 4 and row["sentences"] == 1
+                assert row["cw_freq"] is not None
+            # One and three sentences. Preserve the text and only propagate
+            # the exception to metrics depending on the failed lookup.
+            for key, count in [("nul_2", 4), ("nul_23", 7)]:
+                row = cases[key]
+                assert row["words"] == count and row["syllables_per_content_word"] > 0
+                assert row["cw_freq"] is None and row["dalechall_adapted"] is None
+                assert (row["stem_ovl"] is None) == (key == "nul_23")
         assert actual["sentences"][0].as_py() == 306
         assert "checked 306 0 5" in trace, trace
         print("core dynamic single precision, ordered batch and reference ok")

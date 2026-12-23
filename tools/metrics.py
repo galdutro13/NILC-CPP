@@ -4,7 +4,13 @@ import csv, json, math, os, sys, collections, pathlib
 import pyarrow.parquet as pq
 
 root = pathlib.Path(os.environ["D"]) / "data"
-ref, output, label = sys.argv[1:]
+ref, output, label, *evidence = sys.argv[1:]
+query_errors = {}
+if evidence:
+    from phase2.query_errors import load_evidence
+
+    source, proof = evidence
+    query_errors = load_evidence(source, proof)
 schema = pq.ParquetFile(root / output).schema_arrow
 cols = schema.names[1:]
 if cols[-3:] == ["lx_max_tokens", "lx_omitted", "lx_trees"]:
@@ -53,6 +59,7 @@ for batch in pq.ParquetFile(root / output).iter_batches(
                 c["missing_or_exception"] += 1
                 if v is None and (
                     (b == "ValueError" and k.endswith(("_min", "_max")))
+                    or (b == "ValueError" and k in query_errors.get(doc, ()))
                     or (b == "LinAlgError" and k in ("lsa_span_mean", "lsa_span_std"))
                 ):
                     continue

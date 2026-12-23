@@ -1,7 +1,9 @@
 """Rebuild the published speed table using aggregate records alone.
 
-The default selection contains every 'final-' run and the matching initial
-CPU measurements, including the initial 5k context. Do not combine unlike
+The default selection contains the 'final-' runs for the release binary
+and the matching initial CPU measurements, including the initial 5k
+context. The superseded final-core4 trials remain in experiments.csv.
+Do not combine unlike
 inputs, affinities, flags, binaries, reference controls or indices.
 """
 
@@ -115,6 +117,10 @@ def build(args):
             if args.prefix:
                 if not r["tag"].startswith(args.prefix + "-"):
                     continue
+            elif r["tag"] == "final-core4":
+                # Before the U+001C..U+001F and NUL corrections. The same
+                # workloads were run again as final-updated4 after signoff.
+                continue
             elif not r["tag"].startswith("final-") and not (
                 r["tag"] == "initial"
                 and (r["fold"], r["threads"])
