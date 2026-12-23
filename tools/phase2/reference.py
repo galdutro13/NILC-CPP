@@ -179,7 +179,11 @@ data = {
     "docs_per_s": len(ids) / (end - start),
     "worker_median_s": statistics.median(elapsed),
     "worker_max_s": max(elapsed),
-    "worker_p95_s": statistics.quantiles(elapsed, n=100, method="inclusive")[94],
+    "worker_p95_s": (
+        statistics.quantiles(elapsed, n=100, method="inclusive")[94]
+        if len(elapsed) > 1
+        else elapsed[0]
+    ),
     "sampled_peak_bytes": memory,
     "sampled_cpu_s": cpu / 1e6,
     "failed": errors,

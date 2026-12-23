@@ -6,8 +6,9 @@ import json
 import os
 import pathlib
 import re
+import shlex
 
-from trial import CORE, Q
+from trial import CORE, D, Q
 
 reports = pathlib.Path("reports/phase2")
 parser = argparse.ArgumentParser(description=__doc__)
@@ -26,6 +27,8 @@ for row in csv.DictReader((Q / "state/trials.csv").open()):
     seen.add(key)
     state = Q / "state" / key
     data = json.loads(state.with_suffix(".json").read_text())
+    command = shlex.split(data["cmd"])
+    models = pathlib.Path(command[command.index("--models") + 1]).resolve()
     stored = data["record"]
     for col, value in stored.items():
         if ("" if value is None else str(value)) != row[col]:
@@ -59,6 +62,12 @@ for row in csv.DictReader((Q / "state/trials.csv").open()):
         else None
     )
     row["run_check_wall"] = float(match[1]) if match else ""
+    # Keep paths private. The name describes the campaign directory,
+    # not a guarantee about its contents. Check the resource manifests.
+    row["model_set"] = {
+        (D / "models").resolve(): "historical",
+        (Q / "models-vacuum").resolve(): "vacuum",
+    }.get(models, "custom")
     records.append(row)
 assert records
 reports.mkdir(parents=True, exist_ok=True)

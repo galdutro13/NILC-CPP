@@ -1,0 +1,21 @@
+{
+  "fold": "p2allmillion",
+  "label": "p2allorig",
+  "cpus": "30-31",
+  "workers": 2,
+  "input_sha256": "b95a13712054d37806f4edf8bb420eb5345ad72864b91017fab5a480dbc32fd1",
+  "long_first": true,
+  "resumed": false,
+  "output_sha256": "8cb3310746e2eecf3229838f9475a9ded8a4a136f838ac202a2328b1ab4ea998",
+  "docs": 93,
+  "start": 1798054480.748035,
+  "end": 1798055522.1105952,
+  "wall_s": 1041.3625602722168,
+  "docs_per_s": 0.08930607220571612,
+  "worker_median_s": 4.7795607830630615,
+  "worker_max_s": 425.8071625099983,
+  "worker_p95_s": 64.80087926874403,
+  "sampled_peak_bytes": 2100162560,
+  "sampled_cpu_s": 2009.532745,
+  "failed": 0
+}

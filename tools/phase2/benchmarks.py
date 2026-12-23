@@ -28,6 +28,7 @@ KEYS = (
     "extra",
     "reference",
     "index",
+    "model_set",
 )
 
 
@@ -110,6 +111,7 @@ def build(args):
     seen = set()
     with args.experiments.open() as f:
         for r in csv.DictReader(f):
+            r.setdefault("model_set", "unspecified")
             if args.prefix:
                 if not r["tag"].startswith(args.prefix + "-"):
                     continue

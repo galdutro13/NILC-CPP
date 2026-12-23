@@ -1,0 +1,20 @@
+{
+  "rows": 1,
+  "metrics": 145,
+  "cells": 145,
+  "different_docs": 0,
+  "different_cells": 0,
+  "folds": [
+    {
+      "fold": "p2span3",
+      "oracle": "single-py",
+      "documents": 1,
+      "cells": 145,
+      "different_docs": 0,
+      "different_cells": 0,
+      "input_sha256": "9c6ef07f718d2331f824f1dcf17ec00110d90de92899d01a7d381b3482ffcc3d",
+      "original_sha256": "2a52d8163fd037d94abe8abd93c954853adb32edc2cf576f00d9ed20db5dbee5",
+      "result_sha256": "6a2754c6051b7b81a6414fe5acd09d9afcb97cd48178344b2bb6751ba2fe118a"
+    }
+  ]
+}

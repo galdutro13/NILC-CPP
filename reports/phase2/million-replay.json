@@ -1,0 +1,20 @@
+{
+  "rows": 93,
+  "metrics": 145,
+  "cells": 13485,
+  "different_docs": 0,
+  "different_cells": 0,
+  "folds": [
+    {
+      "fold": "p2allmillion",
+      "oracle": "p2allorig",
+      "documents": 93,
+      "cells": 13485,
+      "different_docs": 0,
+      "different_cells": 0,
+      "input_sha256": "b95a13712054d37806f4edf8bb420eb5345ad72864b91017fab5a480dbc32fd1",
+      "original_sha256": "8cb3310746e2eecf3229838f9475a9ded8a4a136f838ac202a2328b1ab4ea998",
+      "result_sha256": "07b15c6317173a7b73359568cc93d3cf74cd8f8ce89dd46fecf0ab32fb20da8b"
+    }
+  ]
+}

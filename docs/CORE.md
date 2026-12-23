@@ -105,6 +105,40 @@ O agrupamento separa os binários, os índices, o conjunto de entrada, as opçõ
 
 O [teste da auditoria](../tests/phase2_audit.py) usa apenas dados sintéticos e um diretório temporário. Ele confere a rejeição de diferenças de um ULP, falhas no esquema, IDs ausentes ou repetidos, sobreposição entre amostras, ordem alterada, NaN trocado por nulo e exceções inesperadas. O [controle dos conjuntos](../tools/phase2/fold_audit.py) relê os bytes UTF-8 dos seis arquivos principais, exige unicidade global dos IDs e dos hashes de texto e verifica a origem dos quatro recortes da campanha. Este último requer as partições privadas já preparadas, incluindo as amostras de diagnóstico.
 
+### Comparação em grande escala
+
+Para um conjunto grande sem uma referência Python integral, congele os dois resultados com o mesmo léxico e envie os documentos alterados ao original. O exemplo usa a exportação após manutenção, outro prefixo de ensaio e a topologia da máquina local. Inicie o banco de referência como na seção 2. Se não houver alterações, `changes.py` informa zero documentos e as duas chamadas seguintes que dependem do recorte são dispensáveis.
+
+```bash
+export MODELS="$Q/models-vacuum" INDEX="$Q/models-vacuum/core.idx"
+args=(p2million --models "$MODELS" --batch 8192 --prefetch 1)
+workers=(--threads 20 --cpus 8-27)
+"$PY" tools/phase2/trial.py escala-base "${args[@]}" "${workers[@]}" \
+  --exe "$Q/bin/baseline" --against escala-base --freeze
+"$PY" tools/phase2/trial.py escala-nova "${args[@]}" "${workers[@]}" \
+  --index "$INDEX" --against escala-nova --freeze
+"$PY" tools/phase2/changes.py mudancas escala-base escala-nova p2million
+"$PY" tools/phase2/reference.py mudancas mudancas-py --workers 6 --cpus 2-7 --long-first
+"$PY" tools/phase2/audit_changes.py escala-delta p2million \
+  escala-base escala-nova mudancas mudancas-py
+```
+
+Para repetir o ensaio de CPU, execute a primeira chamada abaixo. As repetições CUDA utilizam 64 CPUs lógicas e devem ocorrer na ausência de outras cargas relevantes. Em máquinas compartilhadas, restrinja a afinidade e a lista de placas aos recursos disponíveis. Confira o limite de uso por placa. No equipamento de teste, as placas com mais de 512 MiB já alocados são recusadas antes da inicialização.
+
+```bash
+"$PY" tools/phase2/trial.py escala-cpu20 "${args[@]}" "${workers[@]}" \
+  --index "$INDEX" --against escala-nova --repeat 3
+for devices in 0 0,1 0,1,2,3; do
+  "$PY" tools/phase2/trial.py escala-gpu "${args[@]}" --threads 64 --cpus 0-63 \
+    --index "$INDEX" --against escala-nova --devices "$devices" --gpu-limit 4300 --repeat 3
+done
+"$PY" tools/phase2/archive.py --prefix escala
+"$PY" tools/phase2/benchmarks.py --prefix escala \
+  --experiments reports/phase2/escala-experiments.csv --output "$Q/state/escala.csv"
+```
+
+Para alternar as configurações entre rodadas, retire `--repeat 3` e execute a sequência três vezes, invertendo a ordem na segunda. O arquivo de cada ensaio recebe uma marca de tempo única. A coincidência entre versões do C++ é um teste de regressão. Erros comuns às duas versões só podem ser identificados com uma referência independente. Por isso, use também a conferência integral do Python da seção 4 em amostras reservadas.
+
 ## 6. Repetir as verificações de memória
 
 Em uma árvore de build distinta, é possível executar as provas de CPU com AddressSanitizer e UBSan. Os dois conjuntos de testes dependem dos mesmos recursos. Para a verificação de CUDA, reserve um dispositivo livre, defina o conjunto de CPUs permitido e prepare primeiro um controle de CPU para `edge`.
