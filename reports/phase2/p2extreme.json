@@ -1,0 +1,12 @@
+{
+  "fold": "p2scale",
+  "original": "c276b55b69d4be978a2cf6e7c8b2c932772ddcd204b935200aca9ddf7521dd44",
+  "rows": 250000,
+  "partial": "p2huge",
+  "retained": 7,
+  "retained_source": "ff665702497aa2d370d16ca16c091ef7a4b0a4f02e75ca1cb74949f0e46b929a",
+  "retained_oracle": "ca2c53af19f35d9faf4814be675dc03e16068587066a0ae52729b62dda55ef58",
+  "remaining": "p2unprocessed",
+  "pending": 249993,
+  "pending_source": "7bfe1d9054e27b1a255e7d371c83e68e65e918c5452e62f9d0d58c1ea0d35ca8"
+}

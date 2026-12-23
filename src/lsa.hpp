@@ -142,6 +142,35 @@ struct SpanAnalysis {
                           << "\n";
     }
   }
+  // At n=300 the first column is zero (double). At n>300 the moving
+  // prefix can be float again. If the retained columns and the target
+  // are also float, NumPy casts the minimum-norm coefficients to float
+  // before multiplying. In a nearly dependent system this changes the
+  // projection substantially, even when the rank itself is correct.
+  void checkSinglePrefixes(const Lexicon &l) {
+    if (sentences.size() <= 301)
+      return;
+    auto end = find_if(sentences.begin() + 1, sentences.end(),
+                       [](const Embedding &v) { return !v.single; });
+    size_t stop = end - sentences.begin();
+    if (stop <= 301)
+      return;
+    Pool prefix;
+    size_t cursor = 0, next = 0, original = checks.size();
+    for (size_t n = 301; n < stop; ++n) {
+      while (cursor < endings[n - 301])
+        prefix.add(l.index, delayed[cursor++]);
+      if (prefix.promoted)
+        break;
+      while (next < original && checks[next].n < n)
+        ++next;
+      if (prefix.n && (next == original || checks[next].n != n))
+        checks.push_back({n, prefix.get()});
+    }
+    if (original && checks.size() != original)
+      inplace_merge(checks.begin(), checks.begin() + original, checks.end(),
+                    [](auto &a, auto &b) { return a.n < b.n; });
+  }
   void project(const Lexicon &l, optional<bool> gpu = nullopt) {
     try {
       if (reference && sentences.size() > 1) {
@@ -150,6 +179,7 @@ struct SpanAnalysis {
       } else {
         try {
           incremental(l, gpu);
+          checkSinglePrefixes(l);
         } catch (const RebuildSpan &) {
           exact(l);
         }
