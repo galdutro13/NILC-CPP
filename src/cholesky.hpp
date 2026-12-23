@@ -14,19 +14,21 @@ struct Cholesky {
     Tile l[blocks], x;
     double inv[dim];
     int which[dim];
+    const Vec *source[dim];
+    Vec replacement[dim];
   };
   static Context &memory() {
     thread_local auto p = make_unique_for_overwrite<Context>();
     return *p;
   }
 
-  static void cross(const __m512d *packed, const vector<Embedding> &v,
-                    const int *which, int base, int columns, __m512d *result) {
+  static void cross(const __m512d *packed, const Vec *const *source, int base,
+                    int columns, __m512d *result) {
     // 8x8 outer products.
     __m512d a[8]{};
     const Vec *p[8];
     for (int j = 0; j < 8; j++)
-      p[j] = &v[which[base + (j < columns ? j : 0)]].x;
+      p[j] = source[base + (j < columns ? j : 0)];
     for (int k = 0; k < dim; ++k) {
       auto u = packed[k];
 #pragma GCC unroll 8
@@ -56,9 +58,11 @@ struct Cholesky {
   // The sign or magnitude of a nearly cancelled Cholesky pivot does
   // not diagnose rank. Reconstruct the candidate residual from source
   // columns in double. Unresolved cases go back to QR with all columns.
-  static double residual(const Context &c, const vector<Embedding> &v, int n) {
+  static double residual(Context &c, const vector<Embedding> &v, int n) {
     const auto &target = v[c.which[n]];
-    auto x = target.x;
+    auto &x = c.replacement[n];
+    x = target.x;
+    Vec low{};
     const auto *row = c.l[n / lanes].row;
     double y[dim];
     for (int k = 0; k < n; k++)
@@ -67,14 +71,28 @@ struct Cholesky {
       auto coeff = y[j] * c.inv[j];
       if (!coeff)
         continue;
-      const auto &d = v[c.which[j]].x;
-      for (int k = 0; k < dim; k++)
-        x[k] -= coeff * d[k];
+      const auto &d = *c.source[j];
+      // Track product and subtraction errors separately. This is
+      // important when the new direction has a tiny norm.
+#pragma omp simd
+      for (int k = 0; k < dim; k++) {
+        double p = -coeff * d[k];
+        double productError = fma(-coeff, d[k], -p);
+        double sum = x[k] + p, delta = sum - x[k];
+        low[k] += (x[k] - (sum - delta)) + (p - delta) + productError;
+        x[k] = sum;
+      }
       auto *prior = c.l[j / lanes].row;
       for (int k = 0; k < j; k++)
         y[k] -= coeff * lane(prior[k], j % lanes);
     }
-    return sqrt(dot(x, x)) / target.norm;
+    for (int k = 0; k < dim; k++)
+      x[k] += low[k];
+    double norm = sqrt(dot(x, x));
+    if (norm)
+      for (auto &q : x)
+        q /= norm;
+    return norm / target.norm;
   }
   bool run(const vector<Embedding> &v, vector<double> &scores) {
     if (v.size() > dim || scores.size() + 1 != v.size())
@@ -99,13 +117,16 @@ struct Cholesky {
         continue;
       }
       seen[slot] = &x;
+      c.source[n] = &x;
       c.which[n++] = j;
     }
+    bool repair = getenv("NILC_CHOLESKY_REPAIR");
     for (int i = 0; i < n; i += lanes) {
+    restart:
       int count = min(n - i, lanes);
       auto *u = c.l[i / lanes].row;
       for (int j = 0; j < lanes; j++) {
-        auto &x = v[c.which[i + (j < count ? j : 0)]].x;
+        auto &x = *c.source[i + (j < count ? j : 0)];
         for (int k = 0; k < dim; k++)
           c.x.row[k][j] = x[k];
       }
@@ -116,7 +137,7 @@ struct Cholesky {
         bool last = k == i;
         auto *w = c.l[k / lanes].row;
         __m512d a[8];
-        cross(c.x.row, v, c.which, k, last ? count : lanes, a);
+        cross(c.x.row, c.source, k, last ? count : lanes, a);
         remove(a, u, w, k);
         for (int j = 0; j < (last ? count : lanes); j++) {
           if (last) {
@@ -124,12 +145,23 @@ struct Cholesky {
             double diag = lane(a[j], j);
             double scale = lane(accumulated, j) + diag;
             if (!(diag > scale * 1e-4)) {
+              if (c.source[i + j] != &e.x)
+                return false;
               double rel = residual(c, v, i + j);
               if (getenv("NILC_CHOLESKY_DIAG"))
                 osyncstream(cerr)
                     << "pivot " << v.size() << " " << i + j << " "
                     << diag / scale << " " << rel << " " << e.single << " "
                     << (e.x.front() == e.x.back()) << "\n";
+              if (repair && rel > 5.e-10 && rel < .02 && (i + j)) {
+                // Subtracting a linear combination of older columns
+                // preserves every later span. Retain the original target
+                // score and rebuild this tile with a normalized direction.
+                scores[c.which[i + j] - 1] =
+                    sqrt(lane(accumulated, j)) / e.norm;
+                c.source[i + j] = &c.replacement[i + j];
+                goto restart;
+              }
               if (!(rel < 1.e-14) || !(i + j))
                 return false;
               // This column is contained in the preceding span. A
@@ -140,7 +172,7 @@ struct Cholesky {
             } else {
               smallest = min(smallest, diag / scale);
               c.inv[i + j] = 1. / sqrt(diag);
-              if (c.which[i + j])
+              if (c.which[i + j] && c.source[i + j] == &e.x)
                 scores[c.which[i + j] - 1] =
                     sqrt(lane(accumulated, j)) / e.norm;
             }
