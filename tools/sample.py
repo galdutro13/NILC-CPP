@@ -5,10 +5,12 @@ from pathlib import Path
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 
 pa.set_cpu_count(4)
-phase2 = sys.argv[1:] == ["--phase2"]
+scale = sys.argv[1:] == ["--scale"]
+phase2 = sys.argv[1:] == ["--phase2"] or scale
 holdout = sys.argv[1:] == ["--holdout"] or phase2
 assert not sys.argv[1:] or holdout
 new_sizes = {"p2tune": 20000, "p2oracle": 5000, "p2test": 50000, "p2blind": 5000}
+scale_sizes = {"p2scale": 250000}
 dest = Path(os.environ["D"]) / "data"
 base = Path(os.environ["P"]) / "artifacts/full/documents.parquet"
 root = Path(
@@ -17,7 +19,9 @@ root = Path(
 
 
 def save(name, table):
-    if phase2 and name not in new_sizes:
+    if scale and name not in scale_sizes:
+        return
+    if phase2 and name not in new_sizes and name not in scale_sizes:
         return
     if holdout and not phase2 and name != "holdout":
         return
@@ -116,6 +120,12 @@ if holdout:
     sizes["holdout"] = 5000
 if phase2:
     sizes.update(new_sizes)
+if scale:
+    sizes.update(scale_sizes)
+    assert sum(sizes.values()) <= len(pool)
+    print("eligible", len(pool), file=sys.stderr, flush=True)
+    if any((dest / (n + ".parquet")).exists() for n in scale_sizes):
+        raise FileExistsError("scale fold already exists")
 sel = split(pool, sizes)
 if holdout:
     for name in ["confirm", "reserve", "extra"] + (["holdout"] if phase2 else []):
@@ -123,7 +133,13 @@ if holdout:
             pq.read_table(dest / (name + ".parquet"), columns=["document_id"])[0]
         )
     assert len(set(sum(sel.values(), []))) == sum(sizes.values())
-    sel = {name: sel[name] for name in (new_sizes if phase2 else ["holdout"])}
+    if scale:
+        for name in new_sizes:
+            assert pool.take(sel[name])[0].equals(
+                pq.read_table(dest / (name + ".parquet"), columns=["document_id"])[0]
+            )
+    selected = scale_sizes if scale else new_sizes if phase2 else ["holdout"]
+    sel = {name: sel[name] for name in selected}
 needed = {int(idx[j]) for ids in sel.values() for j in ids}
 rows = {}
 offset = 0
