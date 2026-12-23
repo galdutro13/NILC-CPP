@@ -351,6 +351,7 @@ struct Model {
     Stats stats;
     stats.vocabulary.prepare(raw.size());
     Extra extra;
+    extra.lsa.prepare(group.size(), doc.ends);
     auto &entropy = doc.entropy;
     Mean dependencies;
     Syntax syntax;

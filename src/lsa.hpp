@@ -52,20 +52,35 @@ struct Semantics {
   Pool history, paragraph;
   vector<uint32_t> delayed;
   vector<size_t> endings;
-  vector<Embedding> sentences, paras;
+  vector<Embedding> sentences;
+  std::span<const size_t> boundaries;
   Within within;
-  vector<double> adj, given, span;
+  Embedding previous;
+  bool previousSingle = false;
+  vector<double> adj, given, span, para;
+  void prepare(size_t n, std::span<const size_t> ends) {
+    boundaries = ends;
+    sentences.reserve(n);
+    given.reserve(n);
+    adj.reserve(n);
+    endings.reserve(n);
+    para.reserve(ends.size());
+    within.ends.reserve(ends.size());
+  }
+  size_t start() const { return within.ends.empty() ? 0 : within.ends.back(); }
   void add(const Lexicon &l, const vector<Token> &words) {
     Detail::Lap lap(detail);
     Pool p;
     auto before = history.get();
+    bool one = boundaries[within.ends.size()] == start() + 1;
     for (size_t k = 0; k < words.size(); k++) {
       if (!Pool::include(words[k].form))
         continue;
       auto pos = l.index.words[words[k].key].embedding;
       p.add(l.index, pos);
       history.add(l.index, pos);
-      paragraph.add(l.index, pos);
+      if (!one)
+        paragraph.add(l.index, pos);
       delayed.push_back(pos);
     }
     endings.push_back(delayed.size());
@@ -167,23 +182,35 @@ struct Semantics {
     }
   }
   void close() {
-    paras.push_back(paragraph.get());
-    paragraph = {};
+    // Only neighboring paragraphs contribute to the paragraph metric.
+    // If the paragraph has one sentence the two embeddings are identical,
+    // and two consecutive singletons already have an adjacent cosine.
+    size_t begin = start();
+    bool one = sentences.size() == begin + 1;
+    if (!one) {
+      auto current = paragraph.get();
+      if (!within.ends.empty())
+        para.push_back(
+            cosine(previousSingle ? sentences[begin - 1] : previous, current));
+      previous = move(current);
+      paragraph = {};
+    } else if (!within.ends.empty()) {
+      para.push_back(previousSingle ? adj.back()
+                                    : cosine(previous, sentences.back()));
+    }
+    previousSingle = one;
     within.close(sentences.size());
   }
   void publish(Result &m, const Lexicon &l) {
     Detail::Lap spanLap(detail);
     project(l);
     spanLap.mark(Detail::Span);
-    vector<double> pairs;
-    for (size_t i = 1; i < paras.size(); i++)
-      pairs.push_back(cosine(paras[i - 1], paras[i]));
     auto metrics = [&](string key, vector<double> &v) {
       m["lsa_" + key + "_mean"] = avg(v);
       m["lsa_" + key + "_std"] = deviation(v);
     };
     metrics("adj", adj);
-    metrics("paragraph", pairs);
+    metrics("paragraph", para);
     metrics("givenness", given);
     metrics("span", span);
     Detail::Lap lap(detail);
