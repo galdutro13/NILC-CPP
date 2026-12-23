@@ -3,6 +3,8 @@
 vector<shared_ptr<DeviceNetwork>> accelerators;
 bool verifyGpu = getenv("NILC_VERIFY_CUDA");
 bool mixed = getenv("NILC_CUDA_FLOAT");
+bool denseReplay = getenv("NILC_DENSE_REPLAY");
+bool verifyReplay = getenv("NILC_VERIFY_REPLAY");
 void upload() {
   if (devices.empty() || fold.data.empty())
     return;
@@ -63,7 +65,25 @@ vector<vector<int>> offload(span<const vector<string>> group,
     auto s = segments[i];
     auto p = predictions.data() + s.begin;
     bool replay = any_of(p, p + s.length, [](uint8_t k) { return k >= 26; });
-    if (replay || verify || verifyGpu) {
+    if (replay && !denseReplay) {
+      // Reuse the encoded words. The projected binary64 path has its own
+      // error bound and goes back to the dense model if that is inconclusive.
+      vector<Keys> host(s.length + 4);
+      auto *deviceKeys = keys.data() + s.begin + 4 * i;
+      for (size_t j = 0; j < host.size(); j++) {
+        host[j].row = deviceKeys[j].combined;
+        for (int k = 0; k < 7; k++)
+          host[j][k] = deviceKeys[j].table[k] - fold.start[k];
+      }
+      tags.push_back(decode<true>(s.length, nullptr, nullptr, host.data()));
+      if (verifyReplay || verify || verifyGpu) {
+        vector<double> exact;
+        exact.reserve((s.length + 4) * 70);
+        features(exact, group[i]);
+        if (tags.back() != decode(s.length, exact.data(), nullptr))
+          throw logic_error("projected CUDA replay mismatch");
+      }
+    } else if (replay || verify || verifyGpu) {
       vector<double> exact;
       exact.reserve((s.length + 4) * 70);
       features(exact, group[i]);

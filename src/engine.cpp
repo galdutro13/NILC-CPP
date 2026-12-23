@@ -368,7 +368,8 @@ struct Model {
                  SpanAnalysis *late, RunChecks &checks, size_t index) const {
     const auto &raw = doc.raw;
     const auto &text = doc.text;
-    if (getenv("NILC_TRACE"))
+    bool trace = getenv("NILC_TRACE");
+    if (trace)
       cerr << "DOC\n";
     double last = measure ? omp_get_wtime() : 0;
     auto mark = [&](int stage) {
@@ -409,7 +410,7 @@ struct Model {
         mark(4);
       }
       extra.sentence(lex, tokens, labels, net.tags, classes);
-      if (getenv("NILC_TRACE")) {
+      if (trace) {
         cerr << "S\n";
         for (size_t j = 0; j < tokens.size(); j++)
           cerr << tokens[j] << " "
@@ -436,7 +437,8 @@ struct Model {
       extra.finish();
       close(idx + 1);
       lap.mark(Detail::Finish);
-      mark(5);
+      if (profile == Profile::full)
+        mark(5);
     }
     auto div = [](double x, double y) { return y ? x / y : 0.; };
     auto size = [&](int i) { return double(stats.words[i].size()); };
