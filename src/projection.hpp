@@ -31,5 +31,6 @@ double singleProjection(const vector<Embedding> &cols,
   Embedding projected;
   projected.single = true;
   ranges::copy(y, projected.x.begin());
+  projected.measure();
   return cosine(current, projected);
 }

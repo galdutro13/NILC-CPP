@@ -4,6 +4,8 @@
 struct Embedding {
   Vec x{};
   bool single = false;
+  double norm = 0;
+  void measure();
 };
 struct Pool {
   Vec sum{};
@@ -33,6 +35,7 @@ struct Pool {
       v.single = !promoted;
       for (int j = 0; j < 300; j++)
         v.x[j] = promoted ? sum[j] / n : small[j] / float(n);
+      v.measure();
     }
     return v;
   }
@@ -50,11 +53,11 @@ float sdot(const Vec &a, const Vec &b) {
     r += float(a[k]) * float(b[k]);
   return r;
 }
+void Embedding::measure() {
+  norm = single ? double(sqrt(sdot(x, x))) : sqrt(dot(x, x));
+}
 double cosine(const Embedding &a, const Embedding &b) {
-  auto norm = [](const Embedding &v) {
-    return v.single ? double(sqrt(sdot(v.x, v.x))) : sqrt(dot(v.x, v.x));
-  };
-  double denom = norm(a) * norm(b);
+  double denom = a.norm * b.norm;
   if (!denom)
     return 0;
   if (a.single && b.single)
@@ -111,11 +114,12 @@ struct Semantics {
     auto v = p.get();
     size_t i = sentences.size();
     if (i) {
-      adj.push_back(cosine(sentences.back(), v));
       given.push_back(cosine(v, history.get()));
       for (size_t j = 0; j < i; j++) {
         double c = cosine(sentences[j], v);
         all.add(c);
+        if (j + 1 == i)
+          adj.push_back(c);
         if (j >= start)
           within.push_back(c);
       }
