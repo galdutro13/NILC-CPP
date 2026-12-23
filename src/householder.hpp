@@ -21,8 +21,8 @@ struct Householder {
       sum += a[j] * b[j];
     return sum;
   }
-  void transform(Vec &x) const {
-    for (int k = 0; k < rank; k++) {
+  void transform(Vec &x, int from = 0) const {
+    for (int k = from; k < rank; k++) {
       auto &u = h[k].vector;
       auto a = h[k].tau * inner(u, x, k);
 #pragma omp simd
@@ -54,17 +54,13 @@ struct Householder {
            vector<double> &scores) {
     Pool prefix;
     size_t cursor = 0;
-    for (size_t i = 0; i < v.size(); i++) {
-      if (i == dim) {
-        rank = 0;
-        for (size_t j = 1; j < i; j++) {
-          if (!v[j].norm)
-            continue;
-          Vec y = v[j].x;
-          transform(y);
-          append(y, sqrt(dot(v[j].x, v[j].x)));
-        }
-      }
+    // Past the dimension limit the first column is replaced, while
+    // columns 1..i-1 stay. Keep the first vector as a separate direction
+    // so that the main QR factorization only grows.
+    bool separate = v.size() > dim;
+    Vec first = v[0].x;
+    double norm0 = sqrt(dot(first, first));
+    for (size_t i = separate; i < v.size(); i++) {
       if (!v[i].norm)
         continue;
       if (rank == dim) {
@@ -77,7 +73,13 @@ struct Householder {
       bool complete = false;
       // After the switch to columns 1..i-1, the dynamic prefix contributes
       // at most one additional orthogonal direction, only for this target.
-      if (i > dim) {
+      if (separate && i < dim && norm0) {
+        double r = sqrt(inner(first, first, rank));
+        if (keep(r, norm0)) {
+          double c = inner(x, first, rank) / r;
+          energy += c * c;
+        }
+      } else if (i > dim) {
         while (cursor < ends[i - dim - 1])
           prefix.add(lex, ids[cursor++]);
         auto p = prefix.get();
@@ -94,7 +96,10 @@ struct Householder {
       }
       if (i)
         scores[i - 1] = complete ? 1. : sqrt(energy) / v[i].norm;
+      int prior = rank;
       append(x, sqrt(dot(v[i].x, v[i].x)));
+      if (separate && i < dim && norm0)
+        transform(first, prior);
     }
     if (getenv("NILC_SPAN_REPORT"))
       osyncstream(cerr) << "quality " << smallest << " " << largestDropped

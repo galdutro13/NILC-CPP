@@ -1,0 +1,7 @@
+delaf_words (word) 17605	0
+delaf_words (word,pos) 1958	0
+delaf_nouns (word) 64	0
+delaf_verbs (word) 1679	0
+7b50afe3bdd49470af7778a60b070cc4edeb6dc4c4064de76e4b2385ea786319  delaf.tsv
+49cd419c598d854324256b197fb9edb26d0c7bc6458504883efd2a8b08324400  hyp.tsv
+afa04e7f9c083a16ab2175d63c61639e5a8461ee02cdec5529d993ef739299b6  nouns.tsv
