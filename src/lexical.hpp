@@ -4,10 +4,12 @@ struct Term {
   vector<string> tags;
 };
 #include "rules.hpp"
+#include "conjunction.hpp"
 struct Dictionaries : Language {
   unordered_map<string, double> data[5];
   unordered_set<string> simple, indef, personal;
-  vector<string> conj[2], names;
+  vector<string> names;
+  Conjunctions conjunctions;
   unordered_map<string, vector<pair<size_t, vector<Term>>>> patterns;
   void init(string dir) {
     string files[] = {"freq", "brwac", "bra", "tep", "hyp"};
@@ -38,8 +40,12 @@ struct Dictionaries : Language {
     fill(indef, "indef");
     fill(personal, "personal");
     fill(simple, "simple");
-    fill(conj[0], "easy");
-    fill(conj[1], "hard");
+    for (int i = 0; i < 2; i++) {
+      vector<string> list;
+      fill(list, i ? "hard" : "easy");
+      for (auto &c : list)
+        conjunctions.add(c, i);
+    }
     json_object_object_foreach(at(doc.get(), "patterns"), k, v) {
       names.push_back(k);
       for (size_t i = 0; i < json_object_array_length(v); i++) {

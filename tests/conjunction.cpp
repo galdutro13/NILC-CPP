@@ -1,0 +1,30 @@
+#include <bits/stdc++.h>
+using namespace std;
+#include "conjunction.hpp"
+int main() {
+  Conjunctions c;
+  vector<string> phrases = {"e",    "e e",           "e",    "se",
+                            "se e", "a não ser que", "se e", "que se"};
+  for (size_t i = 0; i < phrases.size(); i++)
+    c.add(phrases[i], i % 2);
+  mt19937 gen(17);
+  vector<string> vocab = {"e", "se", "a", "não", "ser", "que", "e", "e", "é"};
+  for (int n = 0; n < 501; n++) {
+    vector<string> tokens;
+    string text = "  ";
+    for (int i = 0; i < n; i++) {
+      tokens.push_back(vocab[gen() % vocab.size()]);
+      text += tokens.back() + " ";
+    }
+    text += " ";
+    array<double, 2> expected{};
+    for (size_t i = 0; i < phrases.size(); i++) {
+      string pattern = " " + phrases[i] + " ";
+      for (auto j = text.find(pattern); j != string::npos;
+           j = text.find(pattern, j + pattern.size()))
+        expected[i % 2]++;
+    }
+    if (c.count(tokens) != expected)
+      return 1;
+  }
+}

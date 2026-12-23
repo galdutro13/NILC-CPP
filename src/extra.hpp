@@ -150,32 +150,21 @@ struct Extra {
         m[types[i] + "_ovl"] = div(ov[i].total, ns * (ns - 1) / 2);
     }
     Detail::Lap conjTimer(detail);
-    string joined = "  ";
     vector<double> ratios;
     double hits = 0;
     auto &words = st.words[7];
     size_t win = min(words.size(), size_t(100));
     for (size_t i = 0; i < words.size(); i++) {
-      joined += words[i] + " ";
       hits += l.personal.contains(words[i]);
       if (i >= win)
         hits -= l.personal.contains(words[i - win]);
       if (i + 1 >= win)
         ratios.push_back(hits / win);
     }
-    joined += " ";
     m["personal_pronouns"] = avg(ratios);
-    for (int i = 0; i < 2; i++) {
-      double count = 0;
-      for (auto &c : l.conj[i]) {
-        string pat = " " + c + " ";
-        for (size_t j = joined.find(pat); j != string::npos;
-             j = joined.find(pat, j + pat.size()))
-          count++;
-      }
-      m[i ? "hard_conjunctions_ratio" : "easy_conjunctions_ratio"] =
-          div(count, n);
-    }
+    auto matches = l.conjunctions.count(words);
+    m["easy_conjunctions_ratio"] = div(matches[0], n);
+    m["hard_conjunctions_ratio"] = div(matches[1], n);
     conjTimer.mark(Detail::Conjunction);
   }
 };
