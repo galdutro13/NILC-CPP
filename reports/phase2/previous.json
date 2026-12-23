@@ -1,0 +1,76 @@
+{
+  "rows": 60120,
+  "metrics": 145,
+  "cells": 8717400,
+  "different_docs": 125,
+  "different_cells": 384,
+  "folds": [
+    {
+      "fold": "p2oracle",
+      "oracle": "p2stable",
+      "documents": 5000,
+      "cells": 725000,
+      "different_docs": 1,
+      "different_cells": 2,
+      "input_sha256": "f21f8e11e0583f1d8b4f68a35dee229fc9302d38baeadca9d88f8ed0197b35cb",
+      "original_sha256": "cf5f745bdf2797474bec304524721f13d7da478cd0278a2725778e7c1321e43c",
+      "result_sha256": "0366188e1453d8b0400a1be4fc226acd9988ca2b3681aa4110164351e80e3abf"
+    },
+    {
+      "fold": "p2blind",
+      "oracle": "p2blindref",
+      "documents": 5000,
+      "cells": 725000,
+      "different_docs": 0,
+      "different_cells": 0,
+      "input_sha256": "6493ef2ed37acfb45c8305082a20e7fc9f933799c5694c5569bf6f33167b7cfb",
+      "original_sha256": "17735777df0ddf113b62eaade5cc371778f91d7d7db0452eee44b6e00a4ef967",
+      "result_sha256": "24491b9ccea6c51dfe4b6fce5a1bae2694a5744f665498556c8c223832f3065d"
+    },
+    {
+      "fold": "p2test",
+      "oracle": "p2large",
+      "documents": 50000,
+      "cells": 7250000,
+      "different_docs": 11,
+      "different_cells": 143,
+      "input_sha256": "9e19bfdad2a5b1bfd7c13fb7959b4a3eec54849c757a1a828ec8be7bb52f9162",
+      "original_sha256": "7858e8db87e3b407bda9b4ed70c4edb0686d249eebd6653c87ebc8d1c1879a39",
+      "result_sha256": "b4bb061dbd0982d571e4227b8c69bb127728bd58cc3007370bdee06651aa8d74"
+    },
+    {
+      "fold": "p2extreme",
+      "oracle": "p2extreme",
+      "documents": 7,
+      "cells": 1015,
+      "different_docs": 0,
+      "different_cells": 0,
+      "input_sha256": "ff665702497aa2d370d16ca16c091ef7a4b0a4f02e75ca1cb74949f0e46b929a",
+      "original_sha256": "ca2c53af19f35d9faf4814be675dc03e16068587066a0ae52729b62dda55ef58",
+      "result_sha256": "7ee304badf097baf433198a7882b85dded04b3c421e57ff752a20cae69913abe"
+    },
+    {
+      "fold": "p2allscale",
+      "oracle": "p2scaleorig",
+      "documents": 20,
+      "cells": 2900,
+      "different_docs": 20,
+      "different_cells": 42,
+      "input_sha256": "fa0f80ba124325c57d75730e3953005dc5979b2d55dc1a9febc1843ae3489e01",
+      "original_sha256": "6038253e14600ae3f45de71ed4811896793ad1c9dd563a8017b2216a3c7bcee2",
+      "result_sha256": "1fb4415eba70bc17b2e3de8bb9342047da3c4a14ec6f2ef6b698c2f96dc67705"
+    },
+    {
+      "fold": "p2allmillion",
+      "oracle": "p2allorig",
+      "documents": 93,
+      "cells": 13485,
+      "different_docs": 93,
+      "different_cells": 197,
+      "input_sha256": "b95a13712054d37806f4edf8bb420eb5345ad72864b91017fab5a480dbc32fd1",
+      "original_sha256": "8cb3310746e2eecf3229838f9475a9ded8a4a136f838ac202a2328b1ab4ea998",
+      "result_sha256": "6da0851be0ca5d15d06172f43071e7c0559ddb92f2132a72d74843f858206ef1"
+    }
+  ],
+  "query_evidence_sha256": "88d7a25497a6d7f29a3b3014852f89405c5ee21c128d27aab063975aaf6f76af"
+}

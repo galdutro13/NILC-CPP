@@ -33,9 +33,9 @@
     "numpy": "2.5.3"
   },
   "production": {
-    "revision": "c8bd865064147ad17a41b551d343c923bfba65de",
-    "test_suite_revision": "82cb0cb4bf83d976227a982bb69d8c1130021770",
-    "cli_sha256": "6b3ef6447768edb87e4be2ff97d6804f42938ac78ecb53dba4cd0a93f89e0dde",
+    "revision": "7186838dbc8b7e3587f69e46a175b2afc458f154",
+    "test_suite_revision": "829d5f020d272bd5a2d52fa68221bf39595aae9e",
+    "cli_sha256": "a4f4941e8518d75c434b3e6d29b9070d799e2d877031ba2fcc6860d43ca1dec8",
     "baseline_revision": "c5ac1684b2584c2fe7d85ee14d5cec5bba1c8f31",
     "baseline_cli_sha256": "d55afec5fd3c9a0abb2e0e927ae0126886d4efdf450fe32ea48547c1881de9ce",
     "cpu_flags": "-O3 -DNDEBUG -g1 -std=gnu++23 -march=native -ffp-contract=off -Wall -fopenmp",
@@ -63,5 +63,10 @@
   "env": {
     "OMP_NUM_THREADS": "1",
     "OPENBLAS_NUM_THREADS": "1"
+  },
+  "before_controls": {
+    "revision": "c8bd865064147ad17a41b551d343c923bfba65de",
+    "test_suite_revision": "82cb0cb4bf83d976227a982bb69d8c1130021770",
+    "cli_sha256": "6b3ef6447768edb87e4be2ff97d6804f42938ac78ecb53dba4cd0a93f89e0dde"
   }
 }

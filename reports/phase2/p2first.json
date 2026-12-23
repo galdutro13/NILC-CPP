@@ -8,5 +8,8 @@
   "retained_oracle": "784193c052141ef12a133344f03846d852881fe0ea48af5bfd28f557fce51e9b",
   "remaining": "p2remain",
   "pending": 31316,
-  "pending_source": "bce3504aad17100946bc30c70e072037cee99adcd57d9c5d8e7d9dd4c57ffa69"
+  "pending_source": "bce3504aad17100946bc30c70e072037cee99adcd57d9c5d8e7d9dd4c57ffa69",
+  "tail": "p2tail",
+  "pending_oracle": "cc096a822412aeedf0a614b56994d93e6e2db1d946d6973542324a24cc962e13",
+  "joined": "7858e8db87e3b407bda9b4ed70c4edb0686d249eebd6653c87ebc8d1c1879a39"
 }

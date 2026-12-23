@@ -1,0 +1,21 @@
+{
+  "fold": "p2char",
+  "label": "p2charref",
+  "cpus": "30-31",
+  "workers": 2,
+  "input_sha256": "924d479720f54a3b6a6410fd53dc55af5008cc90b0ae7d00e8699fec665c9dd7",
+  "long_first": false,
+  "resumed": false,
+  "output_sha256": "2ca9b49a7caed6eb8c6e510bd8d9d56a77ace15dbcd33e8ef52f248b107e7d4c",
+  "docs": 42,
+  "start": 1798058306.4185452,
+  "end": 1798058323.3022678,
+  "wall_s": 16.88372254371643,
+  "docs_per_s": 2.4876030680586507,
+  "worker_median_s": 0.35520809300942346,
+  "worker_max_s": 0.8596276510506868,
+  "worker_p95_s": 0.37467549757566304,
+  "sampled_peak_bytes": 1331662848,
+  "sampled_cpu_s": 22.530031,
+  "failed": 0
+}

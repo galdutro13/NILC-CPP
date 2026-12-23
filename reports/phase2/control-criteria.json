@@ -1,0 +1,32 @@
+{
+  "rows": 63,
+  "metrics": 145,
+  "cells": 9135,
+  "different_docs": 0,
+  "different_cells": 0,
+  "folds": [
+    {
+      "fold": "p2controls",
+      "oracle": "p2ctrlref",
+      "documents": 21,
+      "cells": 3045,
+      "different_docs": 0,
+      "different_cells": 0,
+      "input_sha256": "631d700facafcdaf554f2fbe7116a937567f64cba66808d8a1d68ef12f4a8c26",
+      "original_sha256": "fd3d9f3500d32a289206ab83ff3d6cd2e05bcf4f1bd5c63031fbc869ae891c7d",
+      "result_sha256": "35055fb4d8a74046c965c384b0d946251751ca2fc3072bc920bf5b46cacb9750"
+    },
+    {
+      "fold": "p2char",
+      "oracle": "p2charref",
+      "documents": 42,
+      "cells": 6090,
+      "different_docs": 0,
+      "different_cells": 0,
+      "input_sha256": "924d479720f54a3b6a6410fd53dc55af5008cc90b0ae7d00e8699fec665c9dd7",
+      "original_sha256": "2ca9b49a7caed6eb8c6e510bd8d9d56a77ace15dbcd33e8ef52f248b107e7d4c",
+      "result_sha256": "6c72e979ca64b7ccfe62a4c6de89e287ec334c5c93de6588445390e15b837b7c"
+    }
+  ],
+  "query_evidence_sha256": "88d7a25497a6d7f29a3b3014852f89405c5ee21c128d27aab063975aaf6f76af"
+}
