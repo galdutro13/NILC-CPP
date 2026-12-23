@@ -28,7 +28,22 @@ int main() {
           v = rows[i % 3];
         v.measure();
       }
-      auto expected = referenceMean(rows), actual = meanCosine(rows);
+      Within w;
+      vector<double> within;
+      for (int i = 0; i < n;) {
+        w.close(i);
+        int stop = min(n, i + 1 + int(rng() % 70));
+        for (int j = i; j < stop; j++)
+          for (int k = i; k < j; k++)
+            within.push_back(cosine(rows[k], rows[j]));
+        w.close(stop);
+        i = stop;
+      }
+      auto expected = referenceMean(rows), actual = meanCosine(rows, &w);
+      auto sigma = deviation(within);
+      if (sigma != w.stream(rows) ||
+          nearbyint(sigma * 1e5) != nearbyint(w.result(rows) * 1e5))
+        return 3;
       if (printed(expected) != printed(actual) ||
           abs(expected - actual) > 1e-12)
         return 1;

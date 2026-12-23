@@ -1,4 +1,5 @@
 #pragma once
+#include "within.hpp"
 // NILC uses float32 for an all-known sentence, including the dot product
 // when both sentences are float32. Summing the normalized vectors is not
 // equivalent in that case. Accumulate across independent pairs instead,
@@ -14,7 +15,7 @@ struct FloatPairs {
     ranges::copy(v.x, row.begin());
     norms.push_back(float(v.norm));
   }
-  double sum() const {
+  double sum(Within *within) const {
     constexpr size_t width = 16, block = 4;
     alignas(64) float panel[300][width];
     size_t n = rows.size();
@@ -41,8 +42,14 @@ struct FloatPairs {
           }
         }
         for (size_t r = 0; r < min(n - i, block); r++) {
-          for (size_t j = 0; j < min(i + r - base, width); j++)
-            total.add(p[r][j] / (norms[base + j] * norms[i + r]));
+          auto limit = min(i + r - base, width);
+          auto first = within ? within->first[i + r] : n;
+          for (size_t j = 0; j < limit; j++) {
+            double c = p[r][j] / (norms[base + j] * norms[i + r]);
+            total.add(c);
+            if (base + j >= first)
+              within->add(c);
+          }
         }
       }
     }
@@ -56,9 +63,21 @@ inline double referenceMean(const vector<Embedding> &v) {
       all.add(cosine(v[j], v[i]));
   return all.value();
 }
-double meanCosine(const vector<Embedding> &v) {
-  if (v.size() < 14)
+double meanCosine(const vector<Embedding> &v, Within *within = nullptr) {
+  if (v.size() < 14) {
+    if (within) {
+      size_t start = 0;
+      for (auto end : within->ends) {
+        for (size_t i = start; i < end; ++i)
+          for (size_t j = start; j < i; ++j)
+            within->add(cosine(v[j], v[i]));
+        start = end;
+      }
+    }
     return referenceMean(v);
+  }
+  if (within)
+    within->mixed(v);
   // Mixed and double pairs have a double dot. Factor their sum as
   // sum_i d_i . D_<i + D . S for the sums of normalized rows D and S.
   Vec doubles{}, singles{};
@@ -78,7 +97,7 @@ double meanCosine(const vector<Embedding> &v) {
       sum[k] += row.x[k] * scale;
   }
   total.add(dot(doubles, singles));
-  total.add(pairs.sum());
+  total.add(pairs.sum(within));
   double result = (total.sum + total.err) / (.5 * v.size() * (v.size() - 1));
   // Unit-norm rows bound the absolute dot error. Account for the 300
   // products and the longest prefix of additions. Keep a generous margin

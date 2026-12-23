@@ -53,8 +53,8 @@ struct Semantics {
   vector<uint32_t> delayed;
   vector<size_t> endings;
   vector<Embedding> sentences, paras;
-  size_t start = 0;
-  vector<double> within, adj, given, span;
+  Within within;
+  vector<double> adj, given, span;
   void add(const Lexicon &l, const vector<Token> &words) {
     Detail::Lap lap(detail);
     Pool p;
@@ -74,14 +74,7 @@ struct Semantics {
     size_t i = sentences.size();
     if (i) {
       given.push_back(cosine(v, before));
-      if (start == i)
-        adj.push_back(cosine(sentences.back(), v));
-      for (size_t j = start; j < i; j++) {
-        double c = cosine(sentences[j], v);
-        if (j + 1 == i)
-          adj.push_back(c);
-        within.push_back(c);
-      }
+      adj.push_back(cosine(sentences.back(), v));
     }
     lap.mark(Detail::Within);
     sentences.push_back(v);
@@ -176,7 +169,7 @@ struct Semantics {
   void close() {
     paras.push_back(paragraph.get());
     paragraph = {};
-    start = sentences.size();
+    within.close(sentences.size());
   }
   void publish(Result &m, const Lexicon &l) {
     Detail::Lap spanLap(detail);
@@ -194,8 +187,8 @@ struct Semantics {
     metrics("givenness", given);
     metrics("span", span);
     Detail::Lap lap(detail);
-    m["lsa_all_mean"] = meanCosine(sentences);
-    m["lsa_all_std"] = deviation(within);
+    m["lsa_all_mean"] = meanCosine(sentences, &within);
+    m["lsa_all_std"] = within.result(sentences);
     lap.mark(Detail::Pairs);
   }
 };
