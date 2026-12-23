@@ -1,35 +1,66 @@
-# NILC-CPP — relatório de execução parcial
+# NILC-CPP — relatório de validação
 
-Referência congelada conforme README. A unidade de processamento é o documento completo. As métricas foram implementadas em C++23. Não foram medidas GPUs até este marco. A aprovação final depende da validação em dados independentes.
+## Resultado e escopo
 
-## Medições
+O perfil full implementa as 152 métricas locais de no_palavras_metrics. O perfil core cobre 145 delas. As 48 métricas que exigem PALAVRAS estão identificadas no [catálogo](catalog.csv) e ficam fora do escopo executável desta campanha. A referência é a revisão 5416e430747530e0054a45259329a306d37c8b69 do NILC-Metrix com os recursos locais da PoC. O processamento de produção é nativo. O conversor e a referência utilizam ferramentas externas.
 
-* Os 12 casos oficiais passaram em 152 métricas, ou 1.824 pares. Nos 208 casos de borda, a chamada completa original falhou duas vezes com ValueError, em entradas cujo conteúdo limpo ficou vazio. Os demais 206 documentos passaram no teste inicial das 152 métricas.
-* O conjunto reserve tem 5.000 documentos, 455.195 sentenças e 4.138.159 palavras pelas contagens nativas. A mediana é 378,5 palavras. O percentil 99 é 7.486,13 e o máximo é 38.762.
-* Perfil core de 145 métricas em reserve. A primeira execução apresentou uma diferença de 0,00001 em personal_pronouns. Após reproduzir o arredondamento NumPy, [a reexecução](reserve-core-v2.csv) passou em todos os pares comparáveis. Em um documento, 14 campos reproduziram o caso excepcional com nulo. Esses campos não contam como igualdades numéricas. Os resultados desta reexecução são de regressão.
-* A referência core levou 1.089,87 s com 15 processos, incluindo a preparação do contêiner e a transferência da entrada e da saída pelo adaptador. O nativo corrigido levou 30,67 s com oito threads, incluindo encerramento, ou cerca de 163 documentos/s. Pico de RSS nativo de 3.396.404 KiB. A razão observada de aproximadamente 35,5 vezes envolve diferenças de paralelismo, serialização e carga concorrente. Não é um ensaio controlado do efeito da linguagem.
-* No perfil full, [a amostra de diagnóstico](pilot-pcfg.csv) de 64 documentos passou após as correções no analisador. A seleção por ordem de conclusão favorece documentos curtos e é inadequada para extrapolar vazão.
+**A equivalência integral ainda não está demonstrada.** Em reserve, 146 métricas coincidiram em todos os documentos comparáveis. As outras seis dependem do LX-Parser. Em uma máquina, o perfil full levou 134,07 s na mediana de três execuções de 5.000 documentos com 28 threads. A taxa de 37,29 documentos/s projeta cerca de 310 dias por bilhão. A amostra foi usada para diagnóstico e correção, portanto os números de equivalência nessa partição são de regressão.
 
-## Projeções
+## Critérios e resultados por métrica
 
-Por simples proporcionalidade, o perfil core a 5.000 documentos por 30,67 s levaria aproximadamente 71 dias para um bilhão, repetindo a mesma carga e os mesmos custos por lote. A estimativa não inclui falhas, capacidade distribuída, transferência remota nem alteração na composição do corpus. Não extrapolar para as 152 métricas.
+A comparação alinha os IDs, exige o mesmo conjunto de colunas e compara os números após o arredondamento original de cinco casas. Não há margem numérica adicional. Casos em que o código Python usa NumPy exigem arredondamento diferente da conversão decimal de Python. A comparação distingue NaN, zero, erro da referência e nulo. O erro relativo interno da reconstrução PCFG serve para escolher ramos da árvore e não constitui tolerância do teste de saída.
 
-## Riscos em investigação
+| Conjunto | Documentos | Resultado |
+|---|---:|---|
+| [Oficiais](release-official.csv) | 12 | 1.824 de 1.824 pares iguais |
+| [Unicode e frações](release-unicode.csv) | 12 | 1.824 de 1.824 pares iguais |
+| [Casos de borda](release-edge.csv) | 208 | 206 documentos iguais e duas exceções da referência |
+| [Reserve full](release-full.csv) | 5.000 | 4.977 iguais, 22 com diferenças e um ValueError da referência |
+| [Reserve core](release-core.csv) | 5.000 | 724.979 números iguais, sete NaN coincidentes e 14 ValueError isolados com nulo nativo |
 
-A busca por constituintes e a projeção LSA podem crescer acentuadamente em entradas longas. A implementação atual recorre à PCFG para sentenças acima de 190 posições com marcador de fronteira. Acima de 700 posições, o limite do gráfico pode ocasionar omissão da sentença nas seis métricas de constituintes. A CLI avisa ao final. NILC_STRICT_LX=1 interrompe em vez de aceitar essa condição. Esses limites aproximam a pressão de memória do analisador Java e ainda precisam de validação. O custo de transferências CUDA e a escalabilidade com várias GPUs permanecem sem medição.
+Em full, 759.745 de 759.848 pares comparáveis coincidiram, ou 99,9864%. A concordância integral por documento foi de 99,56% entre os comparáveis. Os 152 campos do documento com exceção não entram nesses denominadores. A chamada isolada de core permitiu identificar 14 falhas de extremo de distribuição vazia em um documento. Esse mapeamento de exceção para nulo é uma convenção de representação.
+
+| Métrica full | Divergências em 4.999 documentos | Maior diferença absoluta |
+|---|---:|---:|
+| frazier | 22 | 8,42857 |
+| yngve | 22 | 3,71305 |
+| mean_noun_phrase | 22 | 5,04642 |
+| std_noun_phrase | 22 | 55,63093 |
+| max_noun_phrase | 14 | 440 |
+| min_noun_phrase | 1 | 1 |
+
+## Diagnóstico das diferenças
+
+Nos 22 documentos divergentes houve omissão ou interrupção de árvores na referência. As [repetições da JVM](lx-replay.txt) mostram 17 casos com OutOfMemoryError e cinco com menos árvores mesmo com código de retorno zero. A tabela inclui também um controle sem divergência. Em um caso de 427 sentenças a JVM devolveu 216 e 185 árvores em duas tentativas. O teste de [limites sintéticos](limits.txt) mostrou que o comprimento sozinho não determina a falha.
+
+No [controle suplementar](heap-control.txt), alterando apenas o limite de heap do comando Java de 500 para 2.048 MiB, todas as seis métricas passaram em 20 dos 22 documentos. Nos outros dois a JVM com mais memória entregou mais árvores que o nativo. O controle não altera a referência usada para aprovação. Não se deve atribuir as divergências a ruído de ponto flutuante.
+
+A [auditoria](full5000-audit.csv) registrou 25 sentenças omitidas por excederem a capacidade nativa em 17 documentos. Três dos 17 aparecem também entre os 22 divergentes. Recomenda-se usar --audit 1 e tratar separadamente documentos com omissões. O maior comprimento PTB foi 4.279 tokens. A capacidade atual é de 699 tokens mais o marcador de fronteira. O analisador usa somente a gramática PCFG quando o comprimento com fronteira supera 190. NILC_STRICT_LX=1 falha se a capacidade máxima for ultrapassada. A equivalência fora do domínio testado permanece em aberto.
+
+## Desempenho medido
+
+Máquina com AMD Ryzen Threadripper PRO 7975WX e quatro RTX 4000 Ada. CPU limitada aos processadores lógicos 2–29 nos ensaios e 0–1 para o banco da referência. O processamento cobre leitura, inicialização de modelos, extração, escrita e encerramento do processo. Cada execução nativa lê e grava Parquet local. A referência usa um adaptador para entrada e saída JSON e um contêiner com o ambiente original. Os 5.000 documentos de reserve somam 455.195 sentenças e 4.138.159 palavras segundo o nativo. Mediana de 378,5 palavras, percentil 99 de 7.486,13 e máximo de 38.762. Não houve truncamento dos documentos de entrada.
+
+| Perfil e execução | Documentos | Tempo externo em s | Documentos/s | Pico de memória em GiB |
+|---|---:|---:|---:|---:|
+| Original full, 12 processos | 5.000 | 12.305 | 0,406 | 14,08 no grupo de controle |
+| Full, 12 threads | 5.000 | 204,50 | 24,45 | 6,79 RSS |
+| Full, 16 threads | 5.000 | 167,39 | 29,87 | 7,77 RSS |
+| Full, 28 threads | 5.000 | 134,07 | 37,29 | 8,93 RSS |
+| Core, 28 threads | 5.000 | 10,03 | 498,50 | 3,53 RSS |
+
+As linhas nativas usam a mediana do tempo e o maior RSS entre três execuções. O grupo de controle da [referência](reference-full.json) inclui JVMs e exclui o banco externo. RSS do processo nativo e memória do grupo têm definições distintas. A execução longa do original teve concorrência com a fase de desenvolvimento. As razões observadas de 60,17 vezes com 12 threads e 91,78 vezes com 28 incorporam concorrência, inicialização e serialização. Não representam um ganho isolado da linguagem. O ensaio core original por métricas isoladas levou 1.089,87 s com 15 processos. Seu protocolo difere da chamada integral full.
+
+No [ensaio pareado](reference-paired.json) sem a outra implementação em execução, o mesmo prefixo aleatório fixo de 256 documentos levou 1.270 s em um ensaio com 12 processos originais, contra mediana de 14,49 s em três execuções nativas com 12 threads. A razão de 87,65 vezes é sensível ao documento mais lento. As 256 saídas originais se repetiram integralmente. Na [curva de escala](scaling.csv) o full de 256 documentos atinge a melhor mediana em 16 threads. Para 5.000, o melhor resultado medido foi com 28. Os ensaios não incluem distribuição entre máquinas.
+
+Os [18 ensaios de leitura e lotes](io5k.csv) fundamentaram o padrão de 2.048 documentos e leitura síncrona. As 48 execuções de escala estão em [core](scaleCore.csv), [full curto](scaleFull.csv) e [full longo](longFull.csv). A ordem das configurações foi pseudoaleatória dentro de cada rodada. Os pontos adicionais de 12 threads no teste curto e 16 no longo foram executados depois. O programa verificou igualdade das saídas nativas e ordem dos documentos entre configurações.
+
+## Gargalos e projeção
+
+Na execução mediana de 28 threads, o LX acumulou 2.846 segundos dos trabalhadores, cerca de 94% do total instrumentado. O NLPNet acumulou 29,14 segundos. Esses intervalos simultâneos não são tempo de parede. O gráfico sintático e a fila de busca dominam o custo, principalmente em sentenças longas. Acelerar apenas o NLPNet tem alcance limitado no perfil full.
+
+A projeção divide um bilhão pela taxa observada, repetindo a mesma distribuição de tamanhos, armazenamento local e custo de inicialização a cada 5.000 documentos. O perfil full com 28 threads levaria 310,35 dias, com faixa de 309,70 a 317,29 dias entre a melhor e a pior execução. O core levaria cerca de 23,22 dias e exclui sete métricas. Não houve ensaio de um bilhão. As projeções não incorporam falhas, movimentação remota, variações de corpus, recálculos ou escala distribuída. Corresponder à vazão projetada não elimina a ressalva de equivalência.
 
 ## Rastreabilidade
 
-Em benchmarks.txt, cada linha traz o identificador, revisão de base, threads, documentos, segundos internos, taxa interna, tempo de parede externo em segundos, RSS máximo em KiB, tempo de usuário e de sistema em segundos, bytes de saída e opções. Em reference.txt o RSS e os tempos de CPU são do adaptador externo. Para o uso do contêiner, consultar D/state/validation.usage. Os primeiros experimentos foram realizados com alterações locais entre commits. Os relatórios por métrica preservam separadamente as tentativas anteriores às correções.
-
-## Marco intermediário da campanha full
-
-A execução 3d1be70 usou 12 threads, lotes de 512 e prefetch. Processou 5.000 documentos em 516,38 segundos externos, com RSS máximo de 6.839.496 KiB. A taxa de 9,68 documentos por segundo inclui leitura e escrita locais. Houve concorrência com a referência e com outra execução nativa. Foram omitidas 25 sentenças pelo limite de memória do gráfico. Os tempos somados, em segundos por componente, foram 8,42 no pré-processamento, 4,13 no modelo de língua, 43,26 no NLPNet, 5.258,55 no LX, 128,81 no Malt e 129,63 nas demais métricas. Essa execução ainda não está homologada.
-
-Na [comparação parcial](interim2.csv), 641 de 644 documentos coincidiram integralmente. Após ajustar o tratamento de símbolos monetários consecutivos, frações e hífen invisível, [dois dos três casos divergentes](corrected2.csv) passaram. O terceiro corresponde a uma interrupção por falta de memória da JVM. O [teste de 12 entradas sintéticas](unicode.csv) passou em todas as 152 métricas.
-
-## Controle de memória do original
-
-Na revisão e93aec0, 2.191 dos primeiros 2.195 documentos comparados passaram nas 152 métricas. Os quatro documentos divergentes tiveram a execução do LX-Parser interrompida com OutOfMemoryError, evento reproduzido duas vezes em cada documento com 500 MiB de heap. [Repetições](lx-replay.txt). No [controle suplementar](heap-control.txt) com 2.048 MiB de heap, o original gerou as 301, 55, 122 e 160 árvores esperadas e as seis métricas de constituintes coincidiram em todos os quatro documentos. Os valores desse controle não substituem as saídas da implementação original congelada. Cada linha do controle mostra etiqueta, índice, número de sentenças, árvores da JVM, árvores do nativo e número de campos divergentes.
-
-Na primeira oportunidade de uso de uma GPU, a compilação CUDA passou nos [12 casos oficiais](official-gpu-0.csv). Os 6,06 segundos externos com quatro threads e uma GPU incluem carregamento, escrita e encerramento. O volume é insuficiente para inferir ganho sustentado ou escalabilidade.
+Os [hashes dos conjuntos](folds.txt), [recursos](models.sha256), [decisões](../docs/DECISOES.md), [diário](progress.tsv), [tempos brutos](benchmarks.txt) e [marcos anteriores](HISTORICO.md) permitem refazer os ensaios. O hash do executável consta das tabelas de escala e do protocolo de validação independente. Os conjuntos privados de textos, diferenças individuais e contadores de execução ficam no scratch. O registro de protótipos anteriores não representa desempenho da versão final.

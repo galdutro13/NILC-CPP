@@ -12,7 +12,7 @@ bash tools/oracle.sh "$fold" full "$workers" "$tag" &
 pid=$!
 while kill -0 "$pid" 2>/dev/null; do
  now=$(date +%s)
- rows=$(wc -l < "$D/data/$tag.ref.tmp" 2>/dev/null || echo 0)
+ rows=$(wc -l 2>/dev/null < "$D/data/$tag.ref.tmp" || echo 0)
  printf '%s %s\n' "$now" "$rows" >> "$out.progress"
  if (( now-$(cat "$D/state/start") >= 172500 )); then docker stop "$RUNNAME"; break;fi
  docker exec "$RUNNAME" sh -c 'cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory/memory.max_usage_in_bytes 2>/dev/null' >> "$out.usage" 2>/dev/null || true
