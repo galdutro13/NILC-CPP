@@ -2,7 +2,6 @@
 #include "gpu_pairs.hpp"
 #include <omp.h>
 #include <lm/model.hh>
-#include <util/tokenize_piece.hh>
 #include <python/score_sentence.hh>
 #include "nilc/engine.hpp"
 #include "index.hpp"
@@ -105,7 +104,6 @@ struct Punkt {
 #include "penn.hpp"
 #include "normalizer.hpp"
 #include "clean.hpp"
-#include "entropy.hpp"
 } // namespace
 #include "tag.hpp"
 #include "stats.hpp"
@@ -179,7 +177,7 @@ struct Model {
   Profile profile;
   Malt malt;
   LX lx;
-  Entropy language;
+  unique_ptr<lm::base::Model> language;
   Lexicon lex;
   Network net;
   vector<PartOfSpeech> classes;
@@ -251,7 +249,7 @@ struct Model {
       malt.load(dir);
       lx.load(dir);
     }
-    language.load(dir + "/lm.bin");
+    language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
     net.load(j, dir + "/weights");
     for (const auto &t : net.tags)
       classes.emplace_back(t);
@@ -346,8 +344,9 @@ struct Model {
       if (verifyText && clean != Clean::reference(sent))
         throw logic_error("KenLM input mismatch");
       if (clean.characters)
-        doc.entropy.add(-1. / clean.characters *
-                        language.score(clean.text.c_str()));
+        doc.entropy.add(
+            -1. / clean.characters *
+            lm::base::ScoreSentence(language.get(), clean.text.c_str()));
     }
   }
   Result analyze(const Document &doc, span<const vector<string>> group,
