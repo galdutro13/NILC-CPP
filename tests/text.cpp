@@ -9,6 +9,8 @@ using namespace std;
 #include <unicode/uchar.h>
 #include <unicode/unistr.h>
 #include "clean.hpp"
+#include "byte_set.hpp"
+#include "punctuation.hpp"
 int main() {
   Penn tok;
   for (auto [pattern, replacement] : Penn::expected)
@@ -27,6 +29,7 @@ int main() {
   if (dependent.compiled || dependent.apply("abc") != "dddddd")
     return 4;
   auto test = [&](const string &s) {
+    Punctuation p(s, true);
     if (!s.contains('\n') && Clean::apply(s) != Clean::reference(s)) {
       cerr << "KenLM clean " << quoted(s) << "\n";
       exit(6);
@@ -74,6 +77,50 @@ int main() {
       s += chars[c];
     }
     test(s);
+  }
+  Regex whitespace(R"(\s)");
+  for (UChar32 c = 0; c <= 0x10ffff; ++c) {
+    if (c >= 0xd800 && c <= 0xdfff)
+      continue;
+    char text[4];
+    int n = 0;
+    U8_APPEND_UNSAFE(text, n, c);
+    bool found = false;
+    whitespace.scan(string_view(text, n), [&](auto, int) { found = true; });
+    if (found != Punctuation::space(c))
+      return 9;
+  }
+  vector<string> ws = {" ",      "\t",     "\n",     "\r",     "\f",
+                       "\v",     "\u00a0", "\u1680", "\u180e", "\u2000",
+                       "\u2028", "\u2029", "\u202f", "\u205f", "\u3000",
+                       "\ufeff", "\u001c", "\u0085"};
+  unordered_map<uint32_t, string> seen;
+  string t;
+  for (auto &w : ws)
+    for (auto &v : ws)
+      t += w + "-" + v + "-–.,.?!:)—...(-" + v + "--" + w + "........";
+  Punctuation p(t, true);
+  auto matches = Punctuation::pattern().split(t);
+  for (size_t i = 0; i < p.ids.size(); ++i) {
+    if (p.ids[i] >= p.vocabulary() ||
+        seen.try_emplace(p.ids[i], matches[i]).first->second != matches[i])
+      return 7;
+  }
+  mt19937 rng(2718);
+  for (int j = 0; j < 300; ++j) {
+    nilc::ByteSet bs;
+    for (int i = 0; i < 127; ++i)
+      bs.add(rng() & 255);
+    string bytes;
+    for (int i = 0; i < 512 + j; ++i)
+      bytes.push_back(char(rng()));
+    vector<size_t> actual, expected;
+    bs.each(bytes, [&](size_t i) { actual.push_back(i); });
+    for (size_t i = 0; i < bytes.size(); ++i)
+      if (bs.contains(bytes[i]))
+        expected.push_back(i);
+    if (actual != expected)
+      return 8;
   }
   // An arbitrary change to the exported rules must disable specialization.
   tok.add("x", "y");

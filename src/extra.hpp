@@ -1,6 +1,7 @@
 #pragma once
 #include "lsa.hpp"
 #include "readability.hpp"
+#include "punctuation.hpp"
 struct Extra {
   Readability read;
   Semantics lsa;
@@ -119,11 +120,20 @@ struct Extra {
     m["oblique_pronouns_ratio"] = div(oblique, pro);
     m["dialog_pronoun_ratio"] =
         div(dialog, st.persons[0] + st.persons[1] + st.persons[2]);
-    static const Regex punct(R"(\.\.+|\s+\-|\-\s+|[.!(),:;?—–])");
     Detail::Lap lap(detail);
-    auto marks = punct.split(raw);
-    m["punctuation_diversity"] = mattr(marks);
-    m["punctuation_ratio"] = div(marks.size(), tokens);
+    if (getenv("NILC_LEGACY_PUNCT")) {
+      auto marks = Punctuation::pattern().split(raw);
+      m["punctuation_diversity"] = mattr(marks);
+      m["punctuation_ratio"] = div(marks.size(), tokens);
+    } else {
+      bool verify = getenv("NILC_VERIFY_TEXT");
+      Punctuation p(raw, verify);
+      auto score = mattr(p.ids, p.vocabulary());
+      if (verify && mattr(Punctuation::pattern().split(raw)) != score)
+        throw logic_error("punctuation diversity mismatch");
+      m["punctuation_diversity"] = score;
+      m["punctuation_ratio"] = div(p.ids.size(), tokens);
+    }
     lap.mark(Detail::Punctuation);
     string types[] = {"arg", "stem", "cw"};
     for (int i = 0; i < 3; i++) {

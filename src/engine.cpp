@@ -1,3 +1,4 @@
+#include "byte_set.hpp"
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"
 #include "gpu_span.hpp"
