@@ -21,7 +21,7 @@ if [[ $cuda == ON ]]; then
     exit 1
   }
   options+=("-DCMAKE_CUDA_COMPILER=$nvcc" "-DCMAKE_CUDA_HOST_COMPILER=$host")
-  # CUDA 13.1 and glibc 2.42 can disagree on the exception specifier
+  # CUDA 13.1 and recent glibc can disagree on the exception specifier
   # for rsqrt. Only adjust a private copy of the CUDA headers.
   headers="$(dirname "$(dirname "$(realpath "$nvcc")")")/include"
   math=/usr/include/x86_64-linux-gnu/bits/mathcalls.h

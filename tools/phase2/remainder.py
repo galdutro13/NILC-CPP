@@ -64,18 +64,18 @@ def main():
             raise ValueError("unknown or missing ID")
         pq.write_table(table.filter(matches), kept)
         pq.write_table(table.filter(pc.invert(matches)), rest)
-        data = dict(
-            fold=args.fold,
-            original=digest(source),
-            rows=len(keys),
-            partial=args.partial,
-            retained=len(seen),
-            retained_source=digest(kept),
-            retained_oracle=digest(part),
-            remaining=args.remaining,
-            pending=len(keys) - len(seen),
-            pending_source=digest(rest),
-        )
+        data = {
+            "fold": args.fold,
+            "original": digest(source),
+            "rows": len(keys),
+            "partial": args.partial,
+            "retained": len(seen),
+            "retained_source": digest(kept),
+            "retained_oracle": digest(part),
+            "remaining": args.remaining,
+            "pending": len(keys) - len(seen),
+            "pending_source": digest(rest),
+        }
     else:
         data = json.loads(report.read_text())
         if (

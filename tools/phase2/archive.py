@@ -1,17 +1,25 @@
 """Validate and publish aggregate-only performance records from local trials."""
 
+import argparse
 import csv
 import json
-import pathlib
 import os
+import pathlib
 import re
 
-from trial import Q, CORE
+from trial import CORE, Q
 
 reports = pathlib.Path("reports/phase2")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--prefix", help="only this benchmark label and its variants")
+options = parser.parse_args()
+if options.prefix and not re.fullmatch(r"[a-zA-Z0-9_-]+", options.prefix):
+    parser.error("invalid label")
 records = []
 seen = set()
 for row in csv.DictReader((Q / "state/trials.csv").open()):
+    if options.prefix and not row["tag"].startswith(options.prefix + "-"):
+        continue
     key = row["label"]
     if not re.fullmatch("[a-zA-Z0-9_-]+", key) or key in seen:
         raise ValueError(key)
@@ -44,7 +52,8 @@ for row in csv.DictReader((Q / "state/trials.csv").open()):
     )
     records.append(row)
 assert records
-path = reports / "experiments.csv"
+reports.mkdir(parents=True, exist_ok=True)
+path = reports / ((options.prefix + "-" if options.prefix else "") + "experiments.csv")
 tmp = path.with_suffix(".tmp")
 with tmp.open("w") as dest:
     w = csv.DictWriter(dest, records[0].keys(), lineterminator="\n")

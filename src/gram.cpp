@@ -48,6 +48,8 @@ void GramModel::load(const std::string &file, const lm::base::Model &model) {
       util::ProbingHashTable<lm::ngram::detail::ProbEntry, util::IdentityHash>;
   static_assert(sizeof(lm::ProbBackoff) == sizeof(Value));
   static_assert(sizeof(ProbingVocabularyEntry) == sizeof(Cell<Id>));
+  static_assert(alignof(BackoffValue::ProbingEntry) <= 4);
+  static_assert(offsetof(BackoffValue::ProbingEntry, value) == 8);
   static_assert(sizeof(BackoffValue::ProbingEntry) == sizeof(Cell<Value>));
   static_assert(sizeof(lm::ngram::detail::ProbEntry) == sizeof(Cell<float>));
   data.vocabulary = table<Id>(p, Vocab::Size(n[0], config.probing_multiplier));

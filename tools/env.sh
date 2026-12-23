@@ -5,7 +5,7 @@ export S=${S:-/scratch/user/gregassagraf/poc_mestrado/nilc_metrix_comparison}
 export P=${P:-$(realpath ../poc_mestrado)}
 export N=$S/nilc
 export IMG=sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65
-export PY=$P/.venv/bin/python
+export PY=${PY:-$P/.venv/bin/python}
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 mkdir -p "$D"/{state,build,data,models}
 ref(){

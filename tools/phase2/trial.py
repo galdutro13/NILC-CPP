@@ -1,6 +1,7 @@
 """Run and verify complete core extracts. All document-level data stay on scratch."""
 
 from __future__ import annotations
+
 import argparse
 import csv
 import fcntl
@@ -13,6 +14,7 @@ import shlex
 import signal
 import subprocess
 import time
+
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -141,21 +143,21 @@ def trial(args, fold, rep):
         settings["index_sha"] = digest(pathlib.Path(args.index))[:20]
     if args.span_solver:
         settings["span_solver"] = args.span_solver
-    record = dict(
-        label=label,
-        tag=args.tag,
-        fold=fold,
-        rep=rep,
-        threads=args.threads,
-        cpus=cpu,
-        batch=args.batch,
-        prefetch=args.prefetch,
-        devices=args.devices,
-        binary_sha256=digest(exe),
-        input_sha256=digest(inp),
-        extra=json.dumps(settings, sort_keys=True),
-        load1=os.getloadavg()[0],
-    )
+    record = {
+        "label": label,
+        "tag": args.tag,
+        "fold": fold,
+        "rep": rep,
+        "threads": args.threads,
+        "cpus": cpu,
+        "batch": args.batch,
+        "prefetch": args.prefetch,
+        "devices": args.devices,
+        "binary_sha256": digest(exe),
+        "input_sha256": digest(inp),
+        "extra": json.dumps(settings, sort_keys=True),
+        "load1": os.getloadavg()[0],
+    }
     if devices:
         # Utilization reports a trailing interval. A finished trial can
         # still contribute a busy sample after it has freed all memory.
@@ -207,10 +209,10 @@ def trial(args, fold, rep):
     user, sys, rss = map(float, m.groups())
     find = lambda key: (
         float(m[1])
-        if (m := re.search(r"(?:^| )" + key + r"=([0-9.e+-]+)", raw, re.M))
+        if (m := re.search(r"(?:^| )" + key + r"=([0-9.e+-]+)", raw, re.MULTILINE))
         else None
     )
-    cli = re.search(r"^(\d+) ([0-9.e+-]+) ([0-9.e+-]+)$", raw, re.M)
+    cli = re.search(r"^(\d+) ([0-9.e+-]+) ([0-9.e+-]+)$", raw, re.MULTILINE)
     if int(cli[1]) != n:
         raise RuntimeError("count mismatch")
     elapsed = float(cli[2])
@@ -242,7 +244,12 @@ def trial(args, fold, rep):
         )
     with open(str(stamp) + ".json", "w") as f:
         json.dump(
-            dict(cmd=shlex.join(cmd), record=record, gpu=samples, differences=diff),
+            {
+                "cmd": shlex.join(cmd),
+                "record": record,
+                "gpu": samples,
+                "differences": diff,
+            },
             f,
             indent=2,
         )

@@ -2,9 +2,9 @@
 
 import argparse
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -13,9 +13,20 @@ import pyarrow.parquet as pq
 def examples():
     # Mixed lengths, a zero sentence, a promoted prefix, and later all-known
     # rows. Use the same deterministic documents in Python and C++.
-    words = (
-        "Casa Livro Vento Gato Escola Rua Cidade Água Terra Lago Mundo Escola".split()
-    )
+    words = [
+        "Casa",
+        "Livro",
+        "Vento",
+        "Gato",
+        "Escola",
+        "Rua",
+        "Cidade",
+        "Água",
+        "Terra",
+        "Lago",
+        "Mundo",
+        "Escola",
+    ]
     line = [words[i % len(words)] + "." for i in range(312)]
     tail = ["Casa livro.", "Rua terra.", "Tempo.", "Flor.", "Noite.", "Vida."]
     samples = {
