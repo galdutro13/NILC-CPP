@@ -5,7 +5,7 @@ struct Clean {
   string text;
   size_t characters = 0;
   bool operator==(const Clean &) const = default;
-  static Clean reference(const string &sent) {
+  static Clean reference(string_view sent) {
     static const Regex quotes("``"), nums(R"(\d+([,.]\d*)?)"),
         parens(R"(\(.*?\))"), invalid(R"([^\x{0}-\x{FF}]|(?!(?:%))\p{P})"),
         spaces(R"([ \t]+)"), trim(R"(^\s+|\s+$)");
@@ -20,7 +20,7 @@ struct Clean {
     r.characters = icu::UnicodeString::fromUTF8(r.text).countChar32();
     return r;
   }
-  static Clean apply(const string &sent) {
+  static Clean apply(string_view sent) {
     static const auto punct = [] {
       array<bool, 256> p{};
       for (int i = 0; i < 256; i++)

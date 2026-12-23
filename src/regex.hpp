@@ -1,6 +1,8 @@
 #pragma once
 struct Regex {
   shared_ptr<pcre2_code> re;
+  uint32_t groups = 0;
+  bool jit = false;
   Regex(string p) {
     int err;
     size_t pos;
@@ -9,25 +11,56 @@ struct Regex {
              pcre2_code_free);
     if (!re)
       throw runtime_error(p);
-    pcre2_jit_compile(re.get(), PCRE2_JIT_COMPLETE);
+    if (pcre2_pattern_info(re.get(), PCRE2_INFO_CAPTURECOUNT, &groups))
+      throw runtime_error("PCRE captures");
+    ++groups;
+    jit = pcre2_jit_compile(re.get(), PCRE2_JIT_COMPLETE) == 0;
   }
-  template <class F> void scan(const string &s, F f) const {
-    unique_ptr<pcre2_match_data, decltype(&pcre2_match_data_free)> d(
-        pcre2_match_data_create_from_pattern(re.get(), nullptr),
-        pcre2_match_data_free);
+  // scan() callbacks can recursively invoke other regexes. One scratch
+  // buffer per nesting level keeps all offsets alive until the callback
+  // returns. A heap allocation is needed only for a new high water mark.
+  struct Scratch {
+    using Buffer =
+        unique_ptr<pcre2_match_data, decltype(&pcre2_match_data_free)>;
+    static inline thread_local vector<Buffer> arena;
+    static inline thread_local size_t depth = 0;
+    pcre2_match_data *ptr;
+    explicit Scratch(uint32_t count) {
+      if (depth == arena.size())
+        arena.emplace_back(nullptr, pcre2_match_data_free);
+      auto &slot = arena[depth];
+      if (!slot || pcre2_get_ovector_count(slot.get()) < count) {
+        slot.reset(pcre2_match_data_create(max(count, 8u), nullptr));
+        if (!slot)
+          throw bad_alloc();
+      }
+      ptr = slot.get();
+      ++depth;
+    }
+    ~Scratch() { --depth; }
+    Scratch(const Scratch &) = delete;
+  };
+  template <class F> void scan(string_view s, F f) const {
+    if (s.empty())
+      return;
+    Scratch d(groups);
     for (size_t i = 0; i < s.size();) {
-      int n = pcre2_match(re.get(), (PCRE2_SPTR)s.data(), s.size(), i,
-                          PCRE2_NO_UTF_CHECK, d.get(), nullptr);
-      if (n == -1)
+      int n = jit ? pcre2_jit_match(re.get(), (PCRE2_SPTR)s.data(), s.size(), i,
+                                    PCRE2_NO_UTF_CHECK, d.ptr, nullptr)
+                  : pcre2_match(re.get(), (PCRE2_SPTR)s.data(), s.size(), i,
+                                PCRE2_NO_UTF_CHECK, d.ptr, nullptr);
+      if (n == PCRE2_ERROR_NOMATCH)
         return;
-      if (n < 0)
+      if (n <= 0)
         throw runtime_error("PCRE " + to_string(n));
-      auto o = pcre2_get_ovector_pointer(d.get());
+      auto o = pcre2_get_ovector_pointer(d.ptr);
+      if (o[1] <= i)
+        throw runtime_error("empty PCRE match");
       f(o, n);
       i = o[1];
     }
   }
-  string sub(const string &s, string_view replacement) const {
+  string sub(string_view s, string_view replacement) const {
     string r;
     size_t last = 0;
     scan(s, [&](auto o, int n) {
@@ -45,9 +78,10 @@ struct Regex {
     r.append(s, last);
     return r;
   }
-  vector<string> split(const string &s) const {
+  vector<string> split(string_view s) const {
     vector<string> ret;
-    scan(s, [&](auto o, int) { ret.push_back(s.substr(o[0], o[1] - o[0])); });
+    scan(s,
+         [&](auto o, int) { ret.emplace_back(s.substr(o[0], o[1] - o[0])); });
     return ret;
   }
 };

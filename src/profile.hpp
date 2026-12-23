@@ -23,13 +23,19 @@ struct Detail {
     Punctuation,
     Conjunction,
     Round,
+    Normalize,
+    Segment,
+    Tokenize,
+    Clean,
+    Score,
     Count
   };
   static constexpr const char *labels[] = {
-      "features",  "dense",   "decode", "lower",       "read",
-      "semantics", "pooling", "within", "span",        "svd",
-      "history",   "pattern", "words",  "finish",      "stats",
-      "pairs",     "extra",   "punct",  "conjunction", "rounding"};
+      "features",  "dense",   "decode",   "lower",       "read",
+      "semantics", "pooling", "within",   "span",        "svd",
+      "history",   "pattern", "words",    "finish",      "stats",
+      "pairs",     "extra",   "punct",    "conjunction", "rounding",
+      "normalize", "segment", "tokenize", "clean",       "score"};
   static_assert(size(labels) == Count);
   bool on = getenv("NILC_DETAIL");
   double time[Count]{};

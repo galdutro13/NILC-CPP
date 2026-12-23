@@ -194,7 +194,7 @@ struct Model {
   Penn penn;
   // Mirror the greedy capture and lazy closing match without regex
   // backtracking.
-  static string strip(const string &s) {
+  static string strip(string_view s) {
     static const Regex special(R"((?s)\[...\]|\(\)|•|<)");
     string result;
     size_t prev = 0;
@@ -284,8 +284,8 @@ struct Model {
     }
     normalizer.build();
   }
-  vector<string> sentences(const string &s, const Punkt &p) const {
-    vector<string> result;
+  template <class F>
+  void sentences(string_view s, const Punkt &p, F emit) const {
     size_t start = 0, prior = 0, at = 0, stop = 0, next = 0, after = 0;
     auto flush = [&] {
       if (!stop || stop <= start ||
@@ -297,7 +297,7 @@ struct Model {
         next += o[1];
         stop += tail.substr(0, o[1]).find_last_not_of(" \n\t\r") + 1;
       });
-      result.push_back(s.substr(start, stop - start));
+      emit(s.substr(start, stop - start));
       start = next;
     };
     end.scan(s, [&](auto o, int n) {
@@ -313,16 +313,19 @@ struct Model {
     });
     flush();
     if (start < s.size())
-      result.push_back(s.substr(start));
-    return result;
+      emit(s.substr(start));
   }
+  // A batch owns the input views. Document storage stays at a fixed
+  // address from normalization through KenLM and the last feature.
   struct Document {
-    string raw, text;
-    vector<string> original;
+    string_view raw;
+    string text;
+    vector<string_view> original;
     vector<size_t> ends;
     Mean entropy;
   };
   void prepare(Document &doc, vector<vector<string>> &group) const {
+    Detail::Lap phase(detail);
     auto &raw = doc.raw;
     if (raw.size() > INT_MAX)
       throw length_error("document too large");
@@ -335,32 +338,59 @@ struct Model {
     auto &text = doc.text;
     text = normalizer.apply(strip(raw));
     static const Regex newlines(R"(\n{2,})");
-    text = newlines.sub(text, "\n");
-    istringstream lines(text);
-    string line;
-    while (getline(lines, line)) {
-      line = trim.sub(line, "");
+    if (text.contains("\n\n"))
+      text = newlines.sub(text, "\n");
+    phase.mark(Detail::Normalize);
+    size_t pos = 0;
+    while (pos < text.size()) {
+      auto last = text.find('\n', pos);
+      auto part = string_view(text).substr(pos, last - pos);
+      pos = last == string::npos ? text.size() : last + 1;
+      auto line = part;
+      constexpr string_view spaces = " \t\r\v\f";
+      while (!line.empty() && spaces.contains(line.front()))
+        line.remove_prefix(1);
+      while (!line.empty() && spaces.contains(line.back()))
+        line.remove_suffix(1);
+      if (!line.empty() && ((line.front() | line.back()) & 128)) {
+        size_t left = 0, right = line.size();
+        trim.scan(line, [&](auto o, int) {
+          if (!o[0])
+            left = o[1];
+          else
+            right = o[0];
+        });
+        line = line.substr(left, right - left);
+      }
+      if (verifyText && line != trim.sub(part, ""))
+        throw logic_error("line trimming mismatch");
       if (line.empty())
         continue;
-      auto parts = sentences(line, pt);
-      for (auto &sent : parts) {
+      sentences(line, pt, [&](string_view sent) {
         auto &tokens = group.emplace_back();
-        for (auto &t : sentences(sent, en))
-          penn.append(t, tokens);
-        doc.original.push_back(move(sent));
-      }
+        sentences(sent, en, [&](string_view part) {
+          phase.mark(Detail::Segment);
+          penn.append(part, tokens);
+          phase.mark(Detail::Tokenize);
+        });
+        doc.original.push_back(sent);
+      });
       doc.ends.push_back(doc.original.size());
     }
+    phase.mark(Detail::Segment);
   }
   void score(Document &doc) const {
+    Detail::Lap lap(detail);
     for (auto &sent : doc.original) {
       auto clean = Clean::apply(sent);
       if (verifyText && clean != Clean::reference(sent))
         throw logic_error("KenLM input mismatch");
+      lap.mark(Detail::Clean);
       if (clean.characters)
         doc.entropy.add(
             -1. / clean.characters *
             lm::base::ScoreSentence(language.get(), clean.text.c_str()));
+      lap.mark(Detail::Score);
     }
   }
   Result analyze(const Document &doc, span<const vector<string>> group,

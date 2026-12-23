@@ -183,14 +183,14 @@ struct Penn {
       out.emplace_back(s.substr(start));
     return true;
   }
-  void append(const string &s, vector<string> &out) const {
+  void append(string_view s, vector<string> &out) const {
     auto n = out.size();
     if (!pinned || rules.size() != size(expected) || !scan(s, out)) {
       out.resize(n);
-      reference(s, out);
+      reference(string(s), out);
     } else if (verify) {
       vector<string> expected;
-      reference(s, expected);
+      reference(string(s), expected);
       if (!equal(out.begin() + n, out.end(), expected.begin(), expected.end()))
         throw logic_error("tokenizer differential failed");
     }
