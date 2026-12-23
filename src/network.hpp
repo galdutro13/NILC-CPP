@@ -69,8 +69,8 @@ struct Network {
       for (int k = 0; k < 26; k++)
         transition[k][j] = trans[k * 26 + j];
     }
-    if (devices.empty() && !getenv("NILC_PACK_NLP") &&
-        !getenv("NILC_EXACT_NLP"))
+    if ((devices.empty() || !getenv("NILC_CUDA_LEGACY")) &&
+        !getenv("NILC_PACK_NLP") && !getenv("NILC_EXACT_NLP"))
       fold.build(tables, packed, offset, out, bias, trans);
     rare = num(at(j, "rare"));
     json_object_object_foreach(at(j, "words"), k, v) { words[k] = num(v); }
@@ -118,6 +118,9 @@ struct Network {
     }
     for (int i = 0; i < 26; i++)
       tags.push_back(str(item(at(j, "tags"), i)));
+#ifdef NILC_CUDA
+    upload();
+#endif
   }
   Keys encode(const string &token) const {
     string w(token);
@@ -357,9 +360,14 @@ struct Network {
     }
     return labels;
   }
+#include "offload.hpp"
   // Each input has its own two left and right padding vectors. Discard
   // the inter-sentence windows and restart the Viterbi path at every offset.
   vector<vector<int>> predict(const vector<vector<string>> &group) const {
+#ifdef NILC_CUDA
+    if (!accelerators.empty())
+      return offload(group);
+#endif
     if (!fold.data.empty())
       return projected(group);
     Detail::Lap lap(detail);

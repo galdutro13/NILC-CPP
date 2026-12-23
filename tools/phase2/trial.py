@@ -151,8 +151,16 @@ def trial(args, fold, rep):
         load1=os.getloadavg()[0],
     )
     if devices:
-        stats = accelerators()
-        if any(stats[d][0] > 512 or stats[d][1] > 0 for d in devices):
+        # Utilization reports a trailing interval. A finished trial can
+        # still contribute a busy sample after it has freed all memory.
+        for _ in range(8):
+            stats = accelerators()
+            if any(stats[d][0] > 512 for d in devices):
+                raise SystemExit("device has allocated memory, skipping trial")
+            if all(stats[d][1] == 0 for d in devices):
+                break
+            time.sleep(0.25)
+        else:
             raise SystemExit("device in use, skipping trial")
     log = pathlib.Path(str(stamp) + ".log")
     samples = []

@@ -1,0 +1,73 @@
+#pragma once
+#ifdef NILC_CUDA
+vector<shared_ptr<DeviceNetwork>> accelerators;
+bool verifyGpu = getenv("NILC_VERIFY_CUDA");
+void upload() {
+  if (devices.empty() || fold.data.empty())
+    return;
+  static_assert(sizeof(Fold::Column) == 104 * sizeof(double));
+  DeviceWeights w{fold.data.data(),  fold.combined.data(), fold.data.size(),
+                  offset.data(),     &outputWeights[0][0], bias.data(),
+                  &transition[0][0], trans.data() + 676};
+  vector<future<shared_ptr<DeviceNetwork>>> tasks;
+  for (auto device : devices)
+    tasks.push_back(
+        async(launch::async, [=] { return upload_network(device, w); }));
+  for (auto &f : tasks)
+    accelerators.push_back(f.get());
+}
+DeviceKey deviceKey(const Keys &k) const {
+  DeviceKey key;
+  for (int i = 0; i < 7; i++)
+    key.table[i] = fold.start[i] + k[i];
+  key.combined = k.row;
+  return key;
+}
+vector<vector<int>> offload(const vector<vector<string>> &group) const {
+  size_t n = 0;
+  for (auto &words : group)
+    n += words.size();
+  if (!n || n > DeviceNetwork::capacity ||
+      group.size() > DeviceNetwork::capacity)
+    return projected(group);
+  Detail::Lap lap(detail);
+  vector<DeviceKey> keys;
+  vector<Segment> segments;
+  keys.reserve(n + 4 * group.size());
+  segments.reserve(group.size());
+  int begin = 0;
+  for (auto &words : group) {
+    keys.insert(keys.end(), 2, deviceKey(leftId));
+    for (auto &word : words)
+      keys.push_back(deviceKey(cached(word)));
+    keys.insert(keys.end(), 2, deviceKey(rightId));
+    segments.push_back({begin, int(words.size()), fold.margin(words.size())});
+    begin += words.size();
+  }
+  lap.mark(Detail::Features);
+  auto &device = accelerators[omp_get_thread_num() % accelerators.size()];
+  vector<uint8_t> predictions(n);
+  device->evaluate(keys.data(), segments.data(), segments.size(),
+                   predictions.data(), n);
+  lap.mark(Detail::Dense);
+  vector<vector<int>> tags;
+  tags.reserve(group.size());
+  for (size_t i = 0; i < group.size(); i++) {
+    auto s = segments[i];
+    auto p = predictions.data() + s.begin;
+    bool replay = any_of(p, p + s.length, [](uint8_t k) { return k >= 26; });
+    if (replay || verify || verifyGpu) {
+      vector<double> exact;
+      exact.reserve((s.length + 4) * 70);
+      features(exact, group[i]);
+      auto labels = decode(s.length, exact.data(), nullptr);
+      if (!replay && !equal(labels.begin(), labels.end(), p))
+        throw logic_error("CUDA sequence mismatch");
+      tags.push_back(move(labels));
+    } else
+      tags.emplace_back(p, p + s.length);
+  }
+  lap.mark(Detail::Decode);
+  return tags;
+}
+#endif
