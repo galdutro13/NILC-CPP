@@ -5,8 +5,10 @@ from pathlib import Path
 import pyarrow as pa, pyarrow.compute as pc, pyarrow.parquet as pq
 
 pa.set_cpu_count(4)
-holdout = sys.argv[1:] == ["--holdout"]
+phase2 = sys.argv[1:] == ["--phase2"]
+holdout = sys.argv[1:] == ["--holdout"] or phase2
 assert not sys.argv[1:] or holdout
+new_sizes = {"p2tune": 20000, "p2oracle": 5000, "p2test": 50000, "p2blind": 5000}
 dest = Path(os.environ["D"]) / "data"
 base = Path(os.environ["P"]) / "artifacts/full/documents.parquet"
 root = Path(
@@ -15,14 +17,16 @@ root = Path(
 
 
 def save(name, table):
-    if holdout and name != "holdout":
+    if phase2 and name not in new_sizes:
+        return
+    if holdout and not phase2 and name != "holdout":
         return
     out = dest / (name + ".parquet")
     pq.write_table(
         table.select(["document_id", "text"]),
         out.with_suffix(".tmp"),
         compression="zstd",
-        row_group_size=128,
+        row_group_size=4096 if phase2 else 128,
     )
     out.with_suffix(".tmp").replace(out)
     print(
@@ -110,14 +114,16 @@ assert pc.count_distinct(pool[0]).as_py() == len(pool)
 sizes = {"confirm": 5000, "reserve": 5000, "extra": 1000}
 if holdout:
     sizes["holdout"] = 5000
+if phase2:
+    sizes.update(new_sizes)
 sel = split(pool, sizes)
 if holdout:
-    for name in ["confirm", "reserve", "extra"]:
+    for name in ["confirm", "reserve", "extra"] + (["holdout"] if phase2 else []):
         assert pool.take(sel[name])[0].equals(
             pq.read_table(dest / (name + ".parquet"), columns=["document_id"])[0]
         )
     assert len(set(sum(sel.values(), []))) == sum(sizes.values())
-    sel = {"holdout": sel["holdout"]}
+    sel = {name: sel[name] for name in (new_sizes if phase2 else ["holdout"])}
 needed = {int(idx[j]) for ids in sel.values() for j in ids}
 rows = {}
 offset = 0
