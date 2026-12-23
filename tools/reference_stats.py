@@ -6,14 +6,17 @@ import pyarrow.parquet as pq
 root = pathlib.Path(os.environ["D"])
 state = root / "state"
 data = root / "data"
-dataset = data / "reserve.parquet"
+dataset = data / (
+    "holdout.parquet" if os.getenv("CAMPAIGN") == "holdout" else "reserve.parquet"
+)
 keys = pq.read_table(dataset, columns=["document_id"])[0].to_pylist()
-result = data / "validation.ref"
+tag = os.getenv("CAMPAIGN", "validation")
+result = data / (tag + ".ref")
 rows = [json.loads(line) for line in result.open()]
 assert len(rows) == len(set(keys)) == len(keys) == 5000
 assert {r["id"] for r in rows} == set(keys)
-start, end = [int((state / ("validation." + s)).read_text()) for s in ("start", "end")]
-usage = (state / "validation.usage").read_text().splitlines()
+start, end = [int((state / (tag + "." + s)).read_text()) for s in ("start", "end")]
+usage = (state / (tag + ".usage")).read_text().splitlines()
 time = [r["seconds"] for r in rows]
 report = dict(
     input_sha256=hashlib.file_digest(dataset.open("rb"), "sha256").hexdigest(),
