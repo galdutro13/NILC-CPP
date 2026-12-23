@@ -14,7 +14,7 @@ from trial import D, digest
 ROOT = pathlib.Path("reports/phase2")
 SUBSETS = {
     "p2test": ["p2first", "p2remain"],
-    "p2scale": ["p2extreme"],
+    "p2scale": ["p2extreme", "p2allscale"],
     "p2million": ["p2allmillion"],
 }
 

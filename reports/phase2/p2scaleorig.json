@@ -1,0 +1,21 @@
+{
+  "fold": "p2allscale",
+  "label": "p2scaleorig",
+  "cpus": "62-63",
+  "workers": 2,
+  "input_sha256": "fa0f80ba124325c57d75730e3953005dc5979b2d55dc1a9febc1843ae3489e01",
+  "long_first": true,
+  "resumed": false,
+  "output_sha256": "6038253e14600ae3f45de71ed4811896793ad1c9dd563a8017b2216a3c7bcee2",
+  "docs": 20,
+  "start": 1798056194.724463,
+  "end": 1798056519.6997101,
+  "wall_s": 324.9752471446991,
+  "docs_per_s": 0.06154314882663898,
+  "worker_median_s": 21.100002527993638,
+  "worker_max_s": 104.51139662507921,
+  "worker_p95_s": 90.02508622822934,
+  "sampled_peak_bytes": 1526104064,
+  "sampled_cpu_s": 617.112399,
+  "failed": 0
+}

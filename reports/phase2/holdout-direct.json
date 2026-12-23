@@ -1,0 +1,20 @@
+{
+  "rows": 5000,
+  "metrics": 145,
+  "cells": 725000,
+  "different_docs": 0,
+  "different_cells": 0,
+  "folds": [
+    {
+      "fold": "p2blind",
+      "oracle": "p2blindref",
+      "documents": 5000,
+      "cells": 725000,
+      "different_docs": 0,
+      "different_cells": 0,
+      "input_sha256": "6493ef2ed37acfb45c8305082a20e7fc9f933799c5694c5569bf6f33167b7cfb",
+      "original_sha256": "17735777df0ddf113b62eaade5cc371778f91d7d7db0452eee44b6e00a4ef967",
+      "result_sha256": "24491b9ccea6c51dfe4b6fce5a1bae2694a5744f665498556c8c223832f3065d"
+    }
+  ]
+}
