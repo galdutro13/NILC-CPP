@@ -1,0 +1,4 @@
+{"fold": "random", "compared": 100000, "removed": 92641, "outside_microbench": 0, "bytes": 5268771, "cpp_pipe_s": 0.5931668989360332, "python_re_s": 1.5389553090790287, "wall": 2.7359883330063894}
+{"fold": "edge", "compared": 208, "removed": 1, "outside_microbench": 0, "bytes": 24367, "cpp_pipe_s": 0.00546918495092541, "python_re_s": 0.0017377478070557117, "wall": 0.013746073003858328}
+{"fold": "p2test", "compared": 49971, "removed": 2644, "outside_microbench": 29, "bytes": 262624861, "cpp_pipe_s": 1.0737432822352275, "python_re_s": 29.381905625457875, "wall": 32.53059336007573}
+{"fold": "p2scale", "compared": 249848, "removed": 13304, "outside_microbench": 152, "bytes": 1311182660, "cpp_pipe_s": 3.658793874201365, "python_re_s": 99.17140384681989, "wall": 109.45156135200523}
