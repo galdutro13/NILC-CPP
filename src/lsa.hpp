@@ -241,7 +241,7 @@ struct Semantics {
     para.clear();
     rawSentences.reserve(group.size());
     Embedding last;
-    bool haveLast=false;
+    bool haveLast = false;
     size_t begin = 0;
     for (auto end : boundaries) {
       Pool par;
@@ -259,7 +259,7 @@ struct Semantics {
       auto current = par.get();
       if (haveLast)
         para.push_back(cosine(last, current));
-      haveLast=true;
+      haveLast = true;
       last = move(current);
       begin = end;
     }
