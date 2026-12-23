@@ -307,6 +307,7 @@ void Index::load(const string &dir, const string &path) {
       vectorFile->length % sizeof(Vector))
     throw runtime_error("LSA vector count");
   vectors = {static_cast<const Vector *>(vectorFile->ptr), count};
+  vectorCount = count;
   if (getenv("NILC_COMPACT_LSA")) {
     // The pinned LSA space was exported from float32 into a double file.
     // Require lossless round trips of *every* coefficient before releasing

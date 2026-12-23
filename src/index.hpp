@@ -45,6 +45,7 @@ struct Index {
   std::string_view strings;
   std::span<const Vector> vectors;
   std::shared_ptr<SmallVector[]> compact;
+  std::size_t vectorCount = 0;
   std::shared_ptr<const Data> owned;
   std::shared_ptr<const Region> indexFile, vectorFile;
   void load(const std::string &dir, const std::string &index);

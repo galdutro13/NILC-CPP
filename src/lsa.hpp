@@ -216,6 +216,23 @@ struct SpanAnalysis {
 struct Semantics : SpanAnalysis {
   Pool history, paragraph;
   Pooling planned;
+  const PoolRow *deviceRows = nullptr;
+  std::span<const PoolStep> deviceSteps;
+  size_t deviceStart = 0;
+  bool checkDevice = false;
+  Embedding deviceRow(size_t index, bool single) const {
+    Embedding v;
+    v.single = single;
+    std::memcpy(v.x.data(), deviceRows[index].x, sizeof(v.x));
+    v.measure();
+    return v;
+  }
+  static void checkPool(const Embedding &v, const Pool &p) {
+    auto r = p.get();
+    if (v.single != r.single ||
+        std::memcmp(v.x.data(), r.x.data(), sizeof(v.x)))
+      throw logic_error("CUDA pooling mismatch");
+  }
   bool deferred = false;
   bool differentLengths = false;
   vector<Embedding> rawSentences;
@@ -303,6 +320,37 @@ struct Semantics : SpanAnalysis {
   }
   void add(const Lexicon &l, const SentenceTokens &words) {
     Detail::Lap lap(detail);
+    if (deviceRows) {
+      size_t i = sentences.size();
+      auto step = deviceSteps[i];
+      auto v = deviceRow(2 * (deviceStart + i), step.flags & PoolStep::Single);
+      auto before =
+          deviceRow(2 * (deviceStart + i) + 1, step.flags & PoolStep::History);
+      if (i && i <= save)
+        saved.push_back(before.x);
+      if (checkDevice) {
+        Pool p;
+        checkPool(before, history);
+        for (size_t k = 0; k < words.size(); k++) {
+          if (!words[k].semantic)
+            continue;
+          auto id = l.index.words[words[k].key].embedding;
+          p.add(l.index, id);
+          paragraph.add(l.index, id);
+          history.add(l.index, id);
+        }
+        checkPool(v, p);
+      }
+      lap.mark(Detail::Pooling);
+      if (i) {
+        given.push_back(cosine(v, before));
+        adj.push_back(cosine(sentences.back(), v));
+      }
+      lap.mark(Detail::Within);
+      sentences.push_back(v);
+      lap.mark(Detail::History);
+      return;
+    }
     Pool p;
     auto before = history.get();
     if (!sentences.empty() && sentences.size() <= save)
@@ -345,7 +393,16 @@ struct Semantics : SpanAnalysis {
     size_t begin = start();
     bool one = sentences.size() == begin + 1;
     if (!one) {
-      auto current = paragraph.get();
+      Embedding current;
+      if (deviceRows && sentences.size() > begin) {
+        auto &step = deviceSteps[sentences.size() - 1];
+        if (step.paragraph < 0)
+          throw logic_error("missing paragraph row");
+        current = deviceRow(step.paragraph, step.flags & PoolStep::Paragraph);
+        if (checkDevice)
+          checkPool(current, paragraph);
+      } else
+        current = paragraph.get();
       if (!within.ends.empty())
         para.push_back(
             cosine(previousSingle ? sentences[begin - 1] : previous, current));
@@ -355,6 +412,8 @@ struct Semantics : SpanAnalysis {
       para.push_back(previousSingle ? adj.back()
                                     : cosine(previous, sentences.back()));
     }
+    if (checkDevice && one)
+      paragraph = {};
     previousSingle = one;
     within.close(sentences.size());
   }

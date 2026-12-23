@@ -4,6 +4,7 @@
 #include "byte_set.hpp"
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"
+#include "gpu_pool.hpp"
 #include "gpu_span.hpp"
 #include "gram.hpp"
 #include "gpu_gram.hpp"
@@ -119,6 +120,7 @@ struct Punkt {
 #include "extra.hpp"
 namespace {
 #include "prepared.hpp"
+#include "embedding_batch.hpp"
 } // namespace
 #include "run_checks.hpp"
 #include "span_queue.hpp"
@@ -200,6 +202,8 @@ struct Model {
   int gramMode = 0;
   bool verifyGram = getenv("NILC_VERIFY_GRAM");
   bool pool = getenv("NILC_POOL");
+  vector<shared_ptr<PoolDevice>> poolDevices;
+  size_t poolMinimum = 0;
   Lexicon lex;
   Network net;
   Prepared::Common common;
@@ -239,6 +243,21 @@ struct Model {
     if (!j)
       throw runtime_error("Missing model config");
     lex.load(dir, index);
+#ifdef NILC_CUDA
+    if (auto *v = getenv("NILC_CUDA_POOL"); v && (poolMinimum = stoul(v))) {
+      if (!lex.index.compact || devices.empty())
+        throw invalid_argument(
+            "CUDA pooling requires NILC_COMPACT_LSA=1 and CUDA devices");
+      vector<future<shared_ptr<PoolDevice>>> uploads;
+      for (int id : devices)
+        uploads.push_back(async(launch::async, [this, id] {
+          return upload_pool(id, lex.index.compact.get(),
+                             lex.index.vectorCount);
+        }));
+      for (auto &f : uploads)
+        poolDevices.push_back(f.get());
+    }
+#endif
     if (profile == Profile::full) {
       malt.load(dir);
       lx.load(dir);
@@ -265,7 +284,8 @@ struct Model {
 #endif
     }
     if (!getenv("NILC_CPU_NLP") ||
-        (pairDevices.empty() && spanDevices.empty() && gramDevices.empty()))
+        (pairDevices.empty() && spanDevices.empty() && gramDevices.empty() &&
+         poolDevices.empty()))
       net.devices = move(devices);
     net.load(j, dir + "/weights");
     if (auto *env = getenv("NILC_FREQUENT"))
@@ -466,7 +486,8 @@ struct Model {
   Result analyze(const Document &doc, span<const vector<string>> group,
                  span<const vector<int>> tagged, Diagnostics &audit,
                  SpanAnalysis *late, RunChecks &checks, size_t index,
-                 const Prepared &prepared, size_t first) const {
+                 const Prepared &prepared, size_t first,
+                 const EmbeddingBatch &vectors) const {
     const auto &raw = doc.raw;
     const auto &text = doc.text;
     bool trace = getenv("NILC_TRACE");
@@ -486,7 +507,9 @@ struct Model {
     extra.lsa.deferred = late;
     extra.lsa.reference = referenceSpan;
     extra.lsa.prepare(group.size(), doc.ends);
-    if (pool && !prepared.offsets.empty()) {
+    if (vectors.values)
+      vectors.attach(extra.lsa, first, group.size());
+    else if (pool && !prepared.offsets.empty()) {
       auto &lsa = extra.lsa;
       lsa.planned.plan(
           lex.index, group.size(),
@@ -638,7 +661,8 @@ static void run(const Model &model, const Inputs &texts,
   size_t bytes =
       option("NILC_GROUP_BYTES", model.net.devices.empty() ? 0 : 24576, 262144);
   size_t maxTokens = option("NILC_GROUP_TOKENS", 8192, DeviceNetwork::capacity);
-  size_t slots = bit_floor(option("NILC_TOKEN_SLOTS", 0, 131072));
+  size_t slots = bit_floor(option(
+      "NILC_TOKEN_SLOTS", model.poolDevices.empty() ? 0 : 16384, 131072));
   vector<size_t> jobs{0};
   size_t total = 0;
   for (size_t j = 0; j < order.size(); j++) {
@@ -685,22 +709,34 @@ static void run(const Model &model, const Inputs &texts,
         mark(1);
       };
       vector<vector<int>> tagged;
-      size_t begin = 0;
-      while (begin < group.size()) {
-        size_t end = begin, n = 0;
-        do {
-          n += group[end++].size() + 4;
-        } while (end < group.size() && n + group[end].size() + 4 <= maxTokens);
-        auto labels = model.net.predict(span(group).subspan(begin, end - begin),
-                                        score, prepared.features(begin, end));
-        if (begin == 0)
-          tagged = move(labels);
-        else
-          tagged.insert(tagged.end(), make_move_iterator(labels.begin()),
-                        make_move_iterator(labels.end()));
-        begin = end;
-      }
-      score();
+      EmbeddingBatch vectors;
+      auto predict = [&] {
+        size_t begin = 0;
+        while (begin < group.size()) {
+          size_t end = begin, n = 0;
+          do {
+            n += group[end++].size() + 4;
+          } while (end < group.size() &&
+                   n + group[end].size() + 4 <= maxTokens);
+          auto labels =
+              model.net.predict(span(group).subspan(begin, end - begin), score,
+                                prepared.features(begin, end));
+          if (begin == 0)
+            tagged = move(labels);
+          else
+            tagged.insert(tagged.end(), make_move_iterator(labels.begin()),
+                          make_move_iterator(labels.end()));
+          begin = end;
+        }
+        score();
+      };
+      if (!model.poolDevices.empty() && !prepared.offsets.empty()) {
+        const auto &device =
+            model.poolDevices[omp_get_thread_num() % model.poolDevices.size()];
+        vectors.evaluate(*device, docs, prepared, model.lex.index,
+                         model.poolMinimum, predict);
+      } else
+        predict();
       mark(2);
       size_t pos = 0;
       for (size_t k = 0; k < docs.size(); k++) {
@@ -712,7 +748,7 @@ static void run(const Model &model, const Inputs &texts,
           return model.analyze(doc, span(group).subspan(pos, n),
                                span(tagged).subspan(pos, n),
                                diagnostics ? (*diagnostics)[i] : local, late,
-                               checks, i, prepared, pos);
+                               checks, i, prepared, pos, vectors);
         };
         if (projections && projections->want(n)) {
           SpanQueue::Pending p{i, {}, {}};
