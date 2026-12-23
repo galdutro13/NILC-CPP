@@ -449,6 +449,7 @@ struct Model {
       m["dep_distance"] = dependencies.value();
       syntax.publish(m);
     }
+    extra.lsa.originalLengths(lex, group);
     extra.publish(m, lex, stats, text);
     lap.mark(Detail::ExtraPublish);
     for (auto &[k, v] : m) {

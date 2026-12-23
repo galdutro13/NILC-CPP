@@ -9,6 +9,8 @@ struct Semantics {
   vector<uint32_t> delayed;
   vector<size_t> endings;
   vector<Embedding> sentences;
+  bool differentLengths = false;
+  vector<Embedding> rawSentences;
   vector<Vec> saved;
   size_t save = 0;
   std::span<const size_t> boundaries;
@@ -100,7 +102,8 @@ struct Semantics {
       saved.push_back(before.x);
     bool one = boundaries[within.ends.size()] == start() + 1;
     for (size_t k = 0; k < words.size(); k++) {
-      if (!Pool::include(words[k].form))
+      differentLengths |= words[k].rawLengthDiff;
+      if (!words[k].semantic)
         continue;
       auto pos = l.index.words[words[k].key].embedding;
       if (one)
@@ -227,6 +230,40 @@ struct Semantics {
     previousSingle = one;
     within.close(sentences.size());
   }
+  // In NILC-Metrix, the paragraph comparisons and within-paragraph
+  // deviation test len(token) > 2 *before* lowercasing. Other LSA
+  // metrics test the lowercased token. For example U+0130 expands to
+  // two code points. Rebuild only these two streams when the keys differ.
+  void originalLengths(const Lexicon &l,
+                       std::span<const vector<string>> group) {
+    if (!differentLengths)
+      return;
+    para.clear();
+    rawSentences.reserve(group.size());
+    Embedding last;
+    bool haveLast=false;
+    size_t begin = 0;
+    for (auto end : boundaries) {
+      Pool par;
+      for (size_t i = begin; i < end; i++) {
+        Pool sentence;
+        for (const auto &raw : group[i]) {
+          if (!Token::includeLSA(raw))
+            continue;
+          auto pos = l.index[lower(raw)].embedding;
+          par.add(l.index, pos);
+          sentence.add(l.index, pos);
+        }
+        rawSentences.push_back(sentence.get());
+      }
+      auto current = par.get();
+      if (haveLast)
+        para.push_back(cosine(last, current));
+      haveLast=true;
+      last = move(current);
+      begin = end;
+    }
+  }
   void publish(Result &m, const Lexicon &l) {
     Detail::Lap spanLap(detail);
     project(l);
@@ -240,8 +277,13 @@ struct Semantics {
     metrics("givenness", given);
     metrics("span", span);
     Detail::Lap lap(detail);
-    m["lsa_all_mean"] = meanCosine(sentences, &within);
-    m["lsa_all_std"] = within.result(sentences);
+    if (differentLengths) {
+      m["lsa_all_mean"] = meanCosine(sentences);
+      m["lsa_all_std"] = within.stream(rawSentences);
+    } else {
+      m["lsa_all_mean"] = meanCosine(sentences, &within);
+      m["lsa_all_std"] = within.result(sentences);
+    }
     lap.mark(Detail::Pairs);
   }
 };

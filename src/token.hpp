@@ -15,7 +15,21 @@ struct Token : FunctionWord {
   uint32_t key;
   int syllables;
   int8_t abstract = 0;
-  bool suffix = false, skip;
+  bool suffix = false, skip, semantic, rawLengthDiff;
+  static bool includeLSA(string_view word) {
+    // Validated UTF-8. The original keeps words with > 2 code points.
+    if (word.size() < 3)
+      return false;
+    if ((static_cast<unsigned char>(word[0]) |
+         static_cast<unsigned char>(word[1])) < 128)
+      return true;
+    int count = 0;
+    for (unsigned char c : word)
+      if ((c & 192) != 128 && ++count == 3)
+        return true;
+    return false;
+  }
+
   bool operator==(const Token &) const = default;
 };
 // These quantities depend only on the model's lowercased vocabulary ID
@@ -82,6 +96,8 @@ struct Lexicon : Dictionaries {
     Token t;
     auto &w = t.form;
     w = lower(raw);
+    t.semantic = Token::includeLSA(w);
+    t.rawLengthDiff = t.semantic != Token::includeLSA(raw);
     if (auto found = compiled.find(w); found != compiled.end())
       static_cast<FunctionWord &>(t) = found->second;
     if (verify && reference(w) != static_cast<const FunctionWord &>(t))
