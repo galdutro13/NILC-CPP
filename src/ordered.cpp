@@ -2,6 +2,7 @@
 // Every output retains the reference order of multiplications and additions.
 // Vectorize across independent outputs only, with FP contraction disabled.
 // Build this small library only for the CLI, never for other applications.
+#include "transpose.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdlib>
@@ -66,6 +67,15 @@ void mtv(int m, int n, D a, int lda, double alpha, D x, double *__restrict y) {
   // Transposed GEMV is a dot product for every column. Reassociating
   // these sums changes singular values near the cutoff. Interleave eight.
   int j = 0;
+#ifdef __AVX512F__
+  if (m >= 8 && (modes() & 64)) {
+    if (modes() & 128)
+      for (; j + 16 <= n; j += 16)
+        nilc::ordered_columns<2>(m, a + j * lda, lda, alpha, x, y + j);
+    for (; j + 8 <= n; j += 8)
+      nilc::ordered_columns<1>(m, a + j * lda, lda, alpha, x, y + j);
+  }
+#endif
   for (; j + 8 <= n; j += 8) {
     double p[8]{};
     auto start = a + j * lda;
