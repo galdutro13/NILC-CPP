@@ -40,58 +40,7 @@ string lower(string_view s) {
       .toUTF8String(r);
   return r;
 }
-struct Regex {
-  shared_ptr<pcre2_code> re;
-  Regex(string p) {
-    int err;
-    size_t pos;
-    re.reset(pcre2_compile((PCRE2_SPTR)p.data(), p.size(),
-                           PCRE2_UTF | PCRE2_UCP, &err, &pos, nullptr),
-             pcre2_code_free);
-    if (!re)
-      throw runtime_error(p);
-    pcre2_jit_compile(re.get(), PCRE2_JIT_COMPLETE);
-  }
-  template <class F> void scan(const string &s, F f) const {
-    unique_ptr<pcre2_match_data, decltype(&pcre2_match_data_free)> d(
-        pcre2_match_data_create_from_pattern(re.get(), nullptr),
-        pcre2_match_data_free);
-    for (size_t i = 0; i < s.size();) {
-      int n = pcre2_match(re.get(), (PCRE2_SPTR)s.data(), s.size(), i,
-                          PCRE2_NO_UTF_CHECK, d.get(), nullptr);
-      if (n == -1)
-        return;
-      if (n < 0)
-        throw runtime_error("PCRE " + to_string(n));
-      auto o = pcre2_get_ovector_pointer(d.get());
-      f(o, n);
-      i = o[1];
-    }
-  }
-  string sub(const string &s, string_view replacement) const {
-    string r;
-    size_t last = 0;
-    scan(s, [&](auto o, int n) {
-      r.append(s, last, o[0] - last);
-      last = o[1];
-      for (size_t i = 0; i < replacement.size(); i++) {
-        if (replacement[i] == '$') {
-          int k = replacement[++i] - '0';
-          if (k < n && o[k * 2] != string::npos)
-            r.append(s, o[k * 2], o[k * 2 + 1] - o[k * 2]);
-        } else
-          r += replacement[i];
-      }
-    });
-    r.append(s, last);
-    return r;
-  }
-  vector<string> split(const string &s) const {
-    vector<string> ret;
-    scan(s, [&](auto o, int) { ret.push_back(s.substr(o[0], o[1] - o[0])); });
-    return ret;
-  }
-};
+#include "regex.hpp"
 struct Punkt {
   unordered_set<string> ab, start, coll;
   unordered_map<string, int> ortho;
@@ -151,6 +100,7 @@ struct Punkt {
   }
 };
 #include "network.hpp"
+#include "penn.hpp"
 } // namespace
 #include "stats.hpp"
 #include "extra.hpp"
@@ -227,7 +177,7 @@ struct Model {
   Network net;
   Punkt pt, en;
   vector<pair<string, string>> replaces;
-  vector<pair<Regex, string>> rules;
+  Penn penn;
   // Mirror the greedy capture and lazy closing match without regex
   // backtracking.
   static string strip(const string &s) {
@@ -263,8 +213,8 @@ struct Model {
     });
     return result.append(s, prev);
   }
-  Regex trim{R"(^\s+|\s+$)"}, space{R"(\S+)"},
-      realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"}, dash{R"(^[—–―-]+$)"};
+  Regex trim{R"(^\s+|\s+$)"}, realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"},
+      dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
   Model(string dir, vector<int> devices, Profile p, const string &index)
       : profile(p) {
@@ -297,7 +247,7 @@ struct Model {
         if (string(name) == "repls")
           replaces.emplace_back(p, r);
         else
-          rules.emplace_back(Regex(p.empty() ? "(?!)" : p), r);
+          penn.add(p, r);
       }
     }
   }
@@ -465,17 +415,8 @@ struct Model {
                       lm::base::ScoreSentence(language.get(), clean.c_str()));
         mark(1);
         vector<string> tokens;
-        for (auto t : sentences(sent, en)) {
-          int idx = 0;
-          for (auto &[r, repl] : rules) {
-            if (idx++ == 17)
-              t = " " + t + " ";
-            else
-              t = r.sub(t, repl);
-          }
-          for (auto &token : space.split(t))
-            tokens.push_back(move(token));
-        }
+        for (auto &t : sentences(sent, en))
+          penn.append(t, tokens);
         mark(0);
         positions += tokens.size() + 4;
         group.push_back(move(tokens));
