@@ -24,20 +24,28 @@ struct ByteSet {
     return _mm512_test_epi8_mask(bits, keys);
   }
 #endif
-  template <class F> void each(std::string_view s, F emit) const {
+  template <class F> bool visit(std::string_view s, F emit) const {
     size_t i = 0;
 #if defined(__AVX512VBMI__) && defined(__AVX512BW__)
     for (; i + 64 <= s.size(); i += 64) {
       auto m = mask(_mm512_loadu_si512(s.data() + i));
       while (m) {
-        emit(i + std::countr_zero(m));
+        if (!emit(i + std::countr_zero(m)))
+          return false;
         m &= m - 1;
       }
     }
 #endif
     for (; i < s.size(); ++i)
-      if (contains(s[i]))
-        emit(i);
+      if (contains(s[i]) && !emit(i))
+        return false;
+    return true;
+  }
+  template <class F> void each(std::string_view s, F emit) const {
+    visit(s, [&](size_t i) {
+      emit(i);
+      return true;
+    });
   }
 };
 } // namespace nilc

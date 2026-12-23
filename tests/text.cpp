@@ -65,11 +65,14 @@ int main() {
   for (string s : {"Â\ufeff\u00a0", "Âˆ\u00a0", "```´´´üααø”“", "Â", "ø", "α",
                    "ˆ", "´", "`"})
     chars.push_back(s);
+  for (string s : {"\"", "''", "'", "»", "”", "‘", "’", "„", "–", "‒", "―", "ß",
+                   "ç", "ı", "․․", "——"})
+    chars.push_back(s);
   for (auto &x : chars)
     for (auto &y : chars)
       for (auto &z : chars)
         test(x + y + z);
-  for (int j = 0; j < 50000; j++) {
+  for (int j = 0; j < 100000; j++) {
     string s;
     auto n = gen() % 80;
     for (size_t i = 0; i < n; i++) {
