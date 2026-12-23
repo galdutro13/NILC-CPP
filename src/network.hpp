@@ -1,5 +1,7 @@
 #pragma once
-using Keys = array<int, 7>;
+struct Keys : array<int, 7> {
+  int row = -1;
+};
 using Features = array<double, 70>;
 #include "fold.hpp"
 struct Network {
@@ -34,7 +36,7 @@ struct Network {
       v.resize(n);
       f.read((char *)v.data(), n * 8);
     };
-    array<int, 7> l, r;
+    Keys l, r;
     for (int i = 0; i < 7; i++) {
       auto shape = item(at(j, "sizes"), i);
       read(tables[i], num(item(shape, 0)) * num(item(shape, 1)));
@@ -68,6 +70,42 @@ struct Network {
       json_object_object_foreach(at(at(j, "suffix"), to_string(i + 1).c_str()),
                                  s, id) {
         suf[i][s] = num(id);
+      }
+    }
+    auto valid = [&](int t, int idx) {
+      if (idx < 0 || size_t(idx) >= tables[t].size() / Fold::width[t])
+        throw runtime_error("invalid NLPNet index");
+    };
+    valid(0, rare);
+    for (auto &[name, id] : words)
+      valid(0, id);
+    for (int t = 0; t < 5; t++)
+      for (auto &[name, id] : suf[t])
+        valid(t + 2, id);
+    if (!fold.data.empty()) {
+      fold.prepare(rare);
+      for (auto &[word, id] : words) {
+        auto k = encode(word);
+        if (k[0] == id && id != rare)
+          fold.add(k);
+      }
+      // With a rare word the longest recognized suffix usually determines
+      // all shorter suffixes. Resolve checks the complete tuple before use.
+      for (int t = 0; t < 5; t++)
+        for (auto &[suffix, id] : suf[t]) {
+          auto k = encode(" " + suffix);
+          k[0] = rare;
+          for (int a = t + 3; a <= 6; a++)
+            k[a] = 0;
+          if (k[t + 2] == id)
+            fold.add(k);
+        }
+      Keys none{};
+      none[0] = rare;
+      fold.add(none);
+      for (auto *pad : {&leftId, &rightId}) {
+        fold.add(*pad);
+        fold.resolve(*pad);
       }
     }
     for (int i = 0; i < 26; i++)
@@ -125,6 +163,7 @@ struct Network {
     if (entry.revision == revision && entry.token == s)
       return entry.keys;
     auto result = encode(s);
+    fold.resolve(result);
     entry.token = s;
     entry.keys = result;
     entry.revision = revision;

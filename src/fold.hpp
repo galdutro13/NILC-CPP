@@ -9,6 +9,45 @@ struct Fold {
   };
   vector<Column> data;
   int start[7]{};
+  vector<Keys> canonical;
+  vector<Column> combined;
+  int unknown = 0;
+  int hint(const Keys &k) const {
+    if (k[0] == unknown)
+      for (int t = 6; t >= 2; t--)
+        if (k[t])
+          return start[t] + k[t];
+    return k[0];
+  }
+  void prepare(int rare) {
+    unknown = rare;
+    canonical.resize(data.size() / 5);
+    for (auto &v : canonical)
+      v[0] = -1;
+    combined.resize(data.size());
+  }
+  void add(const Keys &k) {
+    int row = hint(k);
+    canonical[row] = k;
+    for (int i = 0; i < 5; i++) {
+      auto &sum = combined[row * 5 + i].h;
+      auto &word = data[k[0] * 5 + i].h;
+      copy_n(word, 100, sum);
+      for (int t = 2; t < 7; t++) {
+        auto &suffix = data[(start[t] + k[t]) * 5 + i].h;
+        for (int j = 0; j < 100; j++)
+          sum[j] += suffix[j];
+      }
+    }
+  }
+  void resolve(Keys &k) const {
+    if (canonical.empty())
+      return;
+    int row = hint(k);
+    const auto &match = canonical[row];
+    if (k[0] == match[0] && equal(k.begin() + 2, k.end(), match.begin() + 2))
+      k.row = row;
+  }
   double error = 0, amplitude = 0;
   void build(const vector<double> (&tables)[7], const array<double, 35000> &w,
              const vector<double> &offset, const vector<double> &out,
@@ -67,6 +106,14 @@ struct Fold {
   }
   void apply(const Keys *keys, const double *offset, double *h) const {
     for (int i = 0; i < 5; i++) {
+      if (keys[i].row >= 0) {
+        const auto &word = combined[keys[i].row * 5 + i].h;
+        const auto &caps = data[(start[1] + keys[i][1]) * 5 + i].h;
+#pragma omp simd
+        for (int j = 0; j < 100; j++)
+          h[j] += word[j] + caps[j];
+        continue;
+      }
       for (int t = 0; t < 7; t++) {
         auto &column = data[(start[t] + keys[i][t]) * 5 + i];
 #pragma omp simd
