@@ -2,7 +2,7 @@
 extern "C" void dgelsd_(int *, int *, int *, double *, int *, double *, int *,
                         double *, double *, int *, double *, int *, int *,
                         int *);
-static double multiplyProjection(const vector<Embedding> &cols,
+static double multiplyProjection(std::span<const Embedding> cols,
                                  const Embedding &current, const double *b) {
   array<float, 300> y{};
   for (int i = 0; i < int(cols.size()); i++)
@@ -16,7 +16,7 @@ static double multiplyProjection(const vector<Embedding> &cols,
 }
 // NumPy promotes single precision least squares to double, then casts the
 // coefficients back before multiplying the column-major float32 matrix.
-double singleProjection(const vector<Embedding> &cols,
+double singleProjection(std::span<const Embedding> cols,
                         const Embedding &current) {
   int m = 300, n = cols.size(), rhs = 1, rank, info, lwork = -1,
       ldb = max(m, n);
@@ -47,7 +47,7 @@ struct SingleSolver {
   vector<vector<double>> columns;
   bool identical = true;
   bool verify = getenv("NILC_VERIFY_SPAN"), legacy = getenv("NILC_LEGACY_SPAN");
-  double score(const vector<Embedding> &cols, const Embedding &v,
+  double score(std::span<const Embedding> cols, const Embedding &v,
                const vector<Vec> &q) {
     size_t n = cols.size();
     if (n && identical)

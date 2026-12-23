@@ -112,7 +112,7 @@ struct Extra {
                const string &raw) {
     auto div = [](double x, double y) { return y ? x / y : 0.; };
     read.publish(m, st.words[5].size());
-    lsa.publish(m);
+    lsa.publish(m, l);
     double n = m["words"], ns = m["sentences"], pro = st.words[4].size();
     string names[] = {"cw_freq", "cw_freq_brwac", "cw_freq_bra", "freq_brwac",
                       "freq_bra"};
