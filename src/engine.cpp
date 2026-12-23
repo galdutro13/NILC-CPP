@@ -1,6 +1,7 @@
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"
 #include "gpu_span.hpp"
+#include "gram.hpp"
 #include "conditioning.hpp"
 #include <omp.h>
 #include <lm/model.hh>
@@ -188,6 +189,9 @@ struct Model {
   Malt malt;
   LX lx;
   unique_ptr<lm::base::Model> language;
+  grams::GramModel trigrams;
+  int gramMode = 0;
+  bool verifyGram = getenv("NILC_VERIFY_GRAM");
   Lexicon lex;
   Network net;
   Prepared::Common common;
@@ -269,6 +273,13 @@ struct Model {
       lx.load(dir);
     }
     language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
+    if (auto *m = getenv("NILC_GRAM")) {
+      gramMode = stoi(m);
+      if (gramMode < 0 || gramMode > 2)
+        throw invalid_argument("unknown trigram mode");
+      if (gramMode)
+        trigrams.load(dir + "/lm.bin", *language);
+    }
     net.load(j, dir + "/weights");
     if (auto *env = getenv("NILC_FREQUENT"))
       common.build(net, lex, stoul(env));
@@ -393,10 +404,17 @@ struct Model {
       if (verifyText && clean != Clean::reference(sent))
         throw logic_error("KenLM input mismatch");
       lap.mark(Detail::Clean);
-      if (clean.characters)
-        doc.entropy.add(
-            -1. / clean.characters *
-            lm::base::ScoreSentence(language.get(), clean.text.c_str()));
+      if (clean.characters) {
+        auto input = clean.text.c_str();
+        auto original = [&]() {
+          return lm::base::ScoreSentence(language.get(), input);
+        };
+        float prob =
+            gramMode ? trigrams.score(input, gramMode == 2) : original();
+        if (verifyGram && grams::bits(prob) != grams::bits(original()))
+          throw logic_error("trigram verification");
+        doc.entropy.add(-1. / clean.characters * prob);
+      }
       lap.mark(Detail::Score);
     }
   }
