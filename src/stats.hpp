@@ -2,12 +2,7 @@
 #pragma once
 #include "lexical.hpp"
 #include "types.hpp"
-struct Lexicon : Dictionaries {
-  void load(const string &dir, const string &path) {
-    index.load(dir, path);
-    init(dir);
-  }
-};
+#include "token.hpp"
 double mattr(const vector<string> &t) {
   if (t.empty())
     return 0;
@@ -26,16 +21,18 @@ double mattr(const vector<string> &t) {
 struct Stats {
   Vocabulary vocabulary;
   vector<string> text;
+  vector<uint8_t> personal;
   vector<uint32_t> words[8];
   vector<double> fractions[7], scores[4];
   array<double, 7> freq{};
   double persons[3] = {}, bins[4] = {};
   bool zero = false;
   void add(const Lexicon &lex, uint32_t id, const lexical::Word &row,
-           const string &w, const string &tag, bool v, bool noun, bool adj,
+           const Token &word, const string &tag, bool v, bool noun, bool adj,
            bool ad, bool pro, bool cw, bool fw) {
     vocabulary.observe(id);
-    text.push_back(w);
+    text.push_back(word.form);
+    personal.push_back(word.personal);
     bool keep[] = {v, noun, adj, ad, pro, cw, fw, true};
     for (int i = 0; i < 8; i++)
       if (keep[i])
@@ -43,12 +40,8 @@ struct Stats {
     for (int i = 0; i < 6; i++)
       freq[i] += i == 0 ? tag == "V" : keep[i];
     freq[6]++;
-    if (w == "eu" || w == "nós")
-      persons[0]++;
-    if (w == "tu" || w == "você" || w == "vós")
-      persons[1]++;
-    if (w == "vocês" || w == "ele" || w == "ela" || w == "eles" || w == "elas")
-      persons[2]++;
+    if (word.person >= 0)
+      persons[word.person]++;
     if (!cw)
       return;
     int type = tag == "V"     ? 0

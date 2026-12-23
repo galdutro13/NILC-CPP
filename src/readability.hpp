@@ -3,14 +3,13 @@ struct Readability {
   double syll = 0, content = 0, complex = 0, familiar = 0, affect[2]{};
   deque<array<int, 6>> history;
   Mean ana[4];
-  void sentence(const Lexicon &l, const vector<string> &w,
-                const vector<uint32_t> &ids, const vector<int> &labels,
-                const vector<string> &tags) {
+  void sentence(const Lexicon &l, const vector<Token> &w,
+                const vector<int> &labels, const vector<string> &tags) {
     array<int, 6> nouns{};
     for (size_t i = 0; i < w.size(); i++) {
       auto &tag = tags[labels[i]];
       if (tag == "N" || tag == "NPROP") {
-        int k = l.index.words[ids[i]].gender;
+        int k = l.index.words[w[i].key].gender;
         if (k >= 0 && k < 4) {
           nouns[k]++;
           nouns[4 + k / 2]++;
@@ -19,14 +18,7 @@ struct Readability {
       if (history.empty())
         continue;
       for (int j = 0; j < 3; j++) {
-        auto it = l.refs[j].find(w[i]);
-        int k = it == l.refs[j].end() ? -1 : it->second;
-        if (!j && k < 0 && w[i].contains('-'))
-          for (auto &[s, c] : l.suffix)
-            if (w[i].ends_with(s)) {
-              k = c;
-              break;
-            }
+        int k = w[i].refs[j];
         if (k < 0)
           continue;
         ana[j].add(k < 6 ? history.back().at(k) : 0);
@@ -42,14 +34,15 @@ struct Readability {
     if (history.size() > 5)
       history.pop_front();
   }
-  void add(const Lexicon &l, const string &raw, const lexical::Word &row,
+  void add(const Lexicon &l, const Token &word, const lexical::Word &row,
            bool cw) {
-    int n = l.syllables(raw);
+    int n = word.syllables;
     syll += n;
     complex += n >= 3;
     if (cw) {
       content += n;
-      l.sentiment(raw, affect);
+      for (int i = 0; i < 2; i++)
+        affect[i] += word.affect[i];
     }
     familiar += l.index.words[row.stem].simple;
   }

@@ -406,7 +406,7 @@ struct Model {
         Detail::Lap lap(detail);
         for (size_t i = 0; i < labels.size(); i++) {
           auto &tag = net.tags[labels[i]];
-          if (tag == "PU" || tokens[i] == "&" || !dash.split(tokens[i]).empty())
+          if (tag == "PU" || extra.w[i].skip)
             continue;
           n++;
           bool v = tag == "V" || tag == "PCP" || tag == "VAUX",
@@ -425,8 +425,8 @@ struct Model {
                    tag.starts_with("ADV-KS");
           fw += f;
           const auto &w = extra.w[i];
-          auto key = extra.ids[i];
-          auto id = stats.vocabulary.intern(key, w);
+          auto key = w.key;
+          auto id = stats.vocabulary.intern(key, w.form);
           const auto &row = lex.index.words[key];
           extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, noun,
                     pron, c, labels[i]);

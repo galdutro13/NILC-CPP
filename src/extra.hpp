@@ -8,37 +8,34 @@ struct Extra {
   Overlap ov[3];
   uint32_t sentenceId = 0;
   vector<uint32_t> prep, indef;
-  vector<string> w;
-  vector<uint32_t> ids;
+  vector<Token> w;
   vector<double> counts;
   double simple = 0, abstract = 0, dialog = 0, tokens = 0, oblique = 0;
-  string last, prevtag;
+  bool suffix = false, atono = false, prevPrep = false;
   void sentence(const Lexicon &l, const vector<string> &words,
                 const vector<int> &labels, const vector<string> &tags) {
     counts.resize(l.names.size());
     tokens += words.size();
     Detail::Lap lap(detail);
     w.clear();
-    ids.clear();
     ++sentenceId;
-    for (auto &s : words) {
-      w.push_back(lower(s));
-      ids.push_back(l.index.find(w.back()));
-    }
+    w.reserve(words.size());
+    for (auto &s : words)
+      w.push_back(l.lookup(s));
     lap.mark(Detail::Lower);
-    read.sentence(l, w, ids, labels, tags);
+    read.sentence(l, w, labels, tags);
     lap.mark(Detail::Read);
-    lsa.add(l, w, ids);
+    lsa.add(l, w);
     lap.mark(Detail::Semantics);
     for (size_t i = 0; i < w.size(); i++) {
-      auto p = l.patterns.find(w[i]);
-      if (p == l.patterns.end())
+      auto p = w[i].patterns;
+      if (!p)
         continue;
-      for (auto &[id, pat] : p->second) {
+      for (auto &[id, pat] : *p) {
         bool ok = !pat.front().tags.empty() || i + pat.size() <= w.size();
         for (size_t j = 0; ok && j < pat.size() && i + j < w.size(); j++) {
           auto &t = pat[j];
-          ok = w[i + j] == t.word &&
+          ok = w[i + j].form == t.word &&
                (t.tags.empty() ||
                 ranges::find(t.tags, tags[labels[i + j]]) != t.tags.end());
         }
@@ -48,31 +45,21 @@ struct Extra {
     lap.mark(Detail::Pattern);
   }
   void add(const Lexicon &l, Vocabulary &vocab, uint32_t id,
-           const lexical::Word &row, const string &raw, const string &w,
+           const lexical::Word &row, const string &raw, const Token &word,
            const string &tag, bool noun, bool pro, bool cw, int tagId) {
-    read.add(l, raw, row, cw);
-    static const unordered_set<string> atonos = {
-        "me", "te", "o", "a", "nos", "vos", "os", "as", "lhe", "lhes"};
-    bool suffix = false;
-    if (last.contains('-'))
-      for (auto e :
-           {"-me", "-te", "-o", "-no", "-lo", "-a", "-na", "-la", "-nos",
-            "-vos", "-os", "-los", "-as", "-nas", "-las", "-lhe", "-lhes"})
-        suffix |= last.ends_with(e);
-    oblique += suffix ||
-               (atonos.contains(last) ? tag == "V" && !raw.ends_with('r')
-                                      : prevtag == "PREP" && tag == "PROPESS");
-    last = raw;
-    prevtag = tag;
+    read.add(l, word, row, cw);
+    oblique += suffix || (atono ? tag == "V" && !raw.ends_with('r')
+                                : prevPrep && tag == "PROPESS");
+    suffix = word.suffix;
+    atono = word.atono;
+    prevPrep = tag == "PREP";
     if (tag.starts_with("PREP"))
       prep.push_back(id);
-    if (pro && l.indef.contains(w))
+    if (pro && word.indefinite)
       indef.push_back(id);
-    dialog += w == "eu" || w == "tu" || w == "você" || w == "vocês";
+    dialog += word.dialog;
     if (noun)
-      for (auto e :
-           {"mento", "ção", "agem", "ura", "são", "ncia", "dela", "ria"})
-        abstract += raw.ends_with(e);
+      abstract += word.abstract;
     if (noun || pro)
       ov[0].add(vocab.types[id].overlap[0], sentenceId);
     double br = l.index.brwac(row, tagId), bra = row.bra;
@@ -158,9 +145,9 @@ struct Extra {
     auto &words = st.text;
     size_t win = min(words.size(), size_t(100));
     for (size_t i = 0; i < words.size(); i++) {
-      hits += l.personal.contains(words[i]);
+      hits += st.personal[i];
       if (i >= win)
-        hits -= l.personal.contains(words[i - win]);
+        hits -= st.personal[i - win];
       if (i + 1 >= win)
         ratios.push_back(hits / win);
     }
