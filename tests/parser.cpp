@@ -8,6 +8,18 @@ using Result = map<string, double>;
 int main(int argc, char **argv) {
   if (argc != 2)
     return 2;
+  if (string(argv[1]) == "--empty-terminal") {
+    LX::Tree empty{"N", {}, 0};
+    LX::Tree noun{"NP", {empty}};
+    LX::Tree regular{"NP", {{"N", {}}, {"PNT", {}}, empty}};
+    Syntax syntax;
+    syntax.add({"ROOT", {{"S", {noun, regular}}}});
+    Result result;
+    syntax.publish(result);
+    return result.at("min_noun_phrase") != 1 ||
+           result.at("max_noun_phrase") != 1 ||
+           result.at("mean_noun_phrase") != 1;
+  }
   LX parser;
   parser.load(argv[1]);
   string line;

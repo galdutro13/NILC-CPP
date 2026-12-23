@@ -1,6 +1,8 @@
 source tools/env.sh
 digest=90908341c7732bef5512ce9315bf6dcd214f3f787054e22d118ea3615a5b3b9e
-echo "$digest  $D/build/nilc-cpp" | sha256sum --check -
+export NILC_CLI="$D/build/nilc-locked"
+if [[ ! -f "$NILC_CLI" ]];then NILC_CLI="$D/build/nilc-cpp";fi
+echo "$digest  $NILC_CLI" | sha256sum --check -
 if [[ ! -e "$D/data/holdout.parquet" ]];then
   "$PY" tools/sample.py --holdout > "$D/state/holdout.sha"
 fi

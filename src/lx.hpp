@@ -165,6 +165,15 @@ struct Syntax {
             k || x.label == "ROOT" ? 0 : cost + (x.label == "S" ? 1.5 : 1.),
             inside || noun);
       }
+      // NLTK counts non-punctuation subtrees of height two. A lone
+      // soft hyphen becomes an empty node of height one when reread.
+      // If all children are empty, their parent now has height two.
+      if (count == 0 && x.label != "PNT" &&
+          all_of(x.children.begin(), x.children.end(),
+                 [](const LX::Tree &child) {
+                   return child.children.empty() && !child.leaves;
+                 }))
+        count = 1;
       if (noun && !inside) {
         np.push_back(count);
         sizes.push_back(count);
