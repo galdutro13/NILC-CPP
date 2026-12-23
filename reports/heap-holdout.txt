@@ -1,0 +1,13 @@
+diaghold 0 73 73 73 3 mean_noun_phrase min_noun_phrase std_noun_phrase
+diaghold 1 98 98 98 0
+diaghold 2 106 106 106 0
+diaghold 3 205 205 205 0
+diaghold 4 99 99 99 0
+diaghold 5 79 79 79 0
+diaghold 6 640 640 640 0
+diaghold 7 33 33 31 5 yngve frazier max_noun_phrase mean_noun_phrase std_noun_phrase
+diaghold 8 2 2 2 0
+diaghold 9 9 9 9 0
+diaghold 10 4 4 4 0
+diaghold 11 232 232 232 0
+diaghold 12 25 25 24 5 yngve frazier max_noun_phrase mean_noun_phrase std_noun_phrase

@@ -37,6 +37,7 @@ bash tools/kenlm.sh
 bash tools/lapack.sh
 bash tools/build.sh -DNILC_CUDA=OFF
 "$PY" tools/sample.py
+"$PY" tools/sample.py --holdout
 bash tools/oracle.sh official
 bash tools/verify.sh
 ```
@@ -70,3 +71,9 @@ Para executar a suíte de regressão de caracteres especiais, com o banco ativo,
 No perfil full, `--audit 1` acrescenta três colunas de diagnóstico do tipo uint32 ao final do Parquet. `lx_max_tokens` informa o maior comprimento após tokenização PTB, sem o marcador de fronteira. `lx_omitted` conta sentenças omitidas por exceder a capacidade padrão de 700 posições contando a fronteira e `lx_trees` informa o total de árvores usadas. A API recebe opcionalmente um ponteiro para um vetor de `nilc::Diagnostics`. A quantidade de árvores pode ser menor que a de sentenças, inclusive se o tokenizador não produziu tokens. Para recusar partições com sentenças acima da capacidade, definir `NILC_STRICT_LX=1`. A ausência de omissões nativas não garante que a referência tenha processado todas as sentenças.
 
 Defina `NILC_EXTENDED_LX=1` para aumentar a capacidade a 730 posições. A opção pode recuperar sentenças válidas e também incluir árvores que o original omitiu. O limite padrão de 700 apresentou maior concordância documental conjunta nos dois conjuntos. O comportamento da referência com memória insuficiente varia por documento.
+
+## Resultados e reprodução
+
+O [relatório consolidado](reports/RELATORIO.md) distingue o primeiro teste independente, reexecuções após correções, controles com configuração alterada e projeções. A versão atual não tem equivalência integral. Para uma campanha nova, usar diretório privado separado, recriar os recursos e as duas etapas de amostragem indicadas acima. Os tempos dos ensaios históricos foram obtidos com o binário congelado antes dos ajustes da folha vazia e da capacidade do gráfico. O script tools/locked.sh exige esse binário para preservar o protocolo. Para validar o binário atual em outro ambiente, usar a campanha comum, com a mesma partição tanto no extrator quanto na referência.
+
+Os scripts de ensaio usam caminhos locais, afinidade de CPU e um diretório com arquivos temporários. Os dados e modelos de terceiros são necessários e não são distribuídos com o código. Para retomar, consultar o último registro do diário e verificar a existência dos arquivos de saída antes de iniciar novos escritores.

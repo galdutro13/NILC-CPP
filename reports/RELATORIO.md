@@ -2,6 +2,8 @@
 
 ## Resultado e escopo
 
+**Resultado consolidado.** A versão final coincidiu integralmente em 9.948 de 9.998 documentos comparáveis nas reexecuções. Duas chamadas originais falharam. Os resultados cegos, medidos antes das correções, estão na seção de validação independente. A aceleração CUDA não aumentou a vazão do perfil completo.
+
 O perfil full implementa as 152 métricas locais de no_palavras_metrics. O perfil core cobre 145 delas. As 48 métricas que exigem PALAVRAS estão identificadas no [catálogo](catalog.csv) e ficam fora do escopo executável desta campanha. A referência é a revisão 5416e430747530e0054a45259329a306d37c8b69 do NILC-Metrix com os recursos locais da PoC. O processamento de produção é nativo. O conversor e a referência utilizam ferramentas externas.
 
 **A equivalência integral ainda não está demonstrada.** Em reserve, 146 métricas coincidiram em todos os documentos comparáveis. As outras seis dependem do LX-Parser. Em uma máquina, o perfil full levou 134,07 s na mediana de três execuções de 5.000 documentos com 28 threads. A taxa de 37,29 documentos/s projeta cerca de 310 dias por bilhão. A amostra foi usada para diagnóstico e correção, portanto os números de equivalência nessa partição são de regressão.
@@ -55,12 +57,48 @@ No [ensaio pareado](reference-paired.json) sem a outra implementação em execu�
 
 Os [18 ensaios de leitura e lotes](io5k.csv) fundamentaram o padrão de 2.048 documentos e leitura síncrona. As 48 execuções de escala estão em [core](scaleCore.csv), [full curto](scaleFull.csv) e [full longo](longFull.csv). A ordem das configurações foi pseudoaleatória dentro de cada rodada. Os pontos adicionais de 12 threads no teste curto e 16 no longo foram executados depois. O programa verificou igualdade das saídas nativas e ordem dos documentos entre configurações.
 
+## Validação independente e reexecução final
+
+Antes de selecionar holdout, congelamos o binário SHA-256 `90908341c7732bef5512ce9315bf6dcd214f3f787054e22d118ea3615a5b3b9e`. Usamos mais 5.000 documentos da mesma população, com alocação proporcional por estrato. A seleção excluiu os IDs e hashes da PoC e usou textos distintos dos demais conjuntos. Os resultados da [primeira execução](holdout.csv) medem a generalização do binário congelado. A [referência](reference-holdout.json) levou 11.019 s. A extração nativa com 28 threads e auditoria levou 107,28 s em uma execução, com 20 sentenças omitidas em 19 documentos. Não misturamos essa medição com as repetições de reserve.
+
+| Comparação full | Iguais em todas as métricas | Divergentes | Falha da referência | Campos divergentes |
+|---|---:|---:|---:|---:|
+| Holdout cego | 4.970 | 29 | 1 | 77 |
+| [Holdout após correção](final-holdout.csv) | 4.971 | 28 | 1 | 74 |
+| [Reserve após correção](final-reserve.csv) | 4.977 | 22 | 1 | 103 |
+| Conjunto das duas reexecuções | 9.948 | 50 | 2 | 177 |
+
+Os dois conjuntos de regressão somam 1.519.696 pares comparáveis, com 1.519.518 valores numéricos iguais, um NaN coincidente e 177 diferenças. Total de 145 métricas sem diferenças em nenhum documento comparável. As exceções completas não foram convertidas em igualdades.
+
+* **Hiperonímia verbal.** A consulta original escolhe o primeiro lema, sem ordenação. As 16 divergências se concentraram nos 36 primeiros documentos. Uma repetição em banco recém-restaurado reproduziu os 16 casos. Depois da manutenção automática eles coincidiram com o nativo. Após VACUUM ANALYZE, a execução isolada de hypernyms_verbs nos 5.000 textos coincidiu integralmente. O [controle](lex-control.txt) registra conjunto, tamanho, diferenças do controle para o nativo e diferenças para a primeira execução comparável. A preparação do banco agora antecipa a manutenção. O controle não substitui os valores observados inicialmente nem garante ordenação em outras instalações.
+* **Folha vazia.** A remoção de um hífen invisível pode deixar um nó vazio. O NLTK conta o pai quando a subárvore resultante tem altura dois. A correção eliminou três diferenças em um documento e tem um teste de regressão próprio.
+* **Constituintes.** O [controle de heap em holdout](heap-holdout.txt) comparou a versão congelada nos 13 casos sintáticos. Dez coincidiram após ampliar a memória da JVM. Restaram o caso da folha vazia e dois em que a referência ampliada gerou mais árvores que o nativo. A [auditoria independente](holdout-audit.csv) mostra os estratos de comprimento. O limite estendido de 730 posições reduziu as omissões de 45 para 38 sentenças no total, mas piorou a concordância integral em um documento no saldo das duas amostras. Mantivemos 700 por padrão. Ver [reserve com extensão](candidate-reserve.csv) e [holdout com extensão](candidate-holdout.csv).
+
+## CUDA e escolha do dispositivo
+
+Os kernels aceleram as camadas densas do NLPNet. O restante, inclusive LX, Malt, Viterbi e E/S, permanece na CPU. Em reserve, cada combinação de perfil e quantidade de placas teve três execuções aprovadas. Todas reproduziram a saída nativa em CPU, inclusive ordem, nulos e NaN. Duas tentativas interrompidas por ocupação externa foram excluídas. Os [tempos de GPU](gpu.csv) e [controles CPU](concurrent.txt) foram coletados durante a campanha da referência em holdout. Os controles vieram depois dos ensaios CUDA. A concorrência e a ordem limitam a interpretação de pequenas diferenças.
+
+| Perfil | Threads | CPU | 1 GPU | 2 GPUs | 4 GPUs |
+|---|---:|---:|---:|---:|---:|
+| Core | 8 | 16,20 s | 15,72 s | 15,80 s | 16,00 s |
+| Full | 12 | 228,91 s | 229,20 s | 231,15 s | 230,97 s |
+
+Medianas de parede para 5.000 documentos. Com uma GPU o core teve ganho observado de 3,1% em vazão. No full não houve ganho mensurável. A mediana de utilização média da placa no full foi de 1,69% com uma GPU e 0,41% por placa com quatro. Os valores refletem amostragem periódica do dispositivo inteiro. O [resumo](gpu-summary.csv) inclui faixa temporal, RSS e memória de dispositivo. A recomendação é usar CPU no full e medir o core no ambiente de destino antes de reservar GPUs.
+
 ## Gargalos e projeção
 
-Na execução mediana de 28 threads, o LX acumulou 2.846 segundos dos trabalhadores, cerca de 94% do total instrumentado. O NLPNet acumulou 29,14 segundos. Esses intervalos simultâneos não são tempo de parede. O gráfico sintático e a fila de busca dominam o custo, principalmente em sentenças longas. Acelerar apenas o NLPNet tem alcance limitado no perfil full.
+Na execução mediana de 28 threads em reserve, o LX acumulou 2.846 segundos dos trabalhadores, cerca de 94% do total instrumentado. O NLPNet acumulou 29,14 segundos. Esses intervalos simultâneos não são tempo de parede. O gráfico sintático e a fila de busca dominam o custo, principalmente em sentenças longas. Acelerar apenas o NLPNet tem alcance limitado no perfil full.
 
 A projeção divide um bilhão pela taxa observada, repetindo a mesma distribuição de tamanhos, armazenamento local e custo de inicialização a cada 5.000 documentos. O perfil full com 28 threads levaria 310,35 dias, com faixa de 309,70 a 317,29 dias entre a melhor e a pior execução. O core levaria cerca de 23,22 dias e exclui sete métricas. Não houve ensaio de um bilhão. As projeções não incorporam falhas, movimentação remota, variações de corpus, recálculos ou escala distribuída. Corresponder à vazão projetada não elimina a ressalva de equivalência.
 
 ## Rastreabilidade
 
 Os [hashes dos conjuntos](folds.txt), [recursos](models.sha256), [decisões](../docs/DECISOES.md), [diário](progress.tsv), [tempos brutos](benchmarks.txt) e [marcos anteriores](HISTORICO.md) permitem refazer os ensaios. O hash do executável consta das tabelas de escala e do protocolo de validação independente. Os conjuntos privados de textos, diferenças individuais e contadores de execução ficam no scratch. O registro de protótipos anteriores não representa desempenho da versão final.
+
+## Conferência da versão final
+
+A revisão e5c7e0c gerou o executável SHA-256 `d55afec5fd3c9a0abb2e0e927ae0126886d4efdf450fe32ea48547c1881de9ce`. Com o limite padrão, os resultados foram novamente conferidos em [reserve](checked-reserve.csv) e [holdout](checked-holdout.csv), inclusive por ID e diferenças individuais no diretório privado. Os testes de integração e de folha vazia passaram. Em uma execução de verificação com auditoria e 28 threads, reserve levou 118,48 s e holdout levou 91,13 s. O mesmo holdout levou 92,11 s com quatro GPUs e preservou os 152 valores por documento, a ordem, os nulos, NaN e os três campos de auditoria. São execuções individuais. Para a projeção principal usamos a mediana da campanha replicada com o binário congelado.
+
+### Pendências
+
+Persistem diferenças na seleção de lemas ambíguos da referência e na disponibilidade de árvores em documentos longos. Para eliminar essa ambiguidade científica será necessário definir um protocolo de referência com seleção determinística de lemas e tratamento explícito de falhas do analisador. O código conserva a comparação com a referência original. As medições não cobrem PALAVRAS, distribuição entre máquinas nem execução real de um bilhão de documentos.
