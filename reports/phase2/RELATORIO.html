@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NILC-CPP · Fase 2 · Avaliação do perfil core</title>
+<style>
+:root { color-scheme:light; --ink:#142e42; --green:#006454; --line:#cedddf; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:#fff; font:16px/1.65 Inter,"Segoe UI",sans-serif; }
+header { background:#122f42; color:white; border-bottom:5px solid #42b69b; }
+header div, .page { margin:auto; max-width:1230px; padding:2.25rem 3.1rem; }
+header small { color:#94e4cf; font-weight:650; text-transform:uppercase; letter-spacing:.14em; font-size:.83rem; }
+header h1 { font-size:clamp(1.8rem,3.8vw,3rem); line-height:1.14; letter-spacing:-.04em; margin:.55rem 0 .35rem; }
+header p { color:#d1e3ec; margin:.5rem 0 0; font-size:1.04rem; }
+.page { display:grid; grid-template-columns:220px minmax(0,1fr); gap:3rem; }
+aside { align-self:start; position:sticky; top:1rem; font-size:.89rem; max-height:95vh; overflow:auto; }
+aside h2 { margin:0; font-size:.81rem; color:var(--green); text-transform:uppercase; letter-spacing:.11em; }
+aside ul { list-style:none; padding:0; margin:.65rem 0 1.5rem; }
+aside a { text-decoration:none; color:var(--ink); display:block; padding:.55rem .15rem; border-bottom:1px solid var(--line); line-height:1.34; }
+aside a:hover { color:var(--green); background:#f0f7f5; }
+a { color:var(--green); text-decoration-thickness:1px; text-underline-offset:.17em; }
+a:focus-visible { outline:3px solid #fcac3c; outline-offset:.14rem; }
+p, li { overflow-wrap:anywhere; }
+p { margin:.95em 0; }
+main > p:first-of-type { font-size:.86rem; margin:0 0 1.35rem; color:#526675; }
+main > p:nth-of-type(2) { padding-left:1.05em; border-left:4px solid #29a083; font-size:1.14em; }
+main > p strong, li strong { color:var(--green); }
+main h1, main h2 { color:var(--ink); line-height:1.27; letter-spacing:-.023em; }
+main h1 { font-size:1.7rem; border-top:1px solid var(--line); padding-top:1.15em; margin:1.4em 0 .65em; }
+main h2 { font-size:1.22rem; margin:1.6em 0 .7em; }
+section { scroll-margin-top:1.5rem; }
+li { margin:.55em 0; }
+code { background:#edf3f5; font-size:.9em; padding:.1em .18em; overflow-wrap:anywhere; }
+table { width:100%; border-collapse:collapse; margin:1.4rem 0; line-height:1.45; font-variant-numeric:tabular-nums; font-size:.85rem; }
+th,td { padding:.6em .53em; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+th { color:white; background:#173b50; font-weight:600; }
+tr:nth-child(even) { background:#f1f6f7; }
+td code { font-size:.97em; background:none; padding:0; }
+img { max-width:100%; height:auto; }
+figure { margin:1rem 0; }
+figcaption { font-size:.88rem; color:#526675; }
+@media screen and (max-width:1010px) {
+  .page { display:block; }
+  header div,.page { padding:1.5rem; }
+  aside { position:static; max-height:none; }
+  aside ul { display:flex; flex-wrap:wrap; gap:0 1rem; }
+  table { display:block; overflow-x:auto; }
+}
+@media print {
+  @page { size:A4; margin:16mm 16mm 18mm;
+    @bottom-left { content:"NILC-CPP   /   Fase 2   /   core"; font:8pt sans-serif; color:#496072; }
+    @bottom-right { content:counter(page); font:8pt sans-serif; color:#496072; }
+  }
+  body { font-size:10pt; line-height:1.46; print-color-adjust:exact; }
+  header { background:white; color:var(--ink); border-width:2px; }
+  header small, header p { color:var(--green); font-size:9pt; }
+  header h1 { font-size:24pt; }
+  header div,.page { display:block; padding:0 0 8pt; }
+  main > p:first-of-type { margin-top:10pt; font-size:9pt; }
+  aside { display:none; }
+  main h1 { font-size:16pt; padding-top:9pt; }
+  main h2 { font-size:12pt; }
+  h1,h2 { break-after:avoid; }
+  img, figure, tr { break-inside:avoid; }
+  table { font-size:8.3pt; margin:10pt 0; }
+  th,td { padding:4pt; }
+  p { orphans:3; widows:3; }
+}
+</style>
+</head>
+<body>
+<header><div>
+<small>Relatório técnico · 23 dez 2026</small>
+<h1>NILC-CPP · Fase 2</h1>
+<p>Equivalência e desempenho das 145 métricas do perfil core</p>
+</div></header>
+<div class="page">
+<aside>
+<nav aria-label="Sumário"><h2>Seções</h2><ul>
+<li><a href="#o-que-foi-entregue" id="toc-o-que-foi-entregue">O que foi entregue</a></li>
+<li><a href="#amostras-e-protocolo" id="toc-amostras-e-protocolo">Amostras e protocolo</a></li>
+<li><a href="#equivalência-com-o-nilc-metrix" id="toc-equivalência-com-o-nilc-metrix">Equivalência com o NILC-Metrix</a></li>
+<li><a href="#desempenho-de-ponta-a-ponta" id="toc-desempenho-de-ponta-a-ponta">Desempenho de ponta a ponta</a></li>
+<li><a href="#de-onde-vieram-os-ganhos" id="toc-de-onde-vieram-os-ganhos">De onde vieram os ganhos</a></li>
+<li><a href="#estabilidade-e-reprodução" id="toc-estabilidade-e-reprodução">Estabilidade e reprodução</a></li>
+<li><a href="#um-bilhão-de-documentos-e-cenários-para-dgx" id="toc-um-bilhão-de-documentos-e-cenários-para-dgx">Um bilhão de documentos e cenários para DGX</a></li>
+<li><a href="#limitações-e-recomendações" id="toc-limitações-e-recomendações">Limitações e recomendações</a></li>
+</ul></nav>
+<h2>Dados e reprodução</h2>
+<ul>
+<li><a href="extended.csv">Equivalência por métrica</a></li>
+<li><a href="benchmarks.csv">Benchmarks</a></li>
+<li><a href="projections.csv">Projeções</a></li>
+<li><a href="../../docs/CORE.md">Guia operacional</a></li>
+<li><a href="RELATORIO.md">Versão Markdown</a></li>
+</ul>
+</aside>
+<main>
+<p>23 de dezembro de 2026 · versão de produção <a href="../../src">7186838</a> · <a href="../../docs/CORE.md">guia de uso</a> · <a href="PROGRESSO.md">diário técnico</a></p>
+<p>O NILC-CPP processou <strong>20.437 documentos integrais por segundo</strong> na estação com 32 núcleos, 64 threads e quatro RTX 4000 Ada, usando o mesmo léxico da validação com o NILC-Metrix. A mediana para um milhão foi de <strong>48,93 segundos</strong>, incluindo leitura, cálculo e gravação. A meta de 50 mil documentos/s não foi atingida no equipamento disponível. A taxa medida corresponde a 40,9% da meta. Mantida essa vazão, o processamento de um bilhão levaria cerca de <strong>13 h 35 min</strong>. A projeção para DGX no fim deste relatório depende de hipóteses de escala.</p>
+<p>A comparação direta com o Python aprovou <strong>145 de 145 métricas</strong> em <strong>60.139 textos reais</strong> e <strong>77 casos sintéticos</strong>. Nos conjuntos de um milhão e 250 mil, o C++ processou todos os documentos. O Python conferiu as linhas alteradas e os painéis indicados abaixo. Com a mesma captura, as 1.097 mudanças nos dois arquivos grandes reproduziram a referência.</p>
+<p>Com 20 núcleos e o léxico do Python, a evolução entre as versões do C++ foi de <strong>892 para 9.832 documentos/s</strong>, ou <strong>11,02×</strong>. No teste com três repetições por versão em 32 núcleos, o ganho foi de <strong>13,26×</strong> nos 250 mil textos com o léxico histórico. No milhão com o léxico do Python, a razão de <strong>22,90×</strong> frente ao controle inicial de 20 núcleos inclui o aumento para 64 threads e o uso de quatro GPUs. A referência de aproximadamente 500 documentos/s foi reproduzida separadamente no arquivo curto. Para uso imediato, siga o <a href="../../docs/CORE.md">guia do perfil core</a> e fixe os <a href="resources.sha256">recursos da validação</a>.</p>
+<section id="o-que-foi-entregue" class="level1">
+<h1>O que foi entregue</h1>
+<p>O motor em C++23 e a interface de linha de comando processam o texto integral de cada documento. O perfil <code>core</code> contém <a href="../../tools/core">145 métricas</a> e gera um Parquet com o identificador original e 145 colunas <code>double</code> por linha. A lista de nomes está também na primeira coluna da <a href="extended.csv">auditoria individual</a>. O escopo exclui sete métricas que usam os analisadores LX e Malt. Os resultados do perfil <code>full</code> e as limitações da <a href="../RELATORIO.md">fase 1</a> continuam separados.</p>
+<p>A unidade de processamento é o documento. O agendador agrupa textos e frases para reduzir chamadas, preserva as fronteiras de cada documento e escreve as linhas na ordem de entrada. O código não corta documentos, não seleciona sentenças por amostragem e não reutiliza pontuações prontas. Os controles congelados são lidos apenas pelo comparador externo. Os limites de lote e dos caches regulam a ocupação de memória. Textos longos ainda exigem recursos proporcionais ao trabalho efetivo.</p>
+<p>A máquina local, a compilação e as assinaturas dos binários estão no <a href="environment.json">manifesto do ambiente</a>. A extração foi executada em uma estação com AMD Threadripper PRO 7975WX, 32 núcleos físicos e 64 CPUs lógicas, um nó NUMA, 251 GiB de memória e quatro RTX 4000 Ada de 20.475 MiB cada. O armazenamento de trabalho é local, em ext4. O código host usou GCC 15.2 e OpenMP. O código CUDA usou NVCC 13.1, G++ 13, C++20 e arquitetura SM 89. A compilação de produção desativa a contração automática de produtos e somas. As implementações de BLAS e LAPACK do original foram mantidas como referência.</p>
+</section>
+<section id="amostras-e-protocolo" class="level1">
+<h1>Amostras e protocolo</h1>
+<p>A seleção <a href="../../tools/sample.py">estratificada e determinística</a> usa semente 42, exclui os IDs e os hashes dos textos da PoC e preserva os conjuntos de referência anteriores. Os comprimentos variam fortemente. Os números por segundo se aplicam à distribuição ensaiada. A <a href="fold-audit.csv">auditoria dos conjuntos</a> releu os arquivos, verificou os hashes, a unicidade dos IDs e dos textos nas seis amostras principais e a origem dos recortes. Foram 1.330.000 textos distintos. Cada repetição processou o arquivo completo desde a primeira linha.</p>
+<table>
+<thead>
+<tr>
+<th>Conjunto</th>
+<th style="text-align: right;">Documentos</th>
+<th>Finalidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p2tune</code></td>
+<td style="text-align: right;">20.000</td>
+<td>Ajustes de implementação e instrumentação</td>
+</tr>
+<tr>
+<td><code>p2oracle</code></td>
+<td style="text-align: right;">5.000</td>
+<td>Diagnóstico e comparação de desempenho com o original</td>
+</tr>
+<tr>
+<td><code>p2blind</code></td>
+<td style="text-align: right;">5.000</td>
+<td>Conferência reservada com o original</td>
+</tr>
+<tr>
+<td><code>p2test</code></td>
+<td style="text-align: right;">50.000</td>
+<td>Diagnóstico de erros, testes de regressão e comparação com o original</td>
+</tr>
+<tr>
+<td><code>p2scale</code></td>
+<td style="text-align: right;">250.000</td>
+<td>Escalabilidade e entrada de sete casos extremos</td>
+</tr>
+<tr>
+<td><code>p2million</code></td>
+<td style="text-align: right;">1.000.000</td>
+<td>Vazão sustentada, consumo de recursos e auditoria das mudanças</td>
+</tr>
+</tbody>
+</table>
+<p>No milhão de documentos, a entrada contém <strong>810.573.722 palavras e 88.218.454 sentenças</strong>. São 5.315.468.176 bytes de texto UTF-8. A <a href="workloads.csv">distribuição de tamanhos</a> ajuda a interpretar os resultados. O documento mediano tem 380 palavras. A média é 810,57, o percentil 95 é 2.863 e o percentil 99 é 7.222. Os máximos observados por variável são 810.616 palavras, 24.314 sentenças e 8.915.389 bytes. Textos longos afetam especialmente o cálculo dos pares de sentenças, os sistemas de mínimos quadrados e o tempo de espera no fim de cada lote.</p>
+<p>Na amostra de 250 mil textos, as médias são 808,78 palavras e 88,25 sentenças. A semelhança entre as médias não elimina os efeitos dos máximos e da distribuição dos textos entre lotes. Na amostra de 50 mil, os máximos são 136.428 palavras e 7.512 sentenças.</p>
+<p>O tempo principal é o tempo externo entre o lançamento e o fim do processo extrator, incluindo criação do motor, carregamento de modelos, transferências, leitura, cálculo, construção e fechamento do Parquet e liberação de recursos. O cache de páginas do sistema operacional ficou habilitado. A publicação por ligação física no diretório de destino preserva uma saída já existente. O fechamento do arquivo não mede a persistência física forçada de todos os blocos no dispositivo. A exportação de modelos e a preparação do índice são operações anteriores, feitas uma vez. A geração de hashes e a comparação célula a célula acontecem fora do cronômetro de extração. O monitoramento das placas ocorre durante a medição.</p>
+<p>O <a href="experiments.csv">histórico de 926 ensaios</a> inclui também tentativas anteriores, variantes descartadas e verificadores. A <a href="benchmarks.csv">tabela comparativa</a> reúne 86 medições em 33 configurações e usa a seleção explícita de <a href="../../tools/phase2/benchmarks.py">benchmarks.py</a>. As taxas são medianas das execuções com a mesma configuração, com mínimo e máximo observados. Uma linha com uma repetição representa uma observação isolada. O campo <code>loaded_docs_s</code> exclui a carga inicial e o encerramento externo e serve só para diagnóstico. <code>cells_checked</code> soma as comparações com controles C++ nas repetições. Zero sinaliza criação de um controle. O consumo de CPU soma os tempos de usuário e sistema. RSS é o máximo residente do processo extrator. Os valores de GPU vêm de consultas ao <code>nvidia-smi</code> aproximadamente a cada 250 ms. Podem perder picos curtos e incluem o consumo de fundo da placa.</p>
+</section>
+<section id="equivalência-com-o-nilc-metrix" class="level1">
+<h1>Equivalência com o NILC-Metrix</h1>
+<p>O <a href="../../tools/oracle.py">executor de referência</a> usa a revisão <code>5416e430747530e0054a45259329a306d37c8b69</code> do NILC-Metrix na imagem congelada. Para cada documento integral, cria <code>Text</code> e chama as fórmulas originais das 145 colunas. Segue a publicação de <code>text_metrics/base.py</code>, com <code>round(valor, 5)</code> e zero para divisão por zero. Registra a classe de outras exceções por métrica para auditar os campos ainda calculáveis. Assim, a validação não depende de uma exceção em uma coluna encerrar a linha inteira.</p>
+<p><a href="../../tools/phase2/signoff.py">signoff.py</a> exige esquema, tipos, ordem dos IDs do Parquet, cobertura total da referência e ausência de duplicações entre amostras. O <a href="../../tools/metrics.py">comparador</a> exige igualdade numérica após o arredondamento da referência. Não há tolerância absoluta ou relativa adicional. Dois NaNs coincidem. Os nulos cobrem <code>ValueError</code> em mínimos e máximos indefinidos, <code>LinAlgError</code> nas duas medidas de <code>lsa_span</code> e a rejeição de U+0000 pelo PostgreSQL. Nesse último caso, o <a href="../../tools/phase2/query_errors.py">verificador</a> exige a mensagem específica do original, o hash dos bytes UTF-8, o ID e a coluna atingida. Na API densa, os casos indefinidos chegam como NaN. O marcador de falha de consulta é reconhecido por <code>nilc::is_query_error</code>. As contagens de valores iguais, NaNs e exceções ficam separadas, pois um campo indefinido não constitui uma medida numérica zero.</p>
+<p>A <a href="extended.json">auditoria com Python</a> abrangeu <strong>60.139 documentos reais distintos</strong> e <strong>8.720.155 células</strong>. As 145 colunas passaram individualmente. Foram 8.719.620 números iguais, 49 pares de NaNs e 486 campos nulos compatíveis com exceções do original. O <a href="extended.csv">CSV por métrica</a> registra zero divergências. Os seis arquivos da <a href="extended-cpu-gpu.csv">conferência com uma, duas e quatro GPUs</a> têm os mesmos hashes que os respectivos arquivos da CPU, inclusive metadados e ordem. O confronto entre <a href="extended-gpu.json">quatro GPUs e Python</a> reproduziu o resultado por coluna.</p>
+<table>
+<thead>
+<tr>
+<th>Conjunto</th>
+<th style="text-align: right;">Documentos</th>
+<th style="text-align: right;">Divergências na fase 1, documentos / células</th>
+<th style="text-align: right;">Divergências finais</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p2oracle</code></td>
+<td style="text-align: right;">5.000</td>
+<td style="text-align: right;">1 / 2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><code>p2blind</code></td>
+<td style="text-align: right;">5.000</td>
+<td style="text-align: right;">0 / 0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><code>p2test</code></td>
+<td style="text-align: right;">50.000</td>
+<td style="text-align: right;">11 / 143</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Sete textos extremos</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0 / 0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Recorte dirigido de <code>p2scale</code></td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">25 / 269</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Recorte dirigido de <code>p2million</code></td>
+<td style="text-align: right;">107</td>
+<td style="text-align: right;">107 / 828</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td style="text-align: right;"><strong>60.139</strong></td>
+<td style="text-align: right;"><strong>144 / 1.242</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>A <a href="extended-previous.json">versão inicial</a> recebeu exatamente os mesmos textos e o mesmo léxico. Os 132 textos dos dois últimos recortes foram escolhidos por mudanças entre os extratores C++. Os totais medem a cobertura dos testes e não estimam uma taxa populacional de erro. Nos 60 mil documentos dos três primeiros conjuntos, a versão inicial apresentou 145 divergências em 12 documentos. A execução de <code>p2test</code> foi retomada com <a href="p2first.json">18.684 resultados preservados</a> e <a href="p2tail.json">31.316 concluídos</a>. A união conferiu IDs e integridade antes da auditoria integral.</p>
+<p>O <a href="before-ctrl-original.json">primeiro confronto completo</a> apontou 124 células em dois documentos de <code>p2test</code>. Em um deles, o separador U+001F alterou a tokenização e reduziu a contagem em três palavras. Em outro, o original rejeitou um byte nulo em consultas por palavra e devolveu 32 exceções. A correção preserva o texto bruto, trata U+001C a U+001F segundo as regras do Python e propaga o erro somente quando uma consulta utiliza o token afetado. Uma <a href="control-criteria.json">verificação específica</a> passou nas 9.135 células de 21 textos reais e 42 textos sintéticos. Dois dos 21 textos já estavam em <code>p2test</code>. Os outros 19 vieram do milhão e dos 250 mil. Sua inclusão ampliou o <a href="original.json">painel de 60.120 documentos</a> para 60.139. O total final conta cada ID uma única vez. A <a href="synthetic-final.json">suíte sintética</a> passou nas 11.165 células dos 77 casos, incluindo os mesmos 42 controles, 30 casos especiais e cinco testes de precisão da projeção LSA.</p>
+<p>A <a href="solver.csv">comparação com o solucionador direto</a> confrontou o modo adaptativo com DGELSD em todos os prefixos dos 60.120 textos e nos cinco casos de precisão, antes da correção dos caracteres de controle. As 8.718.125 células coincidiram. Na versão corrigida, DGELSD e a rotina adaptativa também coincidiram nos 63 controles, incluindo os dois documentos afetados. Os identificadores de ensaio <code>strict-core</code>, <code>strict-release</code> e <code>strict-controls</code> distinguem os binários no histórico. Essa verificação empírica cobre as decisões observadas de posto e precisão. A opção <code>--span-solver reference</code> permite conferir entradas novas sem o atalho adaptativo.</p>
+<section id="por-que-congelar-o-léxico" class="level2">
+<h2>Por que congelar o léxico</h2>
+<p>O PostgreSQL da referência resolve ambiguidades por consultas <code>LIMIT 1</code> sem ordenação em determinadas tabelas. A manutenção mudou o plano de acesso durante o primeiro ensaio da fase. Por exemplo, para “defesa” o primeiro lema passou de “defeso” a “defender”. A base histórica e a posterior ao <code>VACUUM ANALYZE</code> foram conservadas separadamente. Os manifestos de <a href="../models.sha256">recursos históricos</a> e <a href="resources.sha256">recursos após manutenção</a> diferem em <code>delaf.tsv</code> e <code>hyp.tsv</code>. A captura posterior inclui também o índice compilado. O <a href="snapshot.txt">controle de ambiguidade</a> verificou quatro tipos de consulta e não encontrou desacordo entre a ordem exportada e o primeiro registro obtido no banco estabilizado.</p>
+<p>Uma comparação entre capturas diferentes pode apontar desvios em métricas que dependem dos lemas. Nos 30 controles sintéticos, essa troca produziu <a href="cross-lexicon-special.csv">14 divergências</a> em seis documentos. A versão validada com sua captura correspondente passa no mesmo teste. No <a href="snapshot-paired.csv">ensaio controlado sobre 93 textos</a>, a troca do léxico com o mesmo binário alterou 2.309 valores de 32 métricas, sem interseção com as <a href="million-delta.csv">oito métricas que haviam mudado nesse recorte de 93 documentos</a>. Esse diagnóstico antecedeu a correção dos caracteres de controle. Para repetir os resultados, fixe os recursos e confira seus hashes antes de iniciar tanto a validação quanto o processamento.</p>
+<p>O <a href="snapshot-million.json">teste de troca no milhão</a> repetiu a extração em 64 threads no mesmo binário e na mesma entrada. A alteração dos recursos mudou <strong>18.903.065 células em 931.180 documentos</strong>. O <a href="snapshot-million.csv">detalhamento por coluna</a> mostra mudanças em 34 das 145 métricas. Entre os exemplos estão <code>dalechall_adapted</code> em 892.841 linhas, <code>simple_word_ratio</code> em 877.721 e <code>idade_aquisicao_mean</code> em 818.446. Os dois arquivos reproduzem os controles das respectivas capturas. A equivalência com o original depende de identificar a captura usada na comparação.</p>
+</section>
+<section id="auditoria-das-mudanças-nos-arquivos-grandes" class="level2">
+<h2>Auditoria das mudanças nos arquivos grandes</h2>
+<p>O <a href="../../tools/phase2/changes.py">extrator de diferenças</a> identificou os textos com qualquer alteração entre o binário inicial <code>c5ac168</code> e o final <code>7186838</code>. O <a href="../../tools/phase2/audit_changes.py">verificador</a> releu os textos integrais, conferiu os IDs, a ordem e as colunas de ambas as saídas e avaliou os valores diretamente nos arquivos grandes. A montagem das referências para esses recortes aproveitou <a href="../../tools/phase2/replay_reference.py">registros inalterados do original</a> cujos textos foram confirmados byte a byte. Os 132 documentos fazem parte dos 60.139 da auditoria ampliada.</p>
+<p>Com a captura posterior à manutenção em ambos os extratores e no Python, o resultado foi o seguinte.</p>
+<table>
+<thead>
+<tr>
+<th>Arquivo completo</th>
+<th style="text-align: right;">Documentos alterados</th>
+<th style="text-align: right;">Células alteradas</th>
+<th style="text-align: right;">Alteradas que coincidem com Python na versão inicial → final</th>
+<th style="text-align: right;">Células conferidas nos documentos alterados</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="paired-million.json">1 milhão</a></td>
+<td style="text-align: right;">107</td>
+<td style="text-align: right;">828</td>
+<td style="text-align: right;">0 → 828</td>
+<td style="text-align: right;">15.515 / 15.515</td>
+</tr>
+<tr>
+<td><a href="paired-scale.json">250 mil</a></td>
+<td style="text-align: right;">25</td>
+<td style="text-align: right;">269</td>
+<td style="text-align: right;">0 → 269</td>
+<td style="text-align: right;">3.625 / 3.625</td>
+</tr>
+</tbody>
+</table>
+<p>As tabelas de <a href="paired-million.csv">um milhão</a> e <a href="paired-scale.csv">250 mil</a> discriminam os 145 resultados por métrica. Nos dois arquivos, todas as 1.097 alterações coincidiram com o original na captura correspondente.</p>
+<p>As correções cobrem a expansão Unicode de U+0130 na silabação, a ordem de operações com vetores de precisões diferentes, a escolha do posto em sistemas de mínimos quadrados, falhas de convergência, a precisão dos coeficientes após a troca da primeira coluna do histórico LSA e os caracteres de controle. No milhão, 114 colunas tiveram pelo menos uma mudança, entre elas 76 correções em <code>flesch</code>, 76 em <code>syllables_per_content_word</code>, 34 em <code>gunning_fox</code> e 22 em <code>lsa_span_mean</code>. A propagação de um erro de segmentação explica por que poucas linhas podem alterar tantas colunas.</p>
+<p>Para reproduzir as medições históricas de velocidade, também conservamos os controles dos dois executáveis com o léxico anterior. A comparação desses resultados com o Python que usou o léxico posterior mostra o custo de misturar capturas. Entre as células alteradas, <a href="release-million.json">807 de 828</a> coincidiram no milhão e <a href="release-scale.json">255 de 269</a> nos 250 mil. Considerando todas as 145 colunas das linhas selecionadas, houve 2.409 e 562 diferenças, respectivamente. Esses dois testes cruzados ficam registrados como divergentes. Os controles de velocidade de cada captura são separados.</p>
+<p>O milhão completo e as 250 mil linhas foram processados pelo C++ inicial e final. O ensaio de regressão mede a repetibilidade de todos os números do C++ sob diferentes configurações. A conferência com o Python nesses dois conjuntos se restringe aos recortes indicados. Um erro compartilhado que preserve o valor em ambos os binários pode escapar a essa seleção.</p>
+</section>
+</section>
+<section id="desempenho-de-ponta-a-ponta" class="level1">
+<h1>Desempenho de ponta a ponta</h1>
+<section id="comparação-com-quatro-núcleos-físicos" class="level2">
+<h2>Comparação com quatro núcleos físicos</h2>
+<p>Os executáveis inicial e final usaram as CPUs 20 a 23, o léxico posterior à manutenção, lote de 8.192 e sobreposição de entrada e saída. A versão final aproveita o índice pré-construído. A versão inicial teve uma execução por conjunto. A final teve três. Durante a medição inicial, a referência grande e o controle de sistemas lineares rodavam em outras afinidades, com memória e armazenamento compartilhados. A repetição final ocorreu depois da conclusão dessas cargas.</p>
+<table>
+<thead>
+<tr>
+<th>Conjunto</th>
+<th style="text-align: right;">Inicial, doc/s</th>
+<th style="text-align: right;">Final, doc/s</th>
+<th style="text-align: right;">Mín.–máx. final</th>
+<th style="text-align: right;">Ganho</th>
+<th style="text-align: right;">CPU-s, inicial → final</th>
+<th style="text-align: right;">RSS máx., GiB, inicial → final</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p2blind</code></td>
+<td style="text-align: right;">200,97</td>
+<td style="text-align: right;">2.176,34</td>
+<td style="text-align: right;">2.150–2.188</td>
+<td style="text-align: right;">10,83×</td>
+<td style="text-align: right;">86,58 → 7,94</td>
+<td style="text-align: right;">3,27 → 4,57</td>
+</tr>
+<tr>
+<td><code>p2oracle</code></td>
+<td style="text-align: right;">210,63</td>
+<td style="text-align: right;">2.149,26</td>
+<td style="text-align: right;">2.129–2.167</td>
+<td style="text-align: right;">10,20×</td>
+<td style="text-align: right;">82,10 → 8,07</td>
+<td style="text-align: right;">3,24 → 4,56</td>
+</tr>
+<tr>
+<td><code>p2test</code></td>
+<td style="text-align: right;">226,44</td>
+<td style="text-align: right;">2.575,10</td>
+<td style="text-align: right;">2.533–2.584</td>
+<td style="text-align: right;">11,37×</td>
+<td style="text-align: right;">850,50 → 76,10</td>
+<td style="text-align: right;">3,82 → 5,05</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="tempos-do-nilc-metrix-original" class="level2">
+<h2>Tempos do NILC-Metrix original</h2>
+<p>Em <code>p2blind</code>, o <a href="p2blindref.json">NILC-Metrix original</a> levou 3.137,04 s para 5.000 documentos, ou 1,594 documento/s com quatro trabalhadores nos mesmos núcleos. O C++ inicial levou 24,88 s e a mediana do C++ atual foi 2,30 s. A razão de vazão entre o C++ atual e o fluxo de referência ficou em aproximadamente 1.365×. Em <code>p2oracle</code>, o <a href="p2stable.json">Python com seis trabalhadores</a> nas CPUs 2 a 7 levou 1.843,73 s, ou 2,712 documentos/s. Com seis trabalhadores na mesma afinidade, o C++ atual levou 1,736 s, com mediana de 2.879,48 documentos/s e razão aproximada de 1.062×.</p>
+<p>As implementações usam infraestruturas diferentes. O original executa no contêiner, usa PostgreSQL em dois núcleos adicionais e troca registros em JSON. O C++ usa os recursos exportados e grava Parquet. As razões entre essas vazões caracterizam os fluxos completos. O comparativo entre versões C++ isola melhor a evolução desta fase.</p>
+</section>
+<section id="referência-próxima-de-500-documentos-por-segundo" class="level2">
+<h2>Referência próxima de 500 documentos por segundo</h2>
+<p>Repetimos o ensaio da fase 1 no conjunto <code>scaleCore</code>, com 5.000 documentos, as CPUs 2 a 29 e o léxico histórico. Os dois ensaios iniciais marcaram 562,22 e 564,07 documentos/s. A tabela separa o efeito da implementação, do índice e da política de lote. Cada configuração atual teve três execuções.</p>
+<table>
+<thead>
+<tr>
+<th>Configuração</th>
+<th style="text-align: right;">Lote</th>
+<th>Antecipação de leitura</th>
+<th style="text-align: right;">Inicialização, s</th>
+<th style="text-align: right;">Mediana, doc/s</th>
+<th style="text-align: right;">Razão sobre a inicial</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C++ inicial</td>
+<td style="text-align: right;">2.048</td>
+<td>Desligada</td>
+<td style="text-align: right;">2,715</td>
+<td style="text-align: right;">563,14</td>
+<td style="text-align: right;">1,00×</td>
+</tr>
+<tr>
+<td>Atual, sem índice</td>
+<td style="text-align: right;">2.048</td>
+<td>Desligada</td>
+<td style="text-align: right;">1,490</td>
+<td style="text-align: right;">2.504,62</td>
+<td style="text-align: right;">4,45×</td>
+</tr>
+<tr>
+<td>Atual, com índice</td>
+<td style="text-align: right;">2.048</td>
+<td>Desligada</td>
+<td style="text-align: right;">0,324</td>
+<td style="text-align: right;">6.128,03</td>
+<td style="text-align: right;">10,88×</td>
+</tr>
+<tr>
+<td>Atual, com índice e padrões de lote</td>
+<td style="text-align: right;">8.192</td>
+<td>Ligada</td>
+<td style="text-align: right;">0,320</td>
+<td style="text-align: right;">6.466,45</td>
+<td style="text-align: right;">11,48×</td>
+</tr>
+</tbody>
+</table>
+<p>O custo fixo de abrir os modelos tem peso elevado no arquivo curto. A versão inicial ultrapassa a referência nominal de 500 documentos/s nos lotes grandes. Por isso, a taxa de cada arquivo grande deve ser dividida pela taxa inicial do mesmo arquivo, com identificação da afinidade e dos recursos.</p>
+</section>
+<section id="um-milhão-com-o-léxico-da-validação" class="level2">
+<h2>Um milhão com o léxico da validação</h2>
+<p>O controle <code>final-vacbase</code> e as três repetições <code>final-vac20</code> usaram as CPUs 2 a 21, lote de 8.192, sobreposição de entrada e saída e a captura do banco correspondente ao Python. O antigo levou <strong>1.120,67 s</strong> e o atual <strong>101,71 s</strong> de mediana, de 892,32 para 9.832,13 documentos/s, <strong>11,02×</strong>. As repetições atuais variaram de 9.175,01 a 9.902,04 documentos/s. O tempo de CPU por documento caiu de 16,78 para 1,76 ms. O pico de RSS passou de 8,11 para 9,73 GiB. Os dois ensaios tiveram outras cargas concorrentes em afinidades distintas e compartilharam memória e armazenamento. Os três arquivos de CPU coincidiram com as 145 milhões de células do controle com quatro placas.</p>
+<p>As doze execuções seguintes usaram a mesma captura e a máquina com 64 trabalhadores, em três rodadas por configuração. A última coluna mostra a média da utilização por placa em cada execução, resumida pela mediana das três execuções.</p>
+<table>
+<thead>
+<tr>
+<th>Configuração</th>
+<th style="text-align: right;">Doc/s</th>
+<th style="text-align: right;">Mín.–máx., doc/s</th>
+<th style="text-align: right;">Tempo, s</th>
+<th style="text-align: right;">CPU-s</th>
+<th style="text-align: right;">RSS máx., GiB</th>
+<th style="text-align: right;">Pico por GPU, MiB</th>
+<th style="text-align: right;">Uso médio por GPU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td style="text-align: right;">16.070</td>
+<td style="text-align: right;">15.230–16.664</td>
+<td style="text-align: right;">62,23</td>
+<td style="text-align: right;">3.220</td>
+<td style="text-align: right;">11,11</td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>CPU + 1 GPU</td>
+<td style="text-align: right;">16.320</td>
+<td style="text-align: right;">16.304–16.336</td>
+<td style="text-align: right;">61,28</td>
+<td style="text-align: right;">3.268</td>
+<td style="text-align: right;">11,68</td>
+<td style="text-align: right;">2.987</td>
+<td style="text-align: right;">65,54%</td>
+</tr>
+<tr>
+<td>CPU + 2 GPUs</td>
+<td style="text-align: right;">19.474</td>
+<td style="text-align: right;">19.331–19.504</td>
+<td style="text-align: right;">51,35</td>
+<td style="text-align: right;">2.562</td>
+<td style="text-align: right;">11,74</td>
+<td style="text-align: right;">2.663</td>
+<td style="text-align: right;">54,85%</td>
+</tr>
+<tr>
+<td>CPU + 4 GPUs</td>
+<td style="text-align: right;"><strong>20.437</strong></td>
+<td style="text-align: right;"><strong>20.103–20.440</strong></td>
+<td style="text-align: right;"><strong>48,93</strong></td>
+<td style="text-align: right;"><strong>2.349</strong></td>
+<td style="text-align: right;"><strong>12,21</strong></td>
+<td style="text-align: right;"><strong>2.447</strong></td>
+<td style="text-align: right;"><strong>40,84%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>A mediana com quatro placas corresponde a <strong>16,57 milhões de palavras/s</strong>, 1,80 milhão de sentenças/s e 108,63 MB/s de texto UTF-8. O ganho sobre CPU com os mesmos 64 trabalhadores foi de 27,18%. Uma única GPU ficou dentro da faixa de variação das execuções de CPU. Com o léxico histórico houve pequena redução de velocidade em uma placa. Não há ganho robusto demonstrado nessa configuração.</p>
+<p><strong>Recomendação operacional.</strong> Para maximizar vazão dedicada, use quatro GPUs nesta máquina. Em máquina compartilhada, duas placas entregaram 95,3% da vazão das quatro, mantendo duas livres. A mediana da potência média somada das GPUs foi de 102,79 W com duas e 165,18 W com quatro. Os valores excluem CPU, memória e demais componentes. Para cargas curtas, o tempo de criação dos contextos pode anular o benefício das placas.</p>
+</section>
+<section id="gargalos-medidos" class="level2">
+<h2>Gargalos medidos</h2>
+<p>Os tempos instrumentados na captura do Python ajudam a localizar os custos. A inicialização, o processamento de lotes e as verificações finais de LSA são medidos no relógio de parede. Os demais valores abaixo somam os intervalos dos trabalhadores, incluindo esperas. Eles podem se sobrepor e não devem ser somados ao tempo de parede.</p>
+<table>
+<thead>
+<tr>
+<th>Etapa no milhão</th>
+<th style="text-align: right;">CPU, 64 threads</th>
+<th style="text-align: right;">CPU e 4 GPUs</th>
+<th>Unidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inicialização</td>
+<td style="text-align: right;">0,34</td>
+<td style="text-align: right;">1,33</td>
+<td>s de parede</td>
+</tr>
+<tr>
+<td>Processamento dos lotes</td>
+<td style="text-align: right;">61,09</td>
+<td style="text-align: right;">46,35</td>
+<td>s de parede</td>
+</tr>
+<tr>
+<td>Verificações finais de LSA, já dentro dos lotes</td>
+<td style="text-align: right;">10,84</td>
+<td style="text-align: right;">11,06</td>
+<td>s de parede</td>
+</tr>
+<tr>
+<td>Texto</td>
+<td style="text-align: right;">153</td>
+<td style="text-align: right;">152</td>
+<td>s acumulados</td>
+</tr>
+<tr>
+<td>KenLM</td>
+<td style="text-align: right;">135</td>
+<td style="text-align: right;">124</td>
+<td>s acumulados</td>
+</tr>
+<tr>
+<td>NLPNet e preparação associada</td>
+<td style="text-align: right;">1.051</td>
+<td style="text-align: right;">339</td>
+<td>s acumulados</td>
+</tr>
+<tr>
+<td>Métricas</td>
+<td style="text-align: right;">1.209</td>
+<td style="text-align: right;">1.057</td>
+<td>s acumulados</td>
+</tr>
+</tbody>
+</table>
+<p>A maior redução ocorreu na etiquetagem e na preparação associada à NLPNet. As <a href="../../src/run_checks.hpp">verificações numéricas finais</a> dos sistemas LSA ainda ocuparam aproximadamente 23,9% do tempo dos lotes com quatro GPUs. A espera por documentos longos, o cálculo dos pares de sentenças e a álgebra linear na CPU ainda limitam o ganho adicional. O tempo registrado fora da carga e do trabalho dos lotes foi de 0,44 s no relógio interno da CLI com quatro placas. A leitura e a gravação sobrepostas continuam consumindo recursos dentro desse intervalo de trabalho. O tempo residual não mede isoladamente o custo de entrada e saída.</p>
+</section>
+<section id="escalabilidade-com-os-recursos-históricos" class="level2">
+<h2>Escalabilidade com os recursos históricos</h2>
+<p>O <a href="../../tools/phase2/matrix.py">executor da matriz</a> mediu três rodadas por configuração, invertendo a ordem na segunda. As execuções com 64 threads usaram as CPUs lógicas 0 a 63. As de 32 usaram um trabalhador por núcleo físico. As de 20 usaram os mesmos núcleos 8 a 27 dos ensaios históricos. O C++ inicial aceita até 32 trabalhadores. A CLI atual permite aproveitar também os irmãos SMT. Cada execução nova comparou as 145 colunas, os identificadores e a ordem com uma execução de CPU congelada do mesmo léxico.</p>
+<table>
+<thead>
+<tr>
+<th>Configuração</th>
+<th style="text-align: right;">250 mil, doc/s</th>
+<th style="text-align: right;">1 milhão, doc/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inicial, 20 núcleos</td>
+<td style="text-align: right;">1.004</td>
+<td style="text-align: right;">934</td>
+</tr>
+<tr>
+<td>Inicial, 32 núcleos</td>
+<td style="text-align: right;">1.245</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>Atual, 8 núcleos</td>
+<td style="text-align: right;">4.883</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>Atual, 16 núcleos</td>
+<td style="text-align: right;">9.403</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>Atual, 20 núcleos</td>
+<td style="text-align: right;">11.537</td>
+<td style="text-align: right;">10.787</td>
+</tr>
+<tr>
+<td>Atual, 32 núcleos</td>
+<td style="text-align: right;">16.514</td>
+<td style="text-align: right;">—</td>
+</tr>
+<tr>
+<td>Atual, 64 threads</td>
+<td style="text-align: right;">17.930</td>
+<td style="text-align: right;">16.718</td>
+</tr>
+<tr>
+<td>Atual, 64 threads + 1 GPU</td>
+<td style="text-align: right;">16.354</td>
+<td style="text-align: right;">16.298</td>
+</tr>
+<tr>
+<td>Atual, 64 threads + 2 GPUs</td>
+<td style="text-align: right;">19.405</td>
+<td style="text-align: right;">19.479</td>
+</tr>
+<tr>
+<td>Atual, 64 threads + 4 GPUs</td>
+<td style="text-align: right;">20.070</td>
+<td style="text-align: right;">20.503</td>
+</tr>
+</tbody>
+</table>
+<p>O traço indica uma combinação fora da matriz. Em 250 mil documentos, o aumento de 8 para 32 núcleos físicos multiplicou a taxa por 3,38. Habilitar os irmãos SMT elevou a taxa em mais 8,57%, com o custo de CPU subindo de 430 para 702 CPU-s. A utilização de quatro placas elevou a taxa em 11,94% sobre a CPU com 64 threads.</p>
+<p><strong>Comparação com a mesma CPU e três repetições por versão.</strong> Em 250 mil documentos com 32 núcleos físicos, a capacidade máxima aceita pela CLI inicial, a mediana foi de 1.245,14 para 16.514,19 documentos/s, um ganho de <strong>13,26×</strong>. As faixas foram 1.241,79–1.245,40 e 16.470,52–16.517,66 documentos/s. O tempo de parede passou de 200,78 para 15,14 s. O tempo de CPU passou de 4.078,41 para 429,97 CPU-s e o pico de RSS, de 5,93 para 6,98 GiB. Os dois binários usaram as CPUs 0 a 31, o mesmo arquivo, o mesmo léxico histórico, lote de 8.192 e antecipação ligada. O novo utilizou o índice pré-construído. As versões foram medidas em blocos sucessivos. As três execuções do binário original reproduziram seu controle com 20 núcleos.</p>
+<p>No milhão, o ganho pareado com 20 núcleos foi <strong>11,55×</strong>, de 934,18 para 10.787,19 documentos/s. Os tempos foram 1.070,46 s no binário inicial e 92,70 s de mediana no atual. O resultado mais rápido com quatro GPUs chegou a 20.503,21 documentos/s de mediana. A razão de 21,95× frente à versão inicial com 20 núcleos combina o novo código com o aumento dos recursos de execução. Com 64 trabalhadores nas duas configurações atuais, o ganho de quatro placas sobre CPU foi de 22,64%.</p>
+<p>O gráfico mostra a vazão de ponta a ponta nas configurações comuns aos dois arquivos. A linha inicial representa os ensaios com 20 núcleos. O arquivo curto da comparação inicial de 5.000 textos fica fora do gráfico.</p>
+<p><img src="throughput.png" alt="Medianas de vazão para 250 mil e um milhão de documentos, com o léxico histórico" /></p>
+</section>
+</section>
+<section id="de-onde-vieram-os-ganhos" class="level1">
+<h1>De onde vieram os ganhos</h1>
+<p>Os tempos a seguir vêm dos ensaios de desenvolvimento registrados no <a href="PROGRESSO.md">diário</a>. Mudam a carga e, em alguns casos, as condições de concorrência. Servem para atribuir custos locais. Os efeitos não são aditivos.</p>
+<table>
+<thead>
+<tr>
+<th>Etapa</th>
+<th>Alteração consolidada</th>
+<th>Evidência intermediária</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Carga do modelo</td>
+<td>Índice mapeável, léxicos unificados e representação compacta de vetores quando a reconversão é exata</td>
+<td>Inicialização de 2,93 para 0,29 s no ensaio com índice</td>
+</tr>
+<tr>
+<td>Texto e vocabulário</td>
+<td>Vistas do texto, varredura vetorizada AVX-512 com caminho escalar, regras compiladas e atributos reaproveitados por token</td>
+<td>Em <code>p2test</code>, a soma dos intervalos de tokenização caiu de 8,323 para 3,484 s</td>
+</tr>
+<tr>
+<td>Conjunções e atributos</td>
+<td>Índices de consulta, identificadores locais, contagem por ocorrência, histograma denso e autômato de padrões</td>
+<td>Em <code>scaleCore</code>, 3,20 para 0,24 s na busca de conjunções</td>
+</tr>
+<tr>
+<td>Etiquetagem</td>
+<td>Contribuições pré-calculadas da rede NLPNet, Viterbi e repetição densa em decisões com margem insuficiente</td>
+<td>Em <code>scaleCore</code>, 20,86 para 3,57 s de tempo acumulado dos trabalhadores</td>
+</tr>
+<tr>
+<td>KenLM</td>
+<td>Consultas de trigramas com antecipação na CPU ou tabelas residentes nas placas, com redução na ordem da sentença</td>
+<td>Em <code>p2scale</code>, intervalos de 53,36–62,55 s com a biblioteca e 20,34–20,87 s com CUDA em dois ensaios de desenvolvimento</td>
+</tr>
+<tr>
+<td>LSA</td>
+<td>Reutilização de normas, produtos em blocos e pares vetorizados, QR incremental em painéis, rotinas ordenadas de álgebra linear e recomputação seletiva com DGELSD</td>
+<td>A mediana do ensaio de 300 vetores independentes caiu de 1.249 para 863 µs. O efeito isolado no fluxo completo foi menor</td>
+</tr>
+<tr>
+<td>Lotes e gravação</td>
+<td>Escalonamento dinâmico dos maiores textos primeiro, interface densa e sobreposição da leitura e gravação com cálculo</td>
+<td>Em <code>p2tune</code> com 20 núcleos, 4.375, 5.791 e 7.277 documentos/s ao passar por lotes de 512, 2.048 e 8.192</td>
+</tr>
+</tbody>
+</table>
+<p>No modo CUDA, o caminho de produção distribui a etiquetagem, o modelo de trigramas e a similaridade de grupos a partir de 64 vetores. A tokenização, as consultas lexicais, as somas de vetores e as decomposições de mínimos quadrados continuam na CPU. Cada placa recebe uma réplica das tabelas necessárias. O limite de 8.192 linhas é por lote, com pequenos grupos internos de documentos e distribuição dinâmica entre trabalhadores. A CLI mantém um escritor Parquet por saída.</p>
+<p>A implantação padrão exclui as variantes que não ganharam no fluxo completo ou que não passaram nos testes de equivalência. Em <code>p2scale</code>, QR na GPU mediu 12.685–13.322 documentos/s, frente a 13.628–13.930 com QR na CPU na configuração ensaiada. Trazer somas de vetores da GPU exigiu 108,54 GB de retorno e reduziu a vazão de 9.283–9.624 para 8.565–8.725 documentos/s no ensaio correspondente. Os protótipos de Cholesky e a compilação guiada por perfil também ficaram fora da configuração publicada. O <a href="experiments.csv">histórico</a> mantém os ensaios com divergências para auditoria.</p>
+</section>
+<section id="estabilidade-e-reprodução" class="level1">
+<h1>Estabilidade e reprodução</h1>
+<ul>
+<li>Os <a href="tests.csv">17 testes CTest</a> passaram na compilação de produção com CUDA habilitada e na compilação de CPU com AddressSanitizer e UBSan. As suítes levaram 44,50 e 239,80 s. A partir de <code>git archive 829d5f0</code>, duas compilações em árvores limpas passaram nos 17 testes em 45,36 s com CUDA e em 44,33 s sem CUDA. Esses tempos incluem concorrência e não são benchmarks de vazão.</li>
+<li>O <a href="sanitizers.csv">Compute Sanitizer</a> passou em <code>memcheck</code>, <code>initcheck</code>, <code>synccheck</code> e <code>racecheck</code> no caminho de produção e em <code>memcheck</code> no caminho CUDA antigo. A conferência abrangeu 208 documentos e 30.160 células por execução. Nenhum erro foi relatado. As duas verificações de vazamentos registraram zero bytes pendentes.</li>
+<li>As correções de estabilidade incluíram a vida útil de buffers CUDA associados ao motor e leituras desalinhadas em cópias privadas do KenLM. A API foi verificada em lotes vazios e permutados, vistas internas de buffers, recriação do motor e troca de paralelismo. O teste <a href="../../tests/phase2_audit.py">phase2_audit.py</a> também confirma que o comparador rejeita erros deliberados.</li>
+<li>O <a href="../../docs/CORE.md">guia operacional</a> contém as chamadas de compilação, preparação de recursos, extração, repetição das medições e auditoria. Para recalcular o resumo a partir do CSV agregado, use <code>python3 tools/phase2/benchmarks.py --output /tmp/nilc-medicoes.csv</code> na raiz do repositório. A repetição da extração exige os modelos e dados privados. Eles não são redistribuídos.</li>
+</ul>
+<p>As duas compilações limpas reproduziram o controle de produção nos 60.139 textos reais, com duas GPUs em uma execução e apenas CPU na outra. Cada execução conferiu 8.720.155 campos. Os registros correspondem aos ensaios <code>fresh-gpu-full</code> e <code>fresh-cpu-full</code>. O índice recriado foi idêntico byte a byte ao da captura posterior. O teste <code>fresh-text-load</code> dispensou o índice, reduziu o lote para 128 e desativou a antecipação de leitura. Confirmou todas as colunas das 5.179 linhas de <code>p2blind</code>, <code>auditScale</code>, <code>auditMillion</code>, <code>p2char</code> e <code>p2precision</code>.</p>
+<p>É possível auditar os agregados sem acesso ao corpus por meio de <code>python3 tests/release_report.py</code>. O teste confere a lista de métricas, as assinaturas de entrada, os totais por conjunto, as correções, os testes, os vínculos de arquivos e a reprodução das tabelas de desempenho e de projeção. Para verificar a exatidão linguística em um ambiente novo, é necessário repetir também o confronto com o original.</p>
+</section>
+<section id="um-bilhão-de-documentos-e-cenários-para-dgx" class="level1">
+<h1>Um bilhão de documentos e cenários para DGX</h1>
+<p>A <a href="projections.csv">tabela de cenários</a> usa <code>horas = 1.000.000.000 / (documentos por segundo × 3.600)</code>. A duração para um bilhão é uma <strong>projeção em todos os casos</strong>. As taxas locais vêm de execuções completas de um milhão de textos. O cálculo supõe partições do mesmo tamanho, distribuição de comprimentos semelhante, operação contínua, recursos já exportados e ausência de retransmissões ou reprocessamento.</p>
+<table>
+<thead>
+<tr>
+<th>Origem da taxa</th>
+<th style="text-align: right;">Documentos/s</th>
+<th style="text-align: right;">Horas projetadas por bilhão</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Referência nominal informada</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">555,56</td>
+</tr>
+<tr>
+<td>Medida local, C++ inicial, 20 núcleos, captura do Python</td>
+<td style="text-align: right;">892</td>
+<td style="text-align: right;">311,30</td>
+</tr>
+<tr>
+<td>Medida local, atual, 20 núcleos, captura do Python</td>
+<td style="text-align: right;">9.832</td>
+<td style="text-align: right;">28,25</td>
+</tr>
+<tr>
+<td>Medida local, atual, 64 threads, CPU, captura do Python</td>
+<td style="text-align: right;">16.070</td>
+<td style="text-align: right;">17,29</td>
+</tr>
+<tr>
+<td>Medida local, atual, 64 threads e 4 GPUs, captura do Python</td>
+<td style="text-align: right;">20.437</td>
+<td style="text-align: right;">13,59</td>
+</tr>
+<tr>
+<td>Cenário DGX H100, 50% de vazão relativa por núcleo</td>
+<td style="text-align: right;">35.765</td>
+<td style="text-align: right;">7,77</td>
+</tr>
+<tr>
+<td>Cenário DGX H100, 75%</td>
+<td style="text-align: right;">53.647</td>
+<td style="text-align: right;">5,18</td>
+</tr>
+<tr>
+<td>Cenário DGX H100, 100%</td>
+<td style="text-align: right;">71.530</td>
+<td style="text-align: right;">3,88</td>
+</tr>
+<tr>
+<td>Meta do projeto</td>
+<td style="text-align: right;">50.000</td>
+<td style="text-align: right;">5,56</td>
+</tr>
+</tbody>
+</table>
+<p>Para a <a href="https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html">DGX H100 descrita pela NVIDIA</a>, considerei 112 núcleos físicos em dois processadores e oito H100. O modelo multiplica a melhor mediana local com o léxico do Python por <code>112 / 32</code> e por um fator de vazão relativa por núcleo. Esse fator inclui as diferenças de processador, memória, NUMA, transferências, uso das placas e distribuição do trabalho. Os valores de 50%, 75% e 100% são hipóteses para análise de sensibilidade. Não são intervalos de confiança nem garantias de capacidade. O modelo evita aplicar um segundo multiplicador pela contagem de GPUs, pois o processamento nas placas já compõe a taxa medida. Não houve execução em DGX.</p>
+<p>Mantida a vazão da estação com a captura do Python, um bilhão de textos levaria cerca de <strong>13 h 35 min</strong>. A meta equivale a <strong>5 h 33 min 20 s</strong>. A DGX precisaria entregar pelo menos <strong>69,9% da vazão local por núcleo</strong> no modelo adotado. O cenário intermediário supera esse limiar por margem pequena, e uma perda de eficiência maior pode colocar a taxa abaixo de 50 mil. O teste decisivo continua sendo uma execução de ponta a ponta no equipamento de destino.</p>
+<p>À taxa-alvo de 50 mil documentos/s, a distribuição medida exigiria processar cerca de 40,53 milhões de palavras e 4,41 milhões de sentenças por segundo. Pela razão de tamanhos dos arquivos históricos, seriam 109,53 MB/s de entrada Parquet, 23,99 MB/s de saída e 265,77 MB/s de texto UTF-8 após descompressão. A escala de um bilhão corresponderia a aproximadamente 2,19 TB de entrada e 480 GB de saída, em unidades decimais. Replicação, cópias temporárias, armazenamento remoto e variações de compressão podem alterar esses requisitos.</p>
+</section>
+<section id="limitações-e-recomendações" class="level1">
+<h1>Limitações e recomendações</h1>
+<ol type="1">
+<li><strong>Uso imediato.</strong> Fixe o executável, o conjunto de modelos e o índice. Em partições representativas do destino, valide primeiro a igualdade de resultados com e sem índice e com a quantidade de placas escolhida. Para retomada, mantenha um manifesto de hashes e contagens por partição completa. Evite dividir textos longos entre arquivos.</li>
+<li><strong>Limite da equivalência.</strong> A comparação exige a saída original com cinco casas. Permanecem os riscos de entradas nunca observadas, casos próximos de arredondamento e escolhas de posto em matrizes mal condicionadas. Para revisões do compilador, biblioteca numérica, léxico ou arquitetura, repita o painel reservado, os casos de precisão e a verificação com <code>--span-solver reference</code>. As sete métricas fora de <code>core</code> não foram objeto desta fase.</li>
+<li><strong>Tamanho e memória.</strong> As distribuições de tamanho devem acompanhar qualquer taxa publicada. Um único documento extremo pode dominar o lote. O custo de operações entre pares de sentenças cresce quadraticamente em casos gerais. Os limites de memória e representação do Arrow, do ICU e das rotinas de álgebra linear continuam valendo. O motor rejeita UTF-8 inválido e entradas acima do limite interno de comprimento. O processo não corta o texto para contornar esses limites.</li>
+<li><strong>Escala sustentada.</strong> Para uma DGX, repetir os ensaios em uma e duas regiões NUMA, com afinidade de CPU e GPU, um fluxo por região e um arquivo de saída por partição. Medir 1, 2, 4 e 8 placas, custo de comunicação, armazenamento persistente e cauda dos lotes. Comparar com CPU isolada antes de reservar todas as placas. A primeira campanha em hardware de destino deve incluir ensaios de várias horas e um novo painel independente com a distribuição efetiva do corpus.</li>
+</ol>
+</section>
+</main>
+</div>
+</body>
+</html>

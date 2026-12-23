@@ -2,7 +2,7 @@
 
 Biblioteca C++23 e CLI para extrair métricas linguísticas do português de documentos Parquet. O perfil padrão `full` calcula as 152 métricas locais de `no_palavras_metrics`. O perfil `core` calcula 145, omitindo as sete que dependem do LX-Parser e do MaltParser. As listas estão em [tools/profile](tools/profile) e [tools/core](tools/core). O [catálogo](reports/catalog.csv) também identifica as 48 métricas externas dependentes de PALAVRAS.
 
-Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o relatório da fase 2 em [Markdown](reports/phase2/RELATORIO.md) ou [HTML](reports/phase2/RELATORIO.html) e o [diário de validação e desempenho](reports/phase2/PROGRESSO.md). A referência linguística é o NILC-Metrix original. Modelos, textos e saídas individuais ficam no diretório privado de trabalho.
+Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o relatório da fase 2 em [PDF](reports/phase2/RELATORIO.pdf), [HTML](reports/phase2/RELATORIO.html) ou [Markdown](reports/phase2/RELATORIO.md) e o [diário de validação e desempenho](reports/phase2/PROGRESSO.md). A referência linguística é o NILC-Metrix original. Modelos, textos e saídas individuais ficam no diretório privado de trabalho.
 
 ## Resultado da fase 2
 
