@@ -5,6 +5,7 @@ struct Token {
   string form;
   uint32_t key;
   int syllables;
+  Conjunctions::Id conjunction;
   const decltype(Dictionaries::patterns)::mapped_type *patterns = nullptr;
   array<double, 2> affect{};
   int8_t refs[3]{};
@@ -25,6 +26,7 @@ struct Lexicon : Dictionaries {
     auto &w = t.form;
     w = lower(raw);
     t.key = index.find(w);
+    t.conjunction = conjunctions.code(w);
     t.syllables = syllables(raw);
     sentiment(raw, t.affect.data());
     for (int j = 0; j < 3; j++) {

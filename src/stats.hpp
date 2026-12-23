@@ -20,7 +20,7 @@ double mattr(const vector<string> &t) {
 }
 struct Stats {
   Vocabulary vocabulary;
-  vector<string> text;
+  vector<Conjunctions::Id> text;
   vector<uint8_t> personal;
   vector<uint32_t> words[8];
   vector<double> fractions[7], scores[4];
@@ -31,7 +31,7 @@ struct Stats {
            const Token &word, const string &tag, bool v, bool noun, bool adj,
            bool ad, bool pro, bool cw, bool fw) {
     vocabulary.observe(id);
-    text.push_back(word.form);
+    text.push_back(word.conjunction);
     personal.push_back(word.personal);
     bool keep[] = {v, noun, adj, ad, pro, cw, fw, true};
     for (int i = 0; i < 8; i++)

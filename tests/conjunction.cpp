@@ -24,7 +24,10 @@ int main() {
            j = text.find(pattern, j + pattern.size()))
         expected[i % 2]++;
     }
-    if (c.count(tokens) != expected)
+    vector<uint32_t> codes;
+    for (auto &token : tokens)
+      codes.push_back(c.code(token));
+    if (c.count(codes) != expected)
       return 1;
   }
 }
