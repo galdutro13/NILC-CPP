@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse
 import csv
+import fcntl
 import hashlib
 import json
 import os
@@ -119,6 +120,8 @@ def trial(args, fold, rep):
     ]
     if args.index:
         cmd += ["--index", str(args.index)]
+    if args.span_solver:
+        cmd += ["--span-solver", args.span_solver]
     if devices:
         cmd += ["--devices", args.devices]
     env = os.environ.copy()
@@ -135,6 +138,9 @@ def trial(args, fold, rep):
         settings["against"] = args.against
     if args.index:
         settings["index"] = pathlib.Path(args.index).name
+        settings["index_sha"] = digest(pathlib.Path(args.index))[:20]
+    if args.span_solver:
+        settings["span_solver"] = args.span_solver
     record = dict(
         label=label,
         tag=args.tag,
@@ -241,6 +247,8 @@ def trial(args, fold, rep):
             indent=2,
         )
     with open(args.csv, "a") as f:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        f.seek(0, 2)
         writer = csv.DictWriter(f, list(record), lineterminator="\n")
         if not f.tell():
             writer.writeheader()
@@ -282,6 +290,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--against", default="init", help="prefix of reference outputs")
     parser.add_argument("--index")
+    parser.add_argument("--span-solver", choices=["adaptive", "reference"])
     parser.add_argument("--models", default=D / "models")
     parser.add_argument("--exe", default=Q / "build" / "nilc-cpp")
     parser.add_argument("--csv", default=Q / "state" / "trials.csv")

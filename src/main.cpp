@@ -23,6 +23,22 @@ void check(Status s) {
     throw runtime_error(s.ToString());
 }
 int main(int argc, char **argv) try {
+  if (argc == 2 && string_view(argv[1]) == "--help") {
+    cout << R"(nilc-cpp index --models DIR --output FILE
+nilc-cpp extract --input FILE --output FILE --models DIR
+  [--profile core|full]   core has 145 metrics, full has 152 (default)
+  [--index FILE]          optional index prepared from the same models
+  [--threads N]           OpenMP workers (default 8)
+  [--devices 0,1]         visible CUDA devices (default CPU only)
+  [--batch-size N]        1 to 8192 documents (core 8192, full 2048)
+  [--prefetch 0|1]        overlap Parquet I/O (core 1, full 0)
+  [--span-solver adaptive|reference]  reference solves every LSA prefix
+  [--audit 0|1]           LX diagnostics for full only
+Input must be Parquet with non-null UTF-8 document_id and text columns.
+Output must be a new path. Rows keep the original order.
+)";
+    return 0;
+  }
   double start = omp_get_wtime();
   std::map<string, string> args;
   const set<string> allowed = {"--input",      "--output",     "--threads",
@@ -77,14 +93,14 @@ int main(int argc, char **argv) try {
   auto profile = args.contains("--profile") ? args["--profile"] : "full";
   if (profile != "full" && profile != "core")
     throw invalid_argument("profile");
-  int batchSize = integer("--batch-size", 2048);
+  int batchSize = integer("--batch-size", profile == "core" ? 8192 : 2048);
   if (batchSize < 1 || batchSize > 8192)
     throw invalid_argument("batch size");
 
   int audit = integer("--audit", 0);
   if (audit != 0 && (audit != 1 || profile != "full"))
     throw invalid_argument("audit requires full");
-  int prefetch = integer("--prefetch", 0);
+  int prefetch = integer("--prefetch", profile == "core" ? 1 : 0);
   if (prefetch != 0 && prefetch != 1)
     throw invalid_argument("prefetch");
   auto solver =

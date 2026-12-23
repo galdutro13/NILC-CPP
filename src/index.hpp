@@ -48,7 +48,8 @@ struct Index {
   std::size_t vectorCount = 0;
   std::shared_ptr<const Data> owned;
   std::shared_ptr<const Region> indexFile, vectorFile;
-  void load(const std::string &dir, const std::string &index);
+  void load(const std::string &dir, const std::string &index,
+            bool preferCompact);
   std::string_view spelling(Id id) const {
     auto &w = words[id];
     return strings.substr(w.offset, w.length);

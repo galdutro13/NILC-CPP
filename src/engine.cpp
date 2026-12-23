@@ -201,7 +201,7 @@ struct Model {
   vector<shared_ptr<grams::GramDevice>> gramDevices;
   int gramMode = 0;
   bool verifyGram = getenv("NILC_VERIFY_GRAM");
-  bool pool = getenv("NILC_POOL");
+  bool pool = false;
   vector<shared_ptr<PoolDevice>> poolDevices;
   size_t poolMinimum = 0;
   Lexicon lex;
@@ -221,28 +221,36 @@ struct Model {
       : referenceSpan(solver == SpanSolver::reference ||
                       getenv("NILC_SOLVE_ALL")),
         profile(p) {
+    // Core defaults apply to both the CLI and the library. Do not set
+    // process-wide environment variables when constructing a model.
+    const bool core = profile == Profile::core;
+    auto enabled = [core](const char *name) {
+      const char *value = getenv(name);
+      return value ? string_view(value) != "0" : core;
+    };
+    pool = enabled("NILC_POOL");
 #ifndef NILC_CUDA
     if (!devices.empty())
       throw runtime_error("CUDA disabled at build time");
 #endif
 #ifdef NILC_CUDA
+    net.mixed = enabled("NILC_CUDA_FLOAT");
     if (auto *threshold = getenv("NILC_CUDA_QR");
         !referenceSpan && threshold && stoul(threshold))
       for (int id : devices)
         spanDevices.push_back(make_span(id));
-    if (auto *threshold = getenv("NILC_CUDA_PAIRS")) {
-      size_t limit = stoul(threshold);
-      if (limit > 0)
-        for (int id : devices)
-          pairDevices.push_back(make_pairs(id, max(size_t(2), limit)));
-    }
+    const auto *threshold = getenv("NILC_CUDA_PAIRS");
+    size_t limit = threshold ? stoul(threshold) : core ? 64 : 0;
+    if (limit > 0)
+      for (int id : devices)
+        pairDevices.push_back(make_pairs(id, max(size_t(2), limit)));
 #endif
     unique_ptr<json_object, decltype(&json_object_put)> doc(
         json_object_from_file((dir + "/config.json").c_str()), json_object_put);
     auto j = doc.get();
     if (!j)
       throw runtime_error("Missing model config");
-    lex.load(dir, index);
+    lex.load(dir, index, core);
 #ifdef NILC_CUDA
     if (auto *v = getenv("NILC_CUDA_POOL"); v && (poolMinimum = stoul(v))) {
       if (!lex.index.compact || devices.empty())
@@ -263,13 +271,15 @@ struct Model {
       lx.load(dir);
     }
     language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
+    if (core)
+      gramMode = devices.empty() ? 2 : 3;
     if (auto *m = getenv("NILC_GRAM")) {
       gramMode = stoi(m);
       if (gramMode < 0 || gramMode > 3)
         throw invalid_argument("unknown trigram mode");
-      if (gramMode)
-        trigrams.load(dir + "/lm.bin", *language);
     }
+    if (gramMode)
+      trigrams.load(dir + "/lm.bin", *language);
     if (gramMode == 3) {
       if (devices.empty())
         throw invalid_argument("NILC_GRAM=3 requires a CUDA device");
@@ -288,8 +298,8 @@ struct Model {
          poolDevices.empty()))
       net.devices = move(devices);
     net.load(j, dir + "/weights");
-    if (auto *env = getenv("NILC_FREQUENT"))
-      common.build(net, lex, stoul(env));
+    const auto *frequent = getenv("NILC_FREQUENT");
+    common.build(net, lex, frequent ? stoul(frequent) : core ? 131072 : 0);
     for (const auto &t : net.tags)
       classes.emplace_back(t);
     pt.load(at(j, "pt"));
@@ -661,8 +671,9 @@ static void run(const Model &model, const Inputs &texts,
   size_t bytes =
       option("NILC_GROUP_BYTES", model.net.devices.empty() ? 0 : 24576, 262144);
   size_t maxTokens = option("NILC_GROUP_TOKENS", 8192, DeviceNetwork::capacity);
-  size_t slots = bit_floor(option(
-      "NILC_TOKEN_SLOTS", model.poolDevices.empty() ? 0 : 16384, 131072));
+  bool prepare = model.profile == Profile::core || !model.poolDevices.empty();
+  size_t slots =
+      bit_floor(option("NILC_TOKEN_SLOTS", prepare ? 16384 : 0, 131072));
   vector<size_t> jobs{0};
   size_t total = 0;
   for (size_t j = 0; j < order.size(); j++) {

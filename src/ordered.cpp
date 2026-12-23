@@ -25,7 +25,7 @@ template <class F> F reference(const char *name) {
 int modes() {
   static int value = [] {
     const char *p = std::getenv("NILC_BLAS");
-    return p ? std::atoi(p) : 63;
+    return p ? std::atoi(p) : 127;
   }();
   return value;
 }

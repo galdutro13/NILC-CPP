@@ -2,7 +2,7 @@
 #ifdef NILC_CUDA
 vector<shared_ptr<DeviceNetwork>> accelerators;
 bool verifyGpu = getenv("NILC_VERIFY_CUDA");
-bool mixed = getenv("NILC_CUDA_FLOAT");
+bool mixed = false;
 bool denseReplay = getenv("NILC_DENSE_REPLAY");
 bool verifyReplay = getenv("NILC_VERIFY_REPLAY");
 void upload() {

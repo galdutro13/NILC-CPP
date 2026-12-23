@@ -262,7 +262,7 @@ struct Data {
     dest.close();
   }
 };
-void Index::load(const string &dir, const string &path) {
+void Index::load(const string &dir, const string &path, bool preferCompact) {
   size_t count;
   if (path.empty()) {
     owned = make_shared<Data>(dir);
@@ -308,7 +308,8 @@ void Index::load(const string &dir, const string &path) {
     throw runtime_error("LSA vector count");
   vectors = {static_cast<const Vector *>(vectorFile->ptr), count};
   vectorCount = count;
-  if (getenv("NILC_COMPACT_LSA")) {
+  const auto *requested = getenv("NILC_COMPACT_LSA");
+  if (requested ? string_view(requested) != "0" : preferCompact) {
     // The pinned LSA space was exported from float32 into a double file.
     // Require lossless round trips of *every* coefficient before releasing
     // the binary64 mapping. Other model versions can keep the wide file.
@@ -323,8 +324,10 @@ void Index::load(const string &dir, const string &path) {
       for (size_t k = 0; k < 300; k++)
         different |= bit_cast<uint64_t>(vectors[i][k]) !=
                      bit_cast<uint64_t>(double(tmp[i][k]));
-    if (different)
+    if (different && requested)
       throw runtime_error("LSA not representable exactly in float32");
+    if (different)
+      return; // Keep the original full-width mapping.
     compact = move(tmp);
     vectors = {};
     vectorFile.reset();

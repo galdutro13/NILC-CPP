@@ -174,7 +174,7 @@ struct Householder {
     Vec first = v[0].x;
     double norm0 = sqrt(dot(first, first));
     const char *value = getenv("NILC_PANEL");
-    int panelMode = value ? atoi(value) : 0;
+    int panelMode = value ? atoi(value) : 2;
     Panel panel;
     size_t indices[Panel::width];
     int count = 0, lane = 0, priorRank = 0;

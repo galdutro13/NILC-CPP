@@ -70,8 +70,8 @@ struct Lexicon : Dictionaries {
       t.person = 2;
     return t;
   }
-  void load(const string &dir, const string &path) {
-    index.load(dir, path);
+  void load(const string &dir, const string &path, bool preferCompact) {
+    index.load(dir, path, preferCompact);
     init(dir);
     // Combine all literal dictionaries once. Hyphenated suffixes and
     // predicates that distinguish original case are applied afterwards.
