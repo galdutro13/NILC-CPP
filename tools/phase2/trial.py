@@ -90,7 +90,7 @@ def trial(args, fold, rep):
     label = f"{args.tag}-{fold}-{args.threads}-{rep}-{time.time_ns()}"
     stamp = Q / "state" / label
     out = Q / "out" / label
-    baseline = Q / "out" / f"init-{fold}"
+    baseline = Q / "out" / f"{args.against}-{fold}"
     if args.freeze and baseline.exists():
         raise FileExistsError(baseline)
     if not baseline.exists() and not args.freeze:
@@ -131,6 +131,8 @@ def trial(args, fold, rep):
         for k, v in env.items()
         if k.startswith(("NILC_", "OMP_", "OPENBLAS_", "GOMP_"))
     }
+    if args.against != "init":
+        settings["against"] = args.against
     if args.index:
         settings["index"] = pathlib.Path(args.index).name
     record = dict(
@@ -270,13 +272,15 @@ if __name__ == "__main__":
     parser.add_argument(
         "--freeze", action="store_true", help="write baseline for a new fold"
     )
+    parser.add_argument("--against", default="init", help="prefix of reference outputs")
     parser.add_argument("--index")
     parser.add_argument("--models", default=D / "models")
     parser.add_argument("--exe", default=Q / "build" / "nilc-cpp")
     parser.add_argument("--csv", default=Q / "state" / "trials.csv")
     args = parser.parse_args()
     if any(
-        not re.fullmatch("[a-zA-Z0-9_-]+", name) for name in [args.tag, *args.folds]
+        not re.fullmatch("[a-zA-Z0-9_-]+", name)
+        for name in [args.tag, args.against, *args.folds]
     ):
         raise ValueError("invalid identifier")
     for part in ["out", "state"]:

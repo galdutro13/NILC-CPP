@@ -90,11 +90,17 @@ struct Language {
     auto u = icu::UnicodeString::fromUTF8(word);
     int n = 1;
     bool start = true;
-    int a = u_tolower(u.char32At(0));
+    // In the pinned Python runtime U+0130 is the only character whose
+    // lowercase expands. "i" + COMBINING DOT ABOVE fails str.isalpha()
+    // in CECI, while ICU simple lowercase would classify it as a vowel.
+    auto symbol = [](UChar32 c) {
+      return c == 0x130 ? UChar32(0) : u_tolower(c);
+    };
+    int a = symbol(u.char32At(0));
     if (a == U'à')
       a = 'a';
     for (int i = U16_LENGTH(a); i <= u.length();) {
-      int b = i < u.length() ? u_tolower(u.char32At(i)) : ' ';
+      int b = i < u.length() ? symbol(u.char32At(i)) : ' ';
       int op = !u_isalpha(a)   ? 2
                : !u_isalpha(b) ? 3
                : letters.contains(a) && letters.contains(b)
