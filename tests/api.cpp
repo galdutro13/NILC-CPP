@@ -1,0 +1,92 @@
+// The public library is also used without Arrow or a process per batch.
+#include "nilc/engine.hpp"
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <omp.h>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace {
+using namespace nilc;
+void require(bool ok) {
+  if (!ok)
+    throw std::runtime_error("core API consistency failure");
+}
+void compare(const std::vector<Result> &expected, const DenseBatch &batch) {
+  require(expected.size() == batch.rows);
+  require(batch.names.size() == 145);
+  require(batch.values.size() == 145 * batch.rows);
+  for (size_t i = 0; i < batch.rows; ++i) {
+    const Result &row = expected.at(i);
+    require(row.size() == 145);
+    size_t col = 0;
+    for (auto &[name, value] : row) {
+      require(name == batch.names.at(col));
+      auto x = batch.values.at(i * 145 + col++);
+      require(value == x || (std::isnan(value) && std::isnan(x)));
+    }
+  }
+}
+} // namespace
+
+int main(int argc, char **argv) try {
+  if (argc < 2 || argc > 3)
+    throw std::runtime_error("test-api MODELS [DEVICE]");
+  std::vector<std::string> data = {"",
+                                   "Eu.",
+                                   "O gato viu a menina.\n\nEla voltou.",
+                                   "Óleo & água!",
+                                   "João voltou? João voltou.",
+                                   "İa e Érica foram à estação.",
+                                   "• Um <t>exemplo</t> de pontuação...",
+                                   "Palavras repetidas repetidas."};
+  for (int i = 0; i < 32; i++)
+    data.emplace_back("A casa fica perto da escola. Há " + std::to_string(i) +
+                      " livros na mesa.");
+  // A string_view can refer to an interior region of an input buffer.
+  // Leave nonzero data immediately after every view.
+  std::vector<std::string> buffers;
+  for (const auto &text : data)
+    buffers.push_back("prefix" + text + " Do not count this.");
+  std::vector<std::string_view> views;
+  for (size_t i = 0; i < data.size(); ++i)
+    views.emplace_back(buffers[i].data() + 6, data[i].size());
+  std::vector<Diagnostics> diagnostics(1);
+  std::vector<Result> expected;
+  omp_set_num_threads(2);
+  {
+    Engine first(argv[1], {}, Profile::core);
+    expected = first.process_batch(data, &diagnostics);
+    require(diagnostics.size() == data.size());
+    require(std::all_of(diagnostics.begin(), diagnostics.end(), [](auto d) {
+      return !d.lx_trees && !d.lx_omitted && !d.lx_max_tokens;
+    }));
+    require(expected.front().at("words") == 0);
+    require(expected.at(2).at("sentences") == 2);
+    auto empty = first.process_dense({}, &diagnostics);
+    require(!empty.rows && empty.values.empty() && diagnostics.empty());
+    compare(expected, first.process_dense(views));
+    std::reverse(views.begin(), views.end());
+    std::reverse(expected.begin(), expected.end());
+    compare(expected, first.process_dense(views));
+  }
+  // Exercise worker-local caches across engine destruction and recreation.
+  std::vector<int> devices;
+  if (argc == 3)
+    devices.push_back(std::stoi(argv[2]));
+  Engine second(argv[1], devices, Profile::core);
+  omp_set_num_threads(3);
+  compare(expected, second.process_dense(views, &diagnostics));
+  require(diagnostics.size() == views.size());
+  auto view = std::span<const std::string_view>(views).subspan(1, 4);
+  compare({expected.begin() + 1, expected.begin() + 5},
+          second.process_dense(view));
+  require(second.process_batch({}, &diagnostics).empty() &&
+          diagnostics.empty());
+  std::cout << "core API ok\n";
+} catch (const std::exception &e) {
+  std::cerr << e.what() << "\n";
+  return 1;
+}

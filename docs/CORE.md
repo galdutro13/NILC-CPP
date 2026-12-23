@@ -1,0 +1,105 @@
+# Guia do perfil core
+
+O perfil `core` calcula as [145 métricas](../tools/core) locais que dispensam LX-Parser e MaltParser. A lista é fixa. Uma linha representa um documento inteiro. O motor não amostra parágrafos, não corta sentenças e não substitui documentos por resultados de uma execução anterior.
+
+A referência é o NILC-Metrix na revisão `5416e430747530e0054a45259329a306d37c8b69`, com os recursos do experimento e o ambiente fixado em [tools/env.sh](../tools/env.sh). O modo adaptativo acelera a projeção LSA. Para uma validação conservadora, use `--span-solver reference`. O [relatório da fase 2](../reports/phase2/RELATORIO.md) separa os resultados do original, do controle C++ e das projeções.
+
+## 1. Compilar
+
+Os comandos usam Bash na raiz do repositório e um diretório de trabalho privado. Defina `D` como caminho absoluto para os recursos já preparados, `S` como diretório que contém `nilc` e `bundle/tools` e `PY` como caminho para um Python com NumPy e PyArrow 21. Para recriar os recursos do zero, siga a [preparação local](../README.md#preparação-local). A exportação de modelos e a validação contra o original usam Docker. A extração pela CLI usa as bibliotecas nativas.
+
+```bash
+source tools/env.sh
+export Q="$D/phase2"
+JOBS=4 bash tools/phase2/build.sh -DNILC_GPU_ARCHS=89
+"$Q/build/nilc-cpp" --help
+```
+
+Para uma máquina sem CUDA, use `bash tools/phase2/build.sh -DNILC_CUDA=OFF`. A compilação de CPU usa C++23, OpenMP, ICU, PCRE2, json-c, KenLM 0.3.0 e as versões LP64 de BLAS e LAPACK do contêiner. Recompile no processador de destino por causa de `-march=native`. O código CUDA usa C++20 e desativa contração implícita de multiplicação e soma. O script aceita os caminhos absolutos `CUDACXX` e `CUDAHOSTCXX`. Os padrões locais são NVCC 13.1 e G++ 13, com o compilador C++ do sistema para o restante do projeto. Escolha a arquitetura apropriada para o dispositivo. Use uma árvore de compilação distinta ao mudar de toolchain.
+
+A compilação gera cópias privadas dos cabeçalhos CUDA que exigem compatibilidade com a glibc local e dos fontes KenLM necessários. O [adaptador de compilação](../cmake/KenLM.cmake) seleciona os carregamentos portáveis de tokens e explicita o alinhamento de quatro bytes na tabela serializada de bigramas. O arquivo do modelo e a árvore original continuam intactos.
+
+## 2. Escolher os recursos e preparar o índice
+
+A ordem das leituras no PostgreSQL importa. Consultas `LIMIT 1` sem ordenação do NILC-Metrix podem mudar de resultado com o plano de execução. Para reproduzir a versão exportada após manutenção, use um banco de referência isolado, restaurado por `tools/db.sh`, sem extrações simultâneas durante a manutenção. Execute este bloco uma vez em uma área nova que já contenha `$D/models`.
+
+```bash
+docker exec nilccppdb psql -v ON_ERROR_STOP=1 -U cohmetrix \
+  -c 'VACUUM ANALYZE delaf_words, delaf_nouns, delaf_verbs'
+bash tools/phase2/snapshot.sh
+export MODELS="$Q/models-vacuum"
+export INDEX="$MODELS/core.idx"
+"$Q/build/nilc-cpp" index --models "$MODELS" --output "$INDEX"
+```
+
+O script verifica as escolhas de entradas ambíguas e usa links para os recursos inalterados. Mantenha os arquivos de destino disponíveis. Os hashes da captura usada na validação estão em [snapshot.txt](../reports/phase2/snapshot.txt). Em produção sem banco, basta apontar `MODELS` para a cópia congelada. Para o léxico histórico da fase 1, use `MODELS="$D/models"` e um índice separado, como `INDEX="$Q/models/core.idx"`, após criar o diretório `$Q/models`. Um índice novo é opcional. Sem `--index`, a CLI monta as tabelas em memória. Com a opção, a CLI recusa índices incompatíveis ou danificados. Nunca troque o conjunto de modelos entre as duas versões de uma comparação.
+
+## 3. Processar uma partição
+
+A entrada é Parquet com `document_id` e `text` do tipo Arrow `string` UTF-8 sem nulos. A ordem física das duas colunas é livre. As outras colunas de entrada são ignoradas. O programa mantém a ordem das linhas. Use identificadores únicos para a auditoria. Cada saída contém o identificador e as 145 colunas `double` em ordem alfabética. Escolha um destino novo em um sistema de arquivos que suporte links físicos.
+
+```bash
+cli="$Q/build/nilc-cpp"
+input="$D/data/p2oracle.parquet"
+"$cli" extract --profile core --input "$input" --output "$Q/out/parte-cpu.parquet" \
+  --models "$MODELS" --index "$INDEX" --threads 8
+"$cli" extract --profile core --input "$input" --output "$Q/out/parte-gpu.parquet" \
+  --models "$MODELS" --index "$INDEX" --threads 16 --devices 0,1
+```
+
+Na ausência de `--devices`, o cálculo ocorre na CPU. Os números das placas seguem a enumeração CUDA visível ao processo. Cada GPU selecionada recebe uma réplica das tabelas. Reserve somente placas disponíveis. A CLI aceita `--threads`, `--batch-size` entre 1 e 8.192 e `--prefetch 0|1`. Os padrões do perfil core são 8 threads, 8.192 documentos e sobreposição de leitura e escrita. Reduzir o lote limita a quantidade de documentos residentes ao mesmo tempo. O lote não estabelece um teto para o tamanho de um texto. Há consumo adicional para vetores, prefixos, contextos CUDA e o arquivo de saída.
+
+Para bilhões de documentos, divida o corpus em arquivos independentes **entre documentos**. Publique um resultado por arquivo. O nome definitivo só aparece após o fechamento do Parquet e da saída. A CLI não substitui um arquivo existente. Na retomada, confira o hash do insumo, a versão do executável, os modelos, a ordem dos IDs e o número de linhas. Uma interrupção forçada pode deixar `.tmp.<pid>`, que não é resultado válido. Reinicie apenas partições sem saída completa. Não misture arquivos de campanhas diferentes. A API [Engine](../include/nilc/engine.hpp) permite manter o modelo vivo entre lotes. `process_dense` devolve a matriz em ordem de linhas, com os nomes das colunas separados.
+
+## 4. Validar
+
+```bash
+ctest --test-dir "$Q/build" --output-on-failure
+"$PY" tests/core_stability.py --emit "$D/data/p2precision.parquet"
+"$PY" tools/phase2/reference.py p2precision precision-ref --workers 2 --cpus 2-3
+"$PY" tools/phase2/trial.py teste p2precision --against conferencia --freeze \
+  --threads 4 --cpus 4-7 --models "$MODELS" --index "$INDEX" --batch 8192 --prefetch 1
+"$PY" tools/phase2/signoff.py conferencia-py conferencia p2precision=precision-ref
+"$PY" tools/phase2/trial.py direto p2precision --against conferencia \
+  --threads 4 --cpus 4-7 --models "$MODELS" --index "$INDEX" \
+  --span-solver reference --batch 1 --prefetch 0
+```
+
+Use nomes inéditos para os artefatos e afinidades compatíveis com a máquina. O CTest completo usa os dados de integração, os modelos da fase 1 e o diretório `$D/state`. Os testes de unidades sem modelos podem ser executados com `ctest --test-dir "$Q/build" -E 'integration|model-index|core-stability|core-api|language-equivalence'`. O script de referência usa a rede e o PostgreSQL privados de `tools/db.sh`. Ele pode retomar uma execução interrompida com `--resume` se os parâmetros, a entrada e a revisão forem idênticos. Ao terminar as referências, encerre apenas o banco temporário criado para a campanha com `docker stop nilccppdb`.
+
+`--freeze` cria uma saída C++ para comparações posteriores e confere formato e ordem. Esse passo sozinho não certifica equivalência. O script [signoff.py](../tools/phase2/signoff.py) exige todos os IDs e as 145 métricas de cada execução original, recusa duplicação entre conjuntos e publica contagens por coluna em `reports/phase2`. As diferenças individuais permanecem em `$D/data/phase2`. Para usar vários conjuntos, acrescente pares `entrada=referencia`, cada um com um arquivo C++ correspondente em `$Q/out/conferencia-entrada`.
+
+A aceitação exige igualdade dos números publicados pelo original com cinco casas. Não se usa tolerância absoluta ou relativa adicional. Um NaN só coincide com NaN. Um nulo é aceito no lugar de `ValueError` em mínimo ou máximo sem amostras, ou de `LinAlgError` em `lsa_span_mean` e `lsa_span_std`. Na API em memória, esses casos chegam como NaN. O cálculo direto resolve todos os prefixos com DGELSD. No modo adaptativo, QR incremental, testes de posto e reavaliações reduzem o custo. Os testes medem a concordância observada sem garantir que qualquer sistema quase singular de uma entrada futura tenha a mesma decisão de posto.
+
+## 5. Reproduzir o benchmark
+
+```bash
+bash tools/phase2/baseline.sh
+REPEAT=3 bash tools/phase2/benchmark.sh ensaio p2oracle 8 2-9 0,1 p2stable
+```
+
+O primeiro comando recompila a árvore `c5ac1684b2584c2fe7d85ee14d5cec5bba1c8f31` numa pasta separada se o binário inicial ainda não existir. O histórico Git precisa conter essa revisão. O segundo executa o inicial, a CPU atual e as placas indicadas no mesmo arquivo usando as variáveis exportadas `MODELS` e `INDEX`. A referência `p2stable.ref` deve ser criada antes por `tools/phase2/reference.py p2oracle p2stable` usando o mesmo estado de banco. Forneça `""` no lugar de `0,1` para CPU apenas. Se o antigo e o novo divergirem, o script exige um resultado do Python para aceitar o novo. Os relatórios contêm somente agregados. A GPU é consultada antes da execução e monitorada durante o ensaio. A variável `GPU_LIMIT` controla o limite de MiB amostrados por dispositivo para ceder a placa. Não use resultados instrumentados por verificadores como medida de vazão.
+
+O utilitário [trial.py](../tools/phase2/trial.py) também executa ensaios individuais. Ele cronometra o processo inteiro, registra tempos de CPU e pico de RSS e valida todas as colunas, a ordem dos IDs, os NaNs e a máscara de nulos. `rate` inclui a inicialização e a saída. `loaded_rate` usa o relógio interno após a carga. A amostragem das placas ocorre aproximadamente a cada 250 ms e pode perder picos curtos. Os resultados por execução ficam em `$Q/state/trials.csv`. O arquivo público `<etiqueta>-experiments.csv` inclui a configuração, hashes e a quantidade comparada. `compared=0` identifica a criação de um controle. Um mesmo documento processado em várias configurações não acrescenta cobertura independente.
+
+Para refazer as amostras privadas, use a sequência de preparação da fase 1 e `tools/sample.py` com `--phase2`, `--scale` e `--million` nessa ordem, cada uma em seu próprio comando. São necessários o corpus e os caminhos em [tools/sample.py](../tools/sample.py). Consulte os hashes em [folds.txt](../reports/phase2/folds.txt), [scale.txt](../reports/phase2/scale.txt) e [million.txt](../reports/phase2/million.txt). O repositório não redistribui os textos nem os modelos de terceiros.
+
+## 6. Repetir as verificações de memória
+
+Em uma árvore de build distinta, é possível executar as provas de CPU com AddressSanitizer e UBSan. Os dois conjuntos de testes dependem dos mesmos recursos. Para a verificação de CUDA, reserve um dispositivo livre, defina o conjunto de CPUs permitido e prepare primeiro um controle de CPU para `edge`.
+
+```bash
+Q="$D/phase2/asan" JOBS=2 bash tools/phase2/build.sh -DNILC_CUDA=OFF \
+  '-DCMAKE_CXX_FLAGS_RELEASE=-O1 -g1 -DNDEBUG -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all'
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1 \
+  ctest --test-dir "$D/phase2/asan/build" --output-on-failure
+"$PY" tools/phase2/trial.py controle edge --threads 4 --cpus 2-5 \
+  --against checked --freeze --models "$D/models"
+export NILC_TEST_CPUS=2-5
+for tool in memcheck initcheck synccheck racecheck; do
+  bash tools/phase2/sanitize_gpu.sh "$Q/build/nilc-cpp" 0 edge "$tool"
+done
+"$Q/build/test-api" "$D/models" 0
+```
+
+O teste `core-api` compara a representação densa à representação com mapas da biblioteca, exercita vistas de texto sem terminador no fim do intervalo, lotes vazios e permutados, recriação do motor e troca do número de threads. Com um dispositivo informado, o segundo motor usa CUDA. No teste com a GPU, a pontuação do primeiro motor em CPU é o controle interno.

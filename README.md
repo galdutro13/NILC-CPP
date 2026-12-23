@@ -2,7 +2,26 @@
 
 Biblioteca C++23 e CLI para extrair métricas linguísticas do português de documentos Parquet. O perfil padrão `full` calcula as 152 métricas locais de `no_palavras_metrics`. O perfil `core` calcula 145, omitindo as sete que dependem do LX-Parser e do MaltParser. As listas estão em [tools/profile](tools/profile) e [tools/core](tools/core). O [catálogo](reports/catalog.csv) também identifica as 48 métricas externas dependentes de PALAVRAS.
 
-Projeto em validação. Consultar [decisões](docs/DECISOES.md), [diário](reports/progress.tsv) e [relatório](reports/RELATORIO.md) antes de usar para análise científica. Modelos, textos e saídas individuais ficam no scratch privado.
+Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o [relatório da fase 2](reports/phase2/RELATORIO.md) e o [diário de validação e desempenho](reports/phase2/PROGRESSO.md). A referência linguística é o NILC-Metrix original. Modelos, textos e saídas individuais ficam no diretório privado de trabalho.
+
+## Início rápido para core
+
+Com os recursos locais já preparados, execute na raiz do repositório. A compilação usa uma pasta separada da fase 1. O exemplo usa o léxico histórico. Confira no [guia](docs/CORE.md) como reproduzir o léxico do PostgreSQL após a manutenção.
+
+```bash
+source tools/env.sh
+export Q="$D/phase2"
+bash tools/phase2/build.sh -DNILC_CUDA=OFF
+mkdir -p "$Q/models"
+if [[ ! -f "$Q/models/core.idx" ]]; then
+  "$Q/build/nilc-cpp" index --models "$D/models" --output "$Q/models/core.idx"
+fi
+"$Q/build/nilc-cpp" extract --profile core --threads 8 \
+  --input "$D/data/official.parquet" --output "$Q/out/exemplo-core.parquet" \
+  --models "$D/models" --index "$Q/models/core.idx"
+```
+
+Para CUDA, compile com `-DNILC_CUDA=ON -DNILC_GPU_ARCHS=89` no hardware local, ajustando a arquitetura para o destino. Acrescente, por exemplo, `--devices 0,1` à extração. O perfil core ativa os caminhos otimizados sem exigir variáveis experimentais. O parâmetro `--span-solver reference` força a resolução direta de todos os prefixos LSA para auditoria.
 
 ## Extração
 
@@ -15,7 +34,7 @@ source tools/env.sh
   --threads 8 --profile full --batch-size 2048 --prefetch 0
 ```
 
-O lote padrão contém até 2.048 documentos. `--prefetch 1` antecipa a leitura de um lote em outra thread. `--prefetch 0` é o padrão. A saída padrão informa total de documentos, segundos internos e documentos por segundo. Defina `NILC_TIMING=1` para registrar tempos por componente e progresso em stderr. Os tempos de trabalhadores somam intervalos simultâneos. Os diagnósticos NILC_TRACE, NILC_LX e NILC_MALT podem conter texto. Só os ative com uma thread e redirecionamento privado.
+Em `full`, os padrões são 2.048 documentos por lote e `--prefetch 0`. Em `core`, são 8.192 e `--prefetch 1`, com leitura e escrita sobrepostas à computação. A saída padrão informa total de documentos, segundos internos e documentos por segundo. Defina `NILC_TIMING=1` para registrar tempos por componente e progresso em stderr. Os tempos de trabalhadores somam intervalos simultâneos. Os diagnósticos NILC_TRACE, NILC_LX e NILC_MALT podem conter texto. Só os ative com uma thread e redirecionamento privado.
 
 A API pública é [nilc/engine.hpp](include/nilc/engine.hpp). Crie uma instância por processo e reutilize-a entre lotes. A configuração de threads da biblioteca segue o OpenMP. As colunas de métricas são double. Quando a referência isolada falha em extremos de distribuições vazias, a CLI grava nulo. A API usa NaN para esses campos.
 
@@ -44,7 +63,7 @@ bash tools/verify.sh
 
 A amostragem depende do corpus e dos caminhos em tools/sample.py. Para verificar a distribuição de dados e modelos desta campanha sem recriá-los, usar os hashes em reports/folds.txt e reports/models.sha256. A integração testa os dois perfis, permutação física das colunas, diferentes lotes e threads, prefetch, entradas inválidas e proteção contra sobrescrita. Encerrar o banco temporário com `docker stop nilccppdb` depois de terminar todos os oráculos.
 
-## CUDA experimental
+## CUDA e ensaios da primeira fase
 
 `bash tools/cuda.sh` compila os kernels com NVCC 13.1, C++20 e alvo sm_89. O script ajusta duas declarações de rsqrt em uma cópia privada dos headers para a glibc local. A parte hospedeira continua em C++23. A CLI só aciona GPU se fornecido `--devices 0` ou uma lista como `--devices 0,1`. Com GPUs disponíveis, `bash tools/gpu-test.sh 0 official full 4` verifica ocupação, executa e compara com a referência. O código de saída 77 sinaliza dispositivo ocupado.
 
@@ -72,8 +91,8 @@ No perfil full, `--audit 1` acrescenta três colunas de diagnóstico do tipo uin
 
 Defina `NILC_EXTENDED_LX=1` para aumentar a capacidade a 730 posições. A opção pode recuperar sentenças válidas e também incluir árvores que o original omitiu. O limite padrão de 700 apresentou maior concordância documental conjunta nos dois conjuntos. O comportamento da referência com memória insuficiente varia por documento.
 
-## Resultados e reprodução
+## Resultados e reprodução da primeira fase
 
-O [relatório consolidado](reports/RELATORIO.md) distingue o primeiro teste independente, reexecuções após correções, controles com configuração alterada e projeções. A versão atual não tem equivalência integral. Para uma campanha nova, usar diretório privado separado, recriar os recursos e as duas etapas de amostragem indicadas acima. Os tempos dos ensaios históricos foram obtidos com o binário congelado antes dos ajustes da folha vazia e da capacidade do gráfico. O script tools/locked.sh exige esse binário para preservar o protocolo. Para validar o binário atual em outro ambiente, usar a campanha comum, com a mesma partição tanto no extrator quanto na referência.
+O [relatório de full](reports/RELATORIO.md) distingue o primeiro teste independente, reexecuções após correções, controles com configuração alterada e projeções. A primeira fase não obteve equivalência integral. Consulte também as [decisões](docs/DECISOES.md) e o [diário original](reports/progress.tsv). Para uma campanha nova, use diretório privado separado e recrie os recursos e as duas etapas de amostragem indicadas acima. Os tempos dos ensaios históricos foram obtidos com o binário congelado antes dos ajustes da folha vazia e da capacidade do gráfico. O script tools/locked.sh exige esse binário para preservar o protocolo. Para validar o binário atual em outro ambiente, use a mesma partição tanto no extrator quanto na referência.
 
 Os scripts de ensaio usam caminhos locais, afinidade de CPU e um diretório com arquivos temporários. Os dados e modelos de terceiros são necessários e não são distribuídos com o código. Para retomar, consultar o último registro do diário e verificar a existência dos arquivos de saída antes de iniciar novos escritores.
