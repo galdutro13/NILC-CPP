@@ -29,7 +29,7 @@ Tree parse(vector<string> tokens) const {
 #endif
   if (!m)
     return {};
-  if (n > 730) {
+  if (n > 700 && (n > 730 || !getenv("NILC_EXTENDED_LX"))) {
     if (getenv("NILC_STRICT_LX"))
       throw length_error("LX chart memory");
     return {"LIMIT", {}, 1, m};

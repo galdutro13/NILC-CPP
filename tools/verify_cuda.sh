@@ -7,7 +7,7 @@ file=$(bash tools/bench.sh holdout full 28 --devices 0,1,2,3 --audit 1)
 "$PY" - "$file" <<'PY'
 import sys,os,pathlib,pyarrow.parquet as pq,pyarrow.compute as pc
 a=pq.read_table(sys.argv[1])
-b=pq.read_table((pathlib.Path(os.environ['D'])/'state/holdout.final.out').read_text().strip())
+b=pq.read_table((pathlib.Path(os.environ['D'])/'state/holdout.release.out').read_text().strip())
 assert a.schema==b.schema and a.num_rows==b.num_rows==5000
 for k in a.column_names:
  x,y=a[k],b[k]

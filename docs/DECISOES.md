@@ -50,3 +50,5 @@ A comparação continua a usar o resultado publicado pelo NILC-Metrix mesmo quan
 ## Limite final do gráfico
 
 Na validação independente, o analisador original conseguiu produzir árvores com 707 e 708 tokens em documentos com pouco uso anterior de memória. O limite inicial de 700 posições omitiu essas árvores. O novo teto é de 730 posições contando a fronteira. A estimativa de dois gráficos triangulares com 224 floats por célula já alcança cerca de 456 MiB nessa dimensão, sem a estrutura dos vetores, pesos, arcos de dependência e demais objetos Java. O teto protege a memória nativa. Não existe garantia de que reproduza a capacidade variável de uma JVM. O modo de auditoria deve acompanhar a análise dos textos longos. Os resultados do teste cego preservam o limite anterior.
+
+A comparação de 730 com 700 posições reduziu o total de sentenças omitidas de 45 para 38. O total de documentos iguais ao original caiu de 9.948 para 9.947. A capacidade de 730 permanece disponível com NILC_EXTENDED_LX=1. O padrão de 700 foi restaurado por compatibilidade. Os CSV candidate-* preservam a ablação de 730 posições.

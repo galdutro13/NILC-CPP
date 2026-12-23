@@ -63,14 +63,14 @@ with tempfile.TemporaryDirectory(dir=root / "state") as wd:
         pa.table(
             {
                 "document_id": ["long", "short"],
-                "text": ["gato " * 735, "O gato dormiu."],
+                "text": ["gato " * 705, "O gato dormiu."],
             }
         ),
         src,
     )
     run(src, dst, "--audit", "1")
     audit = pq.read_table(dst)
-    assert audit["lx_max_tokens"].to_pylist() == [735, 4]
+    assert audit["lx_max_tokens"].to_pylist() == [705, 4]
     assert audit["lx_omitted"].to_pylist() == [1, 0]
     assert audit["lx_trees"].to_pylist() == [0, 1]
     dst.unlink()
