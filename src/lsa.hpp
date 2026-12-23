@@ -1,12 +1,5 @@
 #pragma once
-// The original model contains float32 vectors. An unknown word or an empty
-// sentence promotes the reduction to double, as in numpy.array(...).mean(0).
-struct Embedding {
-  Vec x{};
-  bool single = false;
-  double norm = 0;
-  void measure();
-};
+#include "embedding.hpp"
 struct Pool {
   Vec sum{};
   array<float, 300> small{};
@@ -40,31 +33,8 @@ struct Pool {
     return v;
   }
 };
-inline double dot(const Vec &a, const Vec &b) {
-  double r = 0;
-#pragma omp simd reduction(+ : r)
-  for (int j = 0; j < 300; j++)
-    r += a[j] * b[j];
-  return r;
-}
-float sdot(const Vec &a, const Vec &b) {
-  float r = 0;
-  for (int k = 0; k < 300; k++)
-    r += float(a[k]) * float(b[k]);
-  return r;
-}
-void Embedding::measure() {
-  norm = single ? double(sqrt(sdot(x, x))) : sqrt(dot(x, x));
-}
-double cosine(const Embedding &a, const Embedding &b) {
-  double denom = a.norm * b.norm;
-  if (!denom)
-    return 0;
-  if (a.single && b.single)
-    return sdot(a.x, b.x) / float(denom);
-  return dot(a.x, b.x) / denom;
-}
 #include "projection.hpp"
+#include "pairs.hpp"
 struct Basis {
   vector<Vec> q;
   double residual(Vec &x) const {
@@ -103,7 +73,6 @@ struct Semantics {
   vector<Embedding> sentences, paras;
   size_t start = 0;
   vector<double> within, adj, given, span;
-  Mean all;
   Basis basis;
   void add(const Lexicon &l, const vector<string> &words) {
     Pool p;
@@ -115,13 +84,13 @@ struct Semantics {
     size_t i = sentences.size();
     if (i) {
       given.push_back(cosine(v, history.get()));
-      for (size_t j = 0; j < i; j++) {
+      if (start == i)
+        adj.push_back(cosine(sentences.back(), v));
+      for (size_t j = start; j < i; j++) {
         double c = cosine(sentences[j], v);
-        all.add(c);
         if (j + 1 == i)
           adj.push_back(c);
-        if (j >= start)
-          within.push_back(c);
+        within.push_back(c);
       }
     }
     // At 300 sentences NILC replaces just the first column, retaining all
@@ -175,7 +144,7 @@ struct Semantics {
     metrics("paragraph", pairs);
     metrics("givenness", given);
     metrics("span", span);
-    m["lsa_all_mean"] = all.value();
+    m["lsa_all_mean"] = meanCosine(sentences);
     m["lsa_all_std"] = deviation(within);
   }
 };

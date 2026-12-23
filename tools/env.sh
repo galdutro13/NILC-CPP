@@ -9,5 +9,5 @@ export PY=$P/.venv/bin/python
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 mkdir -p "$D"/{state,build,data,models}
 ref(){
- docker run --rm ${RUNNAME:+--name "$RUNNAME"} -i --network "${NET:-none}" --cpuset-cpus=2-29 --memory=76g --memory-swap=76g -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PYTHONWARNINGS=ignore -e PYTHONHASHSEED=42 -e PYTHONPATH=/opt/text_metrics -e PYTHONDONTWRITEBYTECODE=1 -v "$N/text_metrics:/opt/text_metrics/text_metrics:ro" -v "$PWD/tools:/code:ro" -v "$D:/work" --entrypoint python3 "$IMG" "$@"
+ docker run --rm ${RUNNAME:+--name "$RUNNAME"} -i --network "${NET:-none}" --cpuset-cpus="${NILC_REF_CPUS:-2-29}" --memory=76g --memory-swap=76g -e OPENBLAS_NUM_THREADS=1 -e OMP_NUM_THREADS=1 -e PYTHONWARNINGS=ignore -e PYTHONHASHSEED=42 -e PYTHONPATH=/opt/text_metrics -e PYTHONDONTWRITEBYTECODE=1 -v "$N/text_metrics:/opt/text_metrics/text_metrics:ro" -v "$PWD/tools:/code:ro" -v "$D:/work" --entrypoint python3 "$IMG" "$@"
 }
