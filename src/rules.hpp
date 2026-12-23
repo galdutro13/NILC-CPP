@@ -1,4 +1,5 @@
 #pragma once
+#include "sentiment.hpp"
 using Vec = array<double, 300>;
 struct Language {
   lexical::Index index;
@@ -11,6 +12,23 @@ struct Language {
     int count[2][2]{};
   };
   vector<Node> trie{1};
+  Sentiment automaton;
+  bool verifyRules = getenv("NILC_VERIFY_RULES");
+  uint8_t ceci[256][256]{};
+  void prepareCeci() {
+    for (unsigned x = 0; x < 256; x++)
+      for (unsigned y = 0; y < 256; y++) {
+        int a = u_tolower(x), b = u_tolower(y);
+        int op = !u_isalpha(a)   ? 2
+                 : !u_isalpha(b) ? 3
+                 : letters.contains(a) && letters.contains(b)
+                     ? table.at(letters.at(a)).at(letters.at(b))
+                     : 0;
+        bool consonant =
+            u32string_view(U"aáãâeéêiíoóôõuúü").find(a) == string::npos;
+        ceci[x][y] = op + 8 * consonant;
+      }
+  }
   static int category(const string &g) {
     static const vector<string> keys = {"ms", "fs", "mp", "fp", "as", "ap"};
     return ranges::find(keys, g) - keys.begin();
@@ -57,8 +75,21 @@ struct Language {
         trie[pos].count[i][wild]++;
       }
     }
+    prepareCeci();
+    automaton.build(trie);
+    if (!verifyRules)
+      vector<Node>().swap(trie);
   }
   void sentiment(const string &w, double *scores) const {
+    automaton.count(w, scores);
+    if (verifyRules) {
+      double expected[2]{};
+      originalSentiment(w, expected);
+      if (!equal(expected, expected + 2, scores))
+        throw logic_error("sentiment mismatch");
+    }
+  }
+  void originalSentiment(const string &w, double *scores) const {
     // Each findall is independent. Suppress overlapping hits of the same
     // pattern only.
     unordered_map<int, size_t> end;
@@ -87,6 +118,48 @@ struct Language {
     }
   }
   int syllables(const string &word) const {
+    // All input is already validated UTF-8. Two-byte Latin-1 scalars
+    // have a C2 or C3 lead byte. Defer other scripts to ICU intact.
+    size_t pos = 0;
+    auto read = [&]() -> int {
+      if (pos == word.size()) {
+        ++pos;
+        return ' ';
+      }
+      unsigned char c = word[pos++];
+      if (c < 128)
+        return c;
+      if (c > 195)
+        return -1;
+      return (int(c) - 192) * 64 + (word[pos++] & 63);
+    };
+    int a = read();
+    if (a < 0)
+      return originalSyllables(word);
+    if (a == U'à' || a == U'À')
+      a = 'a';
+    int n = 1;
+    bool start = true;
+    while (pos <= word.size()) {
+      int b = read();
+      if (b < 0)
+        return originalSyllables(word);
+      auto entry = ceci[a][b];
+      int op = entry & 7;
+      if (!op || (op == 4 && start && n == 1))
+        start = false;
+      else {
+        n += !(start && n > 1 &&
+               (op == 2 || op == 4 || (op == 3 && (entry & 8))));
+        start = true;
+      }
+      a = b;
+    }
+    if (verifyRules && n - 1 != originalSyllables(word))
+      throw logic_error("CECI mismatch");
+    return n - 1;
+  }
+  int originalSyllables(const string &word) const {
     auto u = icu::UnicodeString::fromUTF8(word);
     int n = 1;
     bool start = true;
