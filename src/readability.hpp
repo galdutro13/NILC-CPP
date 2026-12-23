@@ -34,8 +34,7 @@ struct Readability {
     if (history.size() > 5)
       history.pop_front();
   }
-  void add(const Lexicon &l, const Token &word, const lexical::Word &row,
-           bool cw) {
+  void add(const Token &word, const TaggedFeatures &features, bool cw) {
     int n = word.syllables;
     syll += n;
     complex += n >= 3;
@@ -44,7 +43,7 @@ struct Readability {
       for (int i = 0; i < 2; i++)
         affect[i] += word.affect[i];
     }
-    familiar += l.index.words[row.stem].simple;
+    familiar += features.simple;
   }
   void publish(Result &m, double cw) {
     double n = m["words"], avg = m["words_per_sentence"];

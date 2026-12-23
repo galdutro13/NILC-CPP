@@ -18,6 +18,16 @@ struct Token : FunctionWord {
   bool suffix = false, skip;
   bool operator==(const Token &) const = default;
 };
+// These quantities depend only on the model's lowercased vocabulary ID
+// and the POS label. In particular, the case-sensitive hypernym lookup
+// is deliberately kept out of this cache.
+struct TaggedFeatures {
+  double brwac;
+  uint32_t psy;
+  int16_t ambiguity;
+  bool simple;
+  bool operator==(const TaggedFeatures &) const = default;
+};
 struct Lexicon : Dictionaries {
   static inline atomic<uint64_t> next{1};
   uint64_t revision = next++;
@@ -102,6 +112,28 @@ struct Lexicon : Dictionaries {
         raw == "&" || ((!raw.empty() && (raw[0] == '-' || raw[0] == '\xe2')) &&
                        !dash.split(raw).empty());
     return t;
+  }
+  TaggedFeatures tagged(uint32_t id, const lexical::Word &row, int label,
+                        const PartOfSpeech &tag) const {
+    auto direct = [&]() {
+      auto lemma = tag.ambiguity < 4 ? row.lemma(tag.ambiguity) : 0;
+      auto psy = tag.content ? index.words[row.lemma(tag.psych)].psy : 0;
+      int amb = lemma ? index.words[lemma].tep[tag.ambiguity] : -1;
+      return TaggedFeatures{index.brwac(row, label), psy, int16_t(amb),
+                            index.words[row.stem].simple};
+    };
+    struct Entry {
+      uint64_t revision = 0, key = 0;
+      TaggedFeatures value{};
+    };
+    thread_local auto cache = make_unique<Entry[]>(8192);
+    uint64_t key = uint64_t(id) * 32 + label;
+    auto &e = cache[(key * 11400714819323198485ull) >> 51];
+    if (e.revision != revision || e.key != key)
+      e = {revision, key, direct()};
+    else if (verify && e.value != direct())
+      throw logic_error("inconsistent tagged cache");
+    return e.value;
   }
   Token lookup(const string &raw) const {
     struct Entry {

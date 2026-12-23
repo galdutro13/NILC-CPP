@@ -28,7 +28,7 @@ struct Stats {
   array<size_t, 8> last{};
   double persons[3] = {}, bins[4] = {};
   bool zero = false;
-  void add(const Lexicon &lex, uint32_t id, const lexical::Word &row,
+  void add(const Lexicon &lex, uint32_t id, const TaggedFeatures &features,
            const Token &word, const PartOfSpeech &tag) {
     vocabulary.observe(id);
     text.push_back(word.conjunction);
@@ -41,8 +41,7 @@ struct Stats {
       persons[word.person]++;
     if (!tag.content)
       return;
-    auto lemma = row.lemma(tag.psych);
-    auto psy = lex.index.words[lemma].psy;
+    auto psy = features.psy;
     if (psy)
       for (int i = 0; i < 4; i++)
         scores[i].push_back(lex.index.scores[psy][i]);

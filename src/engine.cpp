@@ -410,8 +410,9 @@ struct Model {
         auto key = w.key;
         auto id = stats.vocabulary.intern(key, w.form);
         const auto &row = lex.index.words[key];
-        extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, labels[i]);
-        stats.add(lex, id, row, w, tag);
+        auto features = lex.tagged(key, row, labels[i], tag);
+        extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, features);
+        stats.add(lex, id, features, w, tag);
       }
       lap.mark(Detail::Words);
       stats.finish(tokens.size());

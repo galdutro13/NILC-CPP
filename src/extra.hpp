@@ -47,9 +47,9 @@ struct Extra {
   }
   void add(const Lexicon &l, Vocabulary &vocab, uint32_t id,
            const lexical::Word &row, const string &raw, const Token &word,
-           const PartOfSpeech &tag, int tagId) {
+           const PartOfSpeech &tag, const TaggedFeatures &features) {
     bool noun = tag.noun, pro = tag.pronoun, cw = tag.content;
-    read.add(l, word, row, cw);
+    read.add(word, features, cw);
     oblique += suffix || (atono ? tag.verb && !raw.ends_with('r')
                                 : prevPrep && tag.personal);
     suffix = word.suffix;
@@ -64,7 +64,7 @@ struct Extra {
       abstract += word.abstract;
     if (noun || pro)
       ov[0].add(vocab.types[id].overlap[0], sentenceId);
-    double br = l.index.brwac(row, tagId), bra = row.bra;
+    double br = features.brwac, bra = row.bra;
     freqs[3].add(br);
     freqs[4].add(bra);
     if (!cw)
@@ -72,23 +72,19 @@ struct Extra {
     freqs[0].add(row.frequency);
     freqs[1].add(br);
     freqs[2].add(bra);
-    simple += l.index.words[row.stem].simple;
+    simple += features.simple;
     auto stemId = row.stem ? vocab.known(row.stem) : id;
     ov[1].add(vocab.types[stemId].overlap[1], sentenceId);
     ov[2].add(vocab.types[id].overlap[2], sentenceId);
     if (tag.verbal) {
-      int x = l.index[raw].hypernyms;
+      int x = raw == word.form ? row.hypernyms : l.index[raw].hypernyms;
       if (x >= 0)
         hyp.add(x);
     }
     int i = tag.ambiguity;
-    if (i < 4) {
-      auto lemma = row.lemma(i);
-      if (lemma) {
-        double x = l.index.words[lemma].tep[i];
-        amb[i].add(x);
-        amb[4].add(x);
-      }
+    if (features.ambiguity >= 0) {
+      amb[i].add(features.ambiguity);
+      amb[4].add(features.ambiguity);
     }
   }
   void finish() {
