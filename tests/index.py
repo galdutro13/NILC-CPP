@@ -4,6 +4,7 @@ import os
 import pathlib
 import subprocess
 import tempfile
+import struct
 import pyarrow.parquet as pq
 
 root = pathlib.Path(os.environ["D"])
@@ -48,6 +49,23 @@ with tempfile.TemporaryDirectory(dir=root / "state") as tmp:
         call(*extract, "--index", index)
         assert pq.read_table(dest).equals(plain)
         dest.unlink()
+    # Compact LSA storage is valid only for lossless round trips.
+    vectors = models / "lsa.vec"
+    source = vectors.resolve()
+    try:
+        os.environ["NILC_COMPACT_LSA"] = "1"
+        call(*extract, "--index", index)
+        assert pq.read_table(dest).equals(plain)
+        dest.unlink()
+        vectors.unlink()
+        with vectors.open("wb") as f:
+            f.write(struct.pack("=d", 0.1))
+            f.truncate(source.stat().st_size)
+        assert "not representable" in call(*extract, "--index", index, fail=True)
+    finally:
+        os.environ.pop("NILC_COMPACT_LSA", None)
+        vectors.unlink(missing_ok=True)
+        vectors.symlink_to(source)
     # Change a model source without changing the length of the file.
     vocab = models / "lsa.words"
     data = vocab.read_bytes()

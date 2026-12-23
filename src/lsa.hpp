@@ -25,12 +25,17 @@ struct Pool {
       for (auto &x : sum)
         x += .001;
     } else {
-      const auto &v = lex.vectors[pos];
-      for (int j = 0; j < 300; j++)
-        sum[j] += v[j];
-      if (!promoted)
+      auto include = [&](const auto &v) {
         for (int j = 0; j < 300; j++)
-          small[j] += float(v[j]);
+          sum[j] += v[j];
+        if (!promoted)
+          for (int j = 0; j < 300; j++)
+            small[j] += float(v[j]);
+      };
+      if (lex.compact)
+        include(lex.compact[pos]);
+      else
+        include(lex.vectors[pos]);
     }
   }
   Embedding get() const {
@@ -80,45 +85,53 @@ struct Semantics {
     if constexpr (Para)
       paragraph.n++;
     bool unknown = pos == UINT32_MAX;
-    const auto &v = unknown ? absent : lex.vectors[pos];
+
     if (unknown) {
       p.promoted = history.promoted = true;
       if constexpr (Para)
         paragraph.promoted = true;
     }
-#pragma omp simd
-    for (int j = 0; j < 300; j++) {
-      double x = v[j];
-      p.sum[j] += x;
-      history.sum[j] += x;
-      if constexpr (Para)
-        paragraph.sum[j] += x;
-    }
-    if (p.promoted)
-      return;
-    // The nested pools promote monotonically, from left to right in
-    // time. When history is single, the sentence and paragraph are too.
-    if (!history.promoted) {
+    auto include = [&](const auto &v) {
 #pragma omp simd
       for (int j = 0; j < 300; j++) {
-        float x = float(v[j]);
-        p.small[j] += x;
-        history.small[j] += x;
+        double x = v[j];
+        p.sum[j] += x;
+        history.sum[j] += x;
         if constexpr (Para)
+          paragraph.sum[j] += x;
+      }
+      if (p.promoted)
+        return;
+      // The nested pools promote monotonically, from left to right in
+      // time. When history is single, the sentence and paragraph are too.
+      if (!history.promoted) {
+#pragma omp simd
+        for (int j = 0; j < 300; j++) {
+          float x = float(v[j]);
+          p.small[j] += x;
+          history.small[j] += x;
+          if constexpr (Para)
+            paragraph.small[j] += x;
+        }
+      } else if (Para && !paragraph.promoted) {
+#pragma omp simd
+        for (int j = 0; j < 300; j++) {
+          float x = float(v[j]);
+          p.small[j] += x;
           paragraph.small[j] += x;
-      }
-    } else if (Para && !paragraph.promoted) {
+        }
+      } else {
 #pragma omp simd
-      for (int j = 0; j < 300; j++) {
-        float x = float(v[j]);
-        p.small[j] += x;
-        paragraph.small[j] += x;
+        for (int j = 0; j < 300; j++)
+          p.small[j] += float(v[j]);
       }
-    } else {
-#pragma omp simd
-      for (int j = 0; j < 300; j++)
-        p.small[j] += float(v[j]);
-    }
+    };
+    if (unknown)
+      include(absent);
+    else if (lex.compact)
+      include(lex.compact[pos]);
+    else
+      include(lex.vectors[pos]);
   }
   void add(const Lexicon &l, const vector<Token> &words) {
     Detail::Lap lap(detail);

@@ -12,6 +12,7 @@ namespace nilc::lexical {
 using Id = std::uint32_t;
 using Scores = std::array<double, 4>;
 using Vector = std::array<double, 300>;
+using SmallVector = std::array<float, 300>;
 struct Word {
   double bra = 0;
   Id offset = 0, length = 0, embedding = UINT32_MAX, stem = 0;
@@ -43,6 +44,7 @@ struct Index {
   std::span<const Scores> scores;
   std::string_view strings;
   std::span<const Vector> vectors;
+  std::shared_ptr<SmallVector[]> compact;
   std::shared_ptr<const Data> owned;
   std::shared_ptr<const Region> indexFile, vectorFile;
   void load(const std::string &dir, const std::string &index);

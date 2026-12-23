@@ -5,6 +5,7 @@
 #include <charconv>
 #include <cmath>
 #include <cstring>
+#include <cstdlib>
 #include <fcntl.h>
 #include <fstream>
 #include <json-c/json.h>
@@ -306,6 +307,27 @@ void Index::load(const string &dir, const string &path) {
       vectorFile->length % sizeof(Vector))
     throw runtime_error("LSA vector count");
   vectors = {static_cast<const Vector *>(vectorFile->ptr), count};
+  if (getenv("NILC_COMPACT_LSA")) {
+    // The pinned LSA space was exported from float32 into a double file.
+    // Require lossless round trips of *every* coefficient before releasing
+    // the binary64 mapping. Other model versions can keep the wide file.
+    auto tmp = make_shared_for_overwrite<SmallVector[]>(count);
+#pragma omp parallel for schedule(static)
+    for (size_t i = 0; i < count; i++)
+      for (size_t k = 0; k < 300; k++)
+        tmp[i][k] = float(vectors[i][k]);
+    int different = 0;
+#pragma omp parallel for reduction(| : different) schedule(static)
+    for (size_t i = 0; i < count; i++)
+      for (size_t k = 0; k < 300; k++)
+        different |= bit_cast<uint64_t>(vectors[i][k]) !=
+                     bit_cast<uint64_t>(double(tmp[i][k]));
+    if (different)
+      throw runtime_error("LSA not representable exactly in float32");
+    compact = move(tmp);
+    vectors = {};
+    vectorFile.reset();
+  }
 }
 } // namespace nilc::lexical
 namespace nilc {
