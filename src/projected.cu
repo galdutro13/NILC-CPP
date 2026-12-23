@@ -6,6 +6,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <numeric>
+#include <mutex>
+#include <vector>
 #include <stdexcept>
 
 namespace nilc {
@@ -161,6 +163,10 @@ struct Network final : DeviceNetwork {
   int id;
   Model *model = nullptr;
   Column *projected = nullptr, *joined = nullptr;
+  // Some OpenMP runtimes keep worker threads alive until _exit(). Tie
+  // stream and pinned-buffer ownership to the engine instead of TLS.
+  mutable std::mutex lock;
+  mutable std::vector<std::unique_ptr<Buffer>> idle;
   bool report = std::getenv("NILC_CUDA_STATS");
   mutable std::atomic<unsigned long long> calls{0}, total{0}, sentences{0},
       replays{0};
@@ -186,11 +192,17 @@ struct Network final : DeviceNetwork {
     if (words < 1 || words > capacity || count < 1 || count > capacity)
       throw std::invalid_argument("invalid GPU batch");
     checked(cudaSetDevice(id));
-    thread_local std::unique_ptr<Buffer> local;
-    if (!local || local->id != id) {
-      auto tmp = std::make_unique<Buffer>(id);
-      tmp->init();
-      local = std::move(tmp);
+    std::unique_ptr<Buffer> local;
+    {
+      std::lock_guard<std::mutex> guard(lock);
+      if (!idle.empty()) {
+        local = std::move(idle.back());
+        idle.pop_back();
+      }
+    }
+    if (!local) {
+      local = std::make_unique<Buffer>(id);
+      local->init();
     }
     Buffer &w = *local;
     size_t nkeys = (words + 4 * count) * sizeof(DeviceKey);
@@ -219,6 +231,10 @@ struct Network final : DeviceNetwork {
                             w.stream));
     checked(cudaStreamSynchronize(w.stream));
     std::memcpy(labels, w.host, words);
+    {
+      std::lock_guard<std::mutex> guard(lock);
+      idle.push_back(std::move(local));
+    }
     if (report) {
       calls++;
       total += words;
@@ -234,6 +250,7 @@ struct Network final : DeviceNetwork {
     }
   }
   ~Network() {
+    idle.clear();
     if (report)
       std::fprintf(
           stderr,
