@@ -1,12 +1,18 @@
 #pragma once
 #ifdef NILC_CUDA
 vector<shared_ptr<DeviceNetwork>> accelerators;
+vector<shared_ptr<DensePool>> densePools;
 bool verifyGpu = getenv("NILC_VERIFY_CUDA");
 bool mixed = false;
 bool denseReplay = getenv("NILC_DENSE_REPLAY");
 bool verifyReplay = getenv("NILC_VERIFY_REPLAY");
 void upload() {
-  if (devices.empty() || fold.data.empty())
+  if (fold.data.empty()) {
+    for (auto device : devices)
+      densePools.push_back(make_dense_pool(device));
+    return;
+  }
+  if (devices.empty())
     return;
   static_assert(sizeof(Fold::Column) == 104 * sizeof(double));
   DeviceWeights w{fold.data.data(),  fold.combined.data(),

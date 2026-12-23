@@ -2,6 +2,8 @@
 #include <cuda_runtime.h>
 #include <stdexcept>
 #include <memory>
+#include <mutex>
+#include <vector>
 #include <algorithm>
 #include <cstring>
 namespace nilc {
@@ -35,7 +37,6 @@ struct Workspace {
   int gpu = -1;
   cudaStream_t stream = nullptr;
   double *model = nullptr, *in = nullptr, *out = nullptr, *pin = nullptr;
-  unsigned long long revision = 0;
   static constexpr size_t block = 4096;
   void init(int id) {
     gpu = id;
@@ -65,19 +66,33 @@ struct Workspace {
   }
 };
 } // namespace
-void dense_cuda(int device, unsigned long long revision, const double *weights,
-                const double *offset, const double *output, const double *bias,
-                const double *input, double *result, size_t count) {
-  thread_local std::unique_ptr<Workspace> local;
-  if (!local || local->gpu != device) {
-    local.reset();
-    auto next = std::make_unique<Workspace>();
-    next->init(device);
-    local = std::move(next);
+// libgomp can retain its workers past destruction of the model. Keep
+// legacy dense buffers on the model as in the projected CUDA path.
+struct DensePool {
+  int device;
+  std::mutex lock;
+  std::vector<std::unique_ptr<Workspace>> idle;
+  explicit DensePool(int id) : device(id) {}
+};
+std::shared_ptr<DensePool> make_dense_pool(int device) {
+  return std::make_shared<DensePool>(device);
+}
+void dense_cuda(DensePool &pool, const double *weights, const double *offset,
+                const double *output, const double *bias, const double *input,
+                double *result, size_t count) {
+  check(cudaSetDevice(pool.device));
+  std::unique_ptr<Workspace> local;
+  {
+    std::lock_guard guard(pool.lock);
+    if (!pool.idle.empty()) {
+      local = std::move(pool.idle.back());
+      pool.idle.pop_back();
+    }
   }
-  auto &w = *local;
-  check(cudaSetDevice(device));
-  if (revision != w.revision) {
+  if (!local) {
+    local = std::make_unique<Workspace>();
+    local->init(pool.device);
+    auto &w = *local;
     auto send = [&](int pos, const double *src, size_t n) {
       check(cudaMemcpyAsync(w.model + pos, src, n * sizeof(double),
                             cudaMemcpyHostToDevice, w.stream));
@@ -87,8 +102,8 @@ void dense_cuda(int device, unsigned long long revision, const double *weights,
     send(35100, output, 2600);
     send(37700, bias, 26);
     check(cudaStreamSynchronize(w.stream));
-    w.revision = revision;
   }
+  auto &w = *local;
   for (size_t i = 0; i < count; i += w.block) {
     size_t n = std::min(count - i, w.block);
     size_t bytes = (n + 4) * 70 * sizeof(double);
@@ -103,5 +118,7 @@ void dense_cuda(int device, unsigned long long revision, const double *weights,
     check(cudaStreamSynchronize(w.stream));
     std::memcpy(result + i * 26, host, n * 26 * sizeof(double));
   }
+  std::lock_guard guard(pool.lock);
+  pool.idle.push_back(std::move(local));
 }
 } // namespace nilc

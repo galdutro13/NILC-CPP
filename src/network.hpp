@@ -393,7 +393,7 @@ struct Network {
       scores.resize((positions - 4) * 26);
 #ifdef NILC_CUDA
       if (!devices.empty())
-        dense_cuda(devices[omp_get_thread_num() % devices.size()], revision,
+        dense_cuda(*densePools[omp_get_thread_num() % densePools.size()],
                    packed.data(), offset.data(), out.data(), bias.data(),
                    x.data(), scores.data(), positions - 4);
       else

@@ -6,11 +6,16 @@ exe=${1:-$Q/build/nilc-cpp}
 card=${2:-0}
 fold=${3:-edge}
 tool=${4:-memcheck}
-script='import sys
+script='import sys, time
 sys.path.insert(0,"tools/phase2")
 from trial import accelerators
-used,busy,*_=accelerators()[sys.argv[1]]
-if used>512 or busy>0: raise SystemExit("GPU busy")'
+for i in range(8):
+    used,busy,*_=accelerators()[sys.argv[1]]
+    if used>512: raise SystemExit("GPU busy")
+    if not busy: break
+    time.sleep(0.25)
+else:
+    raise SystemExit("GPU busy")'
 "$PY" -c "$script" "$card"
 label="san-${tool}-${fold}-$(date +%s%N)"
 out="$Q/out/$label"
@@ -32,7 +37,10 @@ sys.path.insert(0,'tools/phase2')
 from trial import D,Q,compare
 fold=sys.argv[1]
 out=pathlib.Path(sys.argv[2])
-n,diff=compare(D/f'data/{fold}.parquet',Q/f'out/fixed-{fold}',out)
+control=Q/f'out/checked-{fold}'
+if not control.exists():
+    control=Q/f'out/fixed-{fold}'
+n,diff=compare(D/f'data/{fold}.parquet',control,out)
 print(n,diff)
 if diff: raise SystemExit(1)
 out.unlink()

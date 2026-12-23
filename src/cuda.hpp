@@ -1,15 +1,14 @@
 #pragma once
 #include <cstddef>
-namespace nilc {
-void dense_cuda(int device, unsigned long long revision, const double *weights,
-                const double *offset, const double *output, const double *bias,
-                const double *input, double *result, std::size_t count);
-}
-
 #include <cstdint>
 #include <memory>
 #include <functional>
 namespace nilc {
+struct DensePool;
+std::shared_ptr<DensePool> make_dense_pool(int device);
+void dense_cuda(DensePool &pool, const double *weights, const double *offset,
+                const double *output, const double *bias, const double *input,
+                double *result, std::size_t count);
 // All table references are absolute row numbers. The negative combined
 // row selects the general seven-table lookup.
 struct DeviceKey {

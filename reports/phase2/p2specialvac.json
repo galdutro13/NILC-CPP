@@ -1,0 +1,21 @@
+{
+  "fold": "p2special",
+  "label": "p2specialvac",
+  "cpus": "30",
+  "workers": 1,
+  "input_sha256": "65f4793498316878d9fb2d51317d6b10affb54df99f65d249c4ec8e8e562f952",
+  "long_first": false,
+  "resumed": false,
+  "output_sha256": "3870ac67daefb21b42f2c012150c70c67bf1ce07b4b0f130c4f319f5dcf4db29",
+  "docs": 30,
+  "start": 1798053621.9235537,
+  "end": 1798053641.0277584,
+  "wall_s": 19.104204654693604,
+  "docs_per_s": 1.5703349363266725,
+  "worker_median_s": 0.3354726404650137,
+  "worker_max_s": 0.7193805020069703,
+  "worker_p95_s": 0.4204325956525281,
+  "sampled_peak_bytes": 1320407040,
+  "sampled_cpu_s": 14.515493,
+  "failed": 0
+}
