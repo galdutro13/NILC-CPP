@@ -1,0 +1,4 @@
+profile,count,repeat,trial,devices,status,run,samples,peak_MiB,avg_util_pct,avg_power_W
+core,4,0,cuda-1797991847-4,"0,1,2,3",passed,scaleCore.core.8.1797991847,116,507,6.387931034482759,40.20948275862069
+core,2,0,cuda-1797991863-2,"0,1",passed,scaleCore.core.8.1797991863,60,263,12.5,36.696666666666665
+core,1,0,cuda-1797991880-1,0,passed,scaleCore.core.8.1797991880,29,576,23.586206896551722,39.91137931034483
