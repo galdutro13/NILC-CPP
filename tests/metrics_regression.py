@@ -30,6 +30,33 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    19: [
+        (s, dict(demonstrative_pronoun_ratio=value))
+        for s, value in [
+            ("O gato. O mesmo.", 1),
+            ("A casa. A mesma.", 1),
+            ("Os gatos. Os mesmos.", 1),
+            ("As casas. As mesmas.", 1),
+            ("O gato. O próprio.", 1),
+            ("A casa. A própria.", 1),
+            ("Os gatos. Os próprios.", 1),
+            ("As casas. As próprias.", 1),
+            ("A casa. A MESMA.", 1),
+            ("A casa. A mesma e este.", 0.5),
+            ("A casa. A mesma casa.", 0),
+            ("A casa. A mesma Maria.", 0),
+            ("O gato. O próprio gato.", 0),
+            ("A casa. A mesma, então.", 1),
+            ("A casa. A, mesma.", 0),
+            ("A casa. A\nmesma.", 0),
+            ("A casa. A.", 0),
+            ("A casa. O mesma.", 0),
+            ("A casa. A mesma rua e este.", 0),
+            ("A casa. A mesma rua e esta.", 1),
+            ("A casa e a casa. A mesma e o mesmo.", 1),
+            ("A mesma.", 0),
+        ]
+    ],
     18: [
         (s, dict(demonstrative_pronoun_ratio=value))
         for s, value in [

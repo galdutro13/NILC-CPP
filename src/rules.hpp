@@ -4,6 +4,8 @@ using Vec = array<double, 300>;
 struct Language {
   lexical::Index index;
   unordered_map<string, int> refs[3];
+  unordered_map<string, int> paired;
+  static constexpr array<string_view, 4> articles = {"o", "a", "os", "as"};
   vector<pair<string, int>> suffix;
   unordered_map<int, int> letters;
   vector<string> table;
@@ -65,7 +67,12 @@ struct Language {
         int id = category(code);
         if (id >= 6)
           throw runtime_error("unknown agreement category in rules.json");
-        if (s.starts_with(".*"))
+        if (auto sep = s.find(' '); i == 1 && sep != string::npos) {
+          // The second word encodes the gender and number of the article.
+          if (id >= 4 || s.substr(0, sep) != articles[id] ||
+              !paired.emplace(s.substr(sep + 1), id).second)
+            throw runtime_error("invalid demonstrative pair in rules.json");
+        } else if (s.starts_with(".*"))
           suffix.emplace_back(s.substr(2), id);
         else
           refs[i][s] = id;

@@ -5,6 +5,7 @@ struct FunctionWord {
   const decltype(Dictionaries::patterns)::mapped_type *patterns = nullptr;
   Conjunctions::Id conjunction = 0;
   int8_t refs[3]{-1, -1, -1};
+  int8_t paired = -1;
   int8_t person = -1;
   bool oblique = false, afterPrep = false, dialog = false, personal = false,
        indefinite = false;
@@ -89,6 +90,8 @@ struct Lexicon : Dictionaries {
     }
     if (auto p = patterns.find(w); p != patterns.end())
       t.patterns = &p->second;
+    if (auto p = paired.find(w); p != paired.end())
+      t.paired = p->second;
     t.conjunction = conjunctions.code(w);
     t.oblique = obliques.contains(w);
     t.afterPrep = afterPrep.contains(w);
@@ -114,6 +117,8 @@ struct Lexicon : Dictionaries {
       for (auto &[w, id] : r)
         add(w);
     for (auto &[w, id] : patterns)
+      add(w);
+    for (auto &[w, id] : paired)
       add(w);
     for (auto &[w, id] : conjunctions.words)
       add(w);
@@ -223,5 +228,18 @@ struct SentenceTokens {
   size_t size() const { return view.empty() ? local.size() : view.size(); }
   const Token &operator[](size_t i) const {
     return view.empty() ? local[i] : *view[i];
+  }
+  int reference(size_t i, int family, const vector<int> &labels,
+                const vector<PartOfSpeech> &tags) const {
+    const auto &token = (*this)[i];
+    if (family != 1 || token.refs[1] >= 0 || token.paired < 0 || !i)
+      return token.refs[family];
+    // Check original neighbors, including punctuation. No pair can cross
+    // a sentence. An immediately following noun makes the pair adnominal
+    // under this local heuristic. Omit both its count and its denominator.
+    if ((*this)[i - 1].form != Language::articles[token.paired] ||
+        (i + 1 < size() && tags[labels[i + 1]].noun))
+      return -1;
+    return token.paired;
   }
 };

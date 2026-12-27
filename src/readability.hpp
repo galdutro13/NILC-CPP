@@ -18,10 +18,10 @@ struct Readability {
       if (history.empty())
         continue;
       for (int j = 0; j < 3; j++) {
-        int k = w[i].refs[j];
+        int k = w.reference(i, j, labels, tags);
         if (k < 0)
           continue;
-        ana[j].add(k < 6 ? history.back().at(k) : 0);
+        ana[j].add(history.back().at(k));
         if (!j) {
           int n = 0;
           for (auto &h : history)

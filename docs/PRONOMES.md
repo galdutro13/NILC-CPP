@@ -94,3 +94,8 @@ python tools/validation/oblique_transfer.py --ud "$UD19" --models "$D/models" \
 A #18 mantém a equivalência com a tabela do NILC-Metrix corrigido. “Tal” conta candidatos singulares dos dois gêneros e “tais” conta os plurais. “Aquilo” e “naquilo” aceitam somente o masculino singular. Essa restrição é uma convenção da heurística e pode omitir candidatos femininos ou não representar uma retomada de evento. A referência pode ser discursiva mesmo quando a contagem é zero.
 
 A aceitação dos dois gêneros no singular fica registrada como possível melhoria metodológica. A decisão requer um corpus com anotação independente de correferência, separação de retomadas nominais e de eventos, medida de cobertura do antecedente e do número de candidatos adicionais por ocorrência. Uma mera elevação da média de candidatos não valida a mudança. Nenhuma ampliação de gênero foi ativada.
+## Critério adotado para “mesmo” e “próprio”
+
+A #19 reconhece uma única ocorrência para cada par contíguo dos artigos o, a, os e as com “mesmo” ou “próprio” na flexão correspondente. Não atravessa sinais nem fronteiras de sentença. Um N ou NPROP imediatamente após o par exclui a ocorrência inteira, inclusive do divisor. As sentenças são as originais e não há retokenização. O filtro só vale para os oito pares.
+
+O NILC-Metrix corrigido conta também os pares seguidos de substantivo. Assim, “A casa. A mesma casa.” recebe 0 neste programa e 1 na referência. “A casa. A mesma e este.” recebe (1 + 0)/2 em ambos. Esta divergência intencional reduz a contagem de modificadores e usos enfáticos. Etiquetas incorretas ou palavras intervenientes podem fazer a heurística falhar. O teste de função nominal não equivale à resolução de correferência.

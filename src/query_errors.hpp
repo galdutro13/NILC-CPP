@@ -16,7 +16,7 @@ struct QueryErrors {
         size_t distance = index + 1 - lastNoun;
         if (distance == 1)
           for (int j = 0; j < 3; ++j)
-            references[j] |= w.refs[j] >= 0;
+            references[j] |= words.reference(i, j, labels, classes) >= 0;
         if (distance <= 5 && w.refs[0] >= 0)
           references[3] = true;
       }
