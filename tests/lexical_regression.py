@@ -64,6 +64,14 @@ class Lexical(unittest.TestCase):
         dest.unlink()
         return rows
 
+    def test_direct_form(self):
+        self.patterns(simple=["eu", "jogo"])
+        rows = self.scores(["Eu jogo.", "O jogo.", "Eu jogo."])
+        for i in (0, 2):
+            self.assertEqual(rows[i]["dalechall_adapted"], 0.0992)
+            self.assertEqual(rows[i]["simple_word_ratio"], 0)
+        self.assertEqual(rows[1]["simple_word_ratio"], 1)
+
     def test_affect(self):
         for wildcard, literal in [
             ("[A-Za-z]*", "bem-estar"),

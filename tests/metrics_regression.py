@@ -10,6 +10,17 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 CASES = {
+    3: [
+        *[
+            (s, dict(dalechall_adapted=0.0496))
+            for s in ("de", "com", "em", "para", "ou", "se", "gatos", "gato")
+        ],
+        ("gato " * 19 + "xqzb", dict(dalechall_adapted=0.1579 * 5 + 0.0496 * 20)),
+        (
+            "gato " * 18 + "xqzb xqzb",
+            dict(dalechall_adapted=0.1579 * 10 + 0.0496 * 20 + 3.6365),
+        ),
+    ],
     15: [
         ("O jogo. Eu jogo.", dict(stem_ovl=0, adj_stem_ovl=0)),
         ("Eu jogo. Ele joga.", dict(stem_ovl=1, adj_stem_ovl=1)),

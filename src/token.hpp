@@ -15,7 +15,7 @@ struct Token : FunctionWord {
   uint32_t key;
   int syllables;
   int8_t abstract = 0;
-  bool suffix = false, skip, semantic, rawLengthDiff;
+  bool suffix = false, skip, semantic, rawLengthDiff, simpleForm = false;
   static bool includeLSA(string_view word) {
     // Validated UTF-8. The original keeps words with > 2 code points.
     if (word.size() < 3)
@@ -104,6 +104,7 @@ struct Lexicon : Dictionaries {
       throw logic_error("compiled lexical predicate mismatch");
     t.atono &= w == raw;
     t.key = index.find(w);
+    t.simpleForm = index.words[t.key].simple;
     t.syllables = syllables(raw);
     sentiment(w, t.affect.data());
     if (raw.contains('-')) {

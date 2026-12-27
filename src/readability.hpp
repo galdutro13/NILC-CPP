@@ -42,7 +42,9 @@ struct Readability {
       content += n;
     for (int i = 0; i < 2; i++)
       affect[i] += word.affect[i];
-    familiar += features.simple;
+    // Dale–Chall counts each familiar word once. The separate simple-word
+    // ratio uses only the contextual lemma of a content word.
+    familiar += word.simpleForm || features.simple;
   }
   void publish(Result &m, double cw) {
     double n = m["words"], avg = m["words_per_sentence"];
