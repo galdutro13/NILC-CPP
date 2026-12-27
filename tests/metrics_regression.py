@@ -21,6 +21,19 @@ CASES = {
             dict(dalechall_adapted=0.1579 * 10 + 0.0496 * 20 + 3.6365),
         ),
     ],
+    4: [
+        *[
+            (s, dict(dalechall_adapted=0.0496, simple_word_ratio=1))
+            for s in ("Natal", "Páscoa", "Natal")
+        ],
+        *[
+            (s, dict(dalechall_adapted=19.4761, simple_word_ratio=0))
+            for s in ("natal", "NATAL", "tv")
+        ],
+        ("TV", dict(dalechall_adapted=0.0496, simple_word_ratio=0)),
+        ("A terra natal.", dict(dalechall_adapted=9.04863, simple_word_ratio=0.5)),
+        ("Feliz Natal!", dict(dalechall_adapted=0.0992, simple_word_ratio=1)),
+    ],
     15: [
         ("O jogo. Eu jogo.", dict(stem_ovl=0, adj_stem_ovl=0)),
         ("Eu jogo. Ele joga.", dict(stem_ovl=1, adj_stem_ovl=1)),

@@ -71,7 +71,10 @@ struct Extra {
     freqs[0].add(row.frequency);
     freqs[1].add(br);
     freqs[2].add(bra);
-    simple += features.simple;
+    // A case-protected form licenses its lemma only if they agree. Unlike
+    // Dale–Chall, a familiar surface form alone does not suffice here.
+    simple += features.simple ||
+              (word.simpleForm && features.stem && features.stem == word.key);
     auto stemId = features.stem ? vocab.known(features.stem) : id;
     ov[1].add(vocab.types[stemId].overlap[1], sentenceId);
     ov[2].add(vocab.types[id].overlap[2], sentenceId);

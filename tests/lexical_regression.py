@@ -72,6 +72,23 @@ class Lexical(unittest.TestCase):
             self.assertEqual(rows[i]["simple_word_ratio"], 0)
         self.assertEqual(rows[1]["simple_word_ratio"], 1)
 
+    def test_capital(self):
+        self.patterns(simple=["Natal", "TV", "Jogo"])
+        texts = ["Natal", "natal", "NATAL", "TV", "tv", "Eu Jogo."]
+        rows = self.scores(texts + texts[::-1])
+        expected = [
+            (0.0496, 1),
+            (19.4761, 0),
+            (19.4761, 0),
+            (0.0496, 0),
+            (19.4761, 0),
+            (11.6307, 0),
+        ]
+        self.assertEqual(
+            [(r["dalechall_adapted"], r["simple_word_ratio"]) for r in rows],
+            expected + expected[::-1],
+        )
+
     def test_affect(self):
         for wildcard, literal in [
             ("[A-Za-z]*", "bem-estar"),

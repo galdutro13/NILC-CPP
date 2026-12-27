@@ -104,7 +104,9 @@ struct Lexicon : Dictionaries {
       throw logic_error("compiled lexical predicate mismatch");
     t.atono &= w == raw;
     t.key = index.find(w);
-    t.simpleForm = index.words[t.key].simple;
+    // The lowercased cache cannot distinguish Natal, natal and NATAL.
+    // Store exact form membership in the raw-token cache only.
+    t.simpleForm = index.words[t.key].simple || (raw != w && index[raw].simple);
     t.syllables = syllables(raw);
     sentiment(w, t.affect.data());
     if (raw.contains('-')) {
