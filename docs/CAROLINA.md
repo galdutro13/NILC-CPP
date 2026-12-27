@@ -45,3 +45,78 @@ Para mudanças de dispersão ou mediana, mantemos o pareamento, com 2.000 répli
 A análise de [possíveis versões repetidas](../tools/validation/overlap.py) confronta textos após normalizar caixa, espaços e NFC, títulos e autoria disponíveis e conjuntos de sequências contíguas de cinco palavras. Para textos com pelo menos 30 palavras, a triagem usa Jaccard ≥ 0,8 e confirma candidatos com as sequências originais. Nenhum dos 1.596 textos coincidiu após normalização ou atingiu esse limiar com outro. Tampouco se repetiu a combinação não vazia de autor e título. Na amostra principal havia títulos em 853 casos e ambos os campos em apenas 32. Os 247 pares de títulos coincidentes não provam identidade de obra. A sensibilidade por título é um cenário de agrupamento extremo. Traduções, edições, trechos ou reescritas podem escapar a esses testes.
 
 As [famílias](../tools/validation/families.json) são os `table_name` do conjunto `no_palavras_metrics` do [NILC-Metrix a0d1f26](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/__init__.py#L187-L211), restringindo aos 152 nomes do perfil completo. A categoria GUTEN é heterogênea e contém 76 métricas. As prevalências de famílias são uniões de documentos e não se somam.
+
+## Extração, controles e rastreabilidade
+
+A versão A é [9982d77](https://github.com/galdutro13/NILC-CPP/commit/9982d77cf2c366c6fd95d9073779aee178b00011). A versão B é [22a1704](https://github.com/galdutro13/NILC-CPP/commit/22a170475348d84d36b5819f07a0b7c60b4e4b46). A referência R é [a0d1f26](https://github.com/galdutro13/nilcmetrix/commit/a0d1f264e12a2d1ae668ac39283bf40702597a84). Use os bancos de modelos [A](../reports/validation/models-A.sha256) e [B](../reports/validation/models-B.sha256) em diretórios separados, `AM` e `BM`. Os 21 arquivos de cada diretório são conferidos antes e depois da coleta. A mudança de sete recursos acompanha a mudança do programa. As execuções de diagnóstico isolam a regra de desempate de lema, o registro de frequência e o filtro adnominal. Não alteram os diretórios originais.
+
+Use Bash e caminhos absolutos. Defina `W` como um espaço de trabalho privado novo. `PAINEIS` é a saída do sorteio acima, `KENLM` a árvore local de KenLM 0.3.0, `R` um checkout limpo da referência, `NILC_DB` o nome de um contêiner PostgreSQL dedicado e `REDE` a rede Docker interna com o banco acessível por `pgs_cohmetrix`. Usamos PostgreSQL 17.11 e `pg_restore --no-owner --no-acl` com o dump `env/cohmetrix_pt_br`, usuário e base `cohmetrix`. O hash do dump não atesta o estado de uma base já alterada. Restaure em uma base nova e confira os controles oficiais antes de iniciar.
+
+```bash
+set -euo pipefail
+umask 077
+export NILC_DB OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+mkdir -p "$W/analysis"
+ln -s "$PAINEIS" "$W/data"
+ln -s "$PAINEIS/overlap.json" "$W/analysis/overlap.json"
+V=tools/validation
+python tests/study.py
+# Requer o histórico da branch e as dependências da compilação macOS.
+python "$V/snapshots.py" "$W/bin" --check-only
+python "$V/snapshots.py" "$W/bin" --kenlm "$KENLM"
+python "$V/collect.py" "$W" A "$W/bin/9982d77" "$AM"
+python "$V/collect.py" "$W" B "$W/bin/22a1704" "$BM"
+
+# Desempate binário de lema em lugar das preferências aprovadas.
+mkdir "$W/binary" "$W/counters"
+bash tools/delaf.sh "$W/binary" all binary
+for item in "$BM"/*; do
+  if [[ ! -e "$W/binary/$(basename "$item")" ]]; then
+    ln -s "$item" "$W/binary/"
+  fi
+done
+# Menor id de frequência, mantendo a alternativa de lema.
+for item in "$W/binary"/*; do
+  if [[ $(basename "$item") != freq.tsv ]]; then
+    ln -s "$item" "$W/counters/"
+  fi
+done
+docker exec "$NILC_DB" psql -Xq -v ON_ERROR_STOP=1 -U cohmetrix -At -F $'\t' \
+  -c 'SELECT DISTINCT ON (word COLLATE "C") word,freq FROM frequencies ORDER BY word COLLATE "C",id ASC' \
+  > "$W/counters/freq.tsv"
+for mode in binary counters; do
+  python "$V/collect.py" "$W" "$mode" "$W/bin/22a1704" "$W/$mode"
+done
+python "$V/boundaries.py" --old "$W/bin/markup-A" --new "$W/bin/markup-B" \
+  --data "$W/data" --models "$BM" --trace "$W/analysis/counters" \
+  --output "$W/analysis/boundaries"
+python "$V/language.py" --trace "$W/analysis/counters" --results "$W/results" \
+  --models "$BM" --binary "$W/counters" --output "$W/analysis/language"
+python "$V/replay.py" "$W" "$W/bin" "$AM" "$BM"
+python "$V/trajectory.py" "$W" "$W/analysis/trajectory"
+```
+
+A reprodução usa a [sequência de revisões](../tools/validation/stages.json) e monta os modelos correspondentes de cada etapa. A partir da #31, confirma a estabilidade das sete colunas de sintaxe até B e acompanha as outras 145 nas etapas posteriores. A seleção é verificada por ID, ordem, conteúdo e dimensões. A [recontagem de pontuação](../tools/validation/boundaries.py) usa o texto limpo e o número de tokens. As demais [recontagens](../tools/validation/language.py) usam as etiquetas congeladas e os dois conjuntos de recursos. As versões isoladas de #25 e #26 aplicam apenas a substituição de `markup.hpp` ou `engine.cpp` a A. Basta executar ambas onde muda a limpeza. Nos demais documentos, #25 isolada mantém a entrada e #26 isolada recebe o mesmo texto da aplicação conjunta.
+
+## Referência e análise
+
+O [executor de referência](../tools/validation/run_python.py) monta o código sem permissão de escrita, usa a imagem fixada por digest e preserva o arredondamento da referência. O conjunto padrão cobre 152 métricas. Há também grupos `core`, `linear`, `syntax`, `dep`, `overlap`, `all`, `given` e `span` para recuperar resultados parciais. Aqui `all` designa somente as duas medidas de similaridade entre todos os pares. O nome `linear` identifica um conjunto de 137 colunas de menor custo, sem garantia assintótica. Uma opção de reprodução conservadora usa um processo por documento. A campanha inicial aproveitou lotes para documentos menores e conferiu a execução por métrica contra os textos oficiais. A cobertura pode depender de tempo, memória e escalonamento. Registre todas as tentativas.
+
+```bash
+python "$V/run_python.py" "$W" --reference "$R" --network "$REDE" \
+  --run "$W/full" --group full --timeout 3600
+# Somente posições que continuam sem resposta numérica.
+python "$V/run_python.py" "$W" --reference "$R" --network "$REDE" \
+  --prior "$W/full" --run "$W/retry" --group linear --timeout 3600
+python "$V/run_python.py" "$W" --prior "$W/full" "$W/retry" --merge
+
+python "$V/matrix.py" "$W" "$W/analysis/matrix"
+python "$V/impact.py" "$W" "$W/analysis/matrix" "$W/analysis/impact"
+python "$V/strata.py" "$W/data" "$W/analysis/matrix" "$W/analysis/strata"
+python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
+  "$W/analysis/trajectory" "$W/analysis/attribution"
+```
+
+`--begin` e `--end` delimitam um intervalo de índices de base zero, com o final exclusivo. Uma nova passagem pode ter vários diretórios anteriores. A junção rejeita valores numéricos repetidos que discordem. Não preenche lacunas com resultados de B ou com zeros. Registra separadamente exceções, chamadas interrompidas, métricas não alcançadas e métricas não tentadas. Um resultado posterior válido pode substituir uma falha, que permanece no histórico. A confirmação de equivalência exige valores publicados idênticos, sem novo arredondamento. Mesmo com uma diferença metodológica prevista, exige-se um controle específico que recupere R naquela célula. A matriz mantém as divergências brutas visíveis.
+
+O arquivo privado `cells.parquet` tem uma linha por documento e métrica, com os valores A, B, R, o controle, os estados, as diferenças e a classificação. `history.parquet` preserva os passos intermediários. `issues.csv` mede a incidência na ordem de aplicação dos commits. Uma célula pode sofrer vários efeitos ou voltar ao valor inicial. `transitions.csv` separa a magnitude condicional entre células numéricas alteradas na etapa. `order.csv` compara a ordem principal com a inversa nos pares #25/#26, #27/#28 e #5/#6. A ordem principal segue a numeração dentro de cada par. O efeito conjunto compara os dois extremos. Essas incidências podem se sobrepor e não são somáveis.

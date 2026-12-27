@@ -1,0 +1,236 @@
+"""Small independent tests of the pairing, recounts, classification and receipts."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
+
+import attribution
+import boundaries
+import language
+import matrix
+import panel
+import reference
+import strata
+import trajectory
+
+
+class Study(unittest.TestCase):
+    def setUp(self):
+        wd = tempfile.TemporaryDirectory()
+        self.addCleanup(wd.cleanup)
+        self.directory = Path(wd.name)
+
+    def test_pairing(self):
+        # Identical ids with changed content or a different physical mask
+        # must not count as agreement.
+        self.assertFalse(panel.same(None, np.nan))
+        self.assertTrue(panel.same(np.nan, np.nan))
+        self.assertFalse(panel.same(0.0, None))
+        self.assertFalse(panel.same(1.0, np.nextafter(1.0, 2.0)))
+        self.assertFalse(panel.same(float("inf"), float("-inf")))
+        self.assertIsNone(matrix.contrast(None, 0))
+        self.assertEqual(matrix.contrast(5.0, 3.0), -2.0)
+        self.assertEqual(matrix.state(np.nan), "nan")
+        self.assertEqual(matrix.state(0.0), "zero")
+        self.assertEqual(matrix.state("RuntimeError"), "error_RuntimeError")
+        self.assertEqual(matrix.classify(0, 1, 1, "14", "cw_freq", 3), "policy_14")
+        self.assertEqual(matrix.classify(0, 1, 2, "14", "cw_freq", 3), "unexplained")
+        self.assertEqual(
+            matrix.classify(0, 1, 0, "14", "cw_freq", 3), "unexplained_control"
+        )
+        self.assertEqual(
+            matrix.classify(None, None, 0, None, "verbs_min", 0), "policy_5+6"
+        )
+        self.assertEqual(
+            matrix.classify(None, None, 0, None, "verbs_min", 7),
+            "unavailable_candidate",
+        )
+        self.assertEqual(
+            matrix.classify(None, None, "RuntimeError", None, "yngve", 7),
+            "unavailable_reference",
+        )
+        v = matrix.row(
+            "x", "yngve", 0, None, None, "RuntimeError", None, "lx_limit", None, 7, 1
+        )
+        self.assertEqual(v["a_state"], "partial_zero")
+        self.assertEqual(v["b_state"], "lx_limit")
+        self.assertTrue(v["changed"])
+        self.assertIsNone(v["delta_ab"])
+
+    def test_syntax(self):
+        log = self.directory / "diag"
+        record = {
+            "document_id": "d",
+            "lx_omitted": 1,
+            "dep_distance": 3.0,
+            **dict.fromkeys(panel.LX),
+        }
+        msg = "syntax error row 1 lx_limit=1 lx_incomplete=0 dep_incomplete=0\n"
+        log.write_text(msg)
+        self.assertEqual(len(panel.syntax([record], log)["d"]), 6)
+        for altered in (
+            "",
+            msg + msg,
+            msg.replace("row 1", "row 2"),
+            msg.replace("limit=1", "limit=0"),
+        ):
+            log.write_text(altered)
+            self.assertRaises(ValueError, panel.syntax, [record], log)
+        log.write_text(msg)
+        self.assertRaises(ValueError, panel.syntax, [{**record, "yngve": 0}], log)
+
+    def test_stream(self):
+        dst = self.directory / "events"
+        rows = [
+            ["d", "start", 0],
+            ["d", "begin", 1, "yngve"],
+            ["d", "value", 2, "yngve", "RuntimeError"],
+            ["d", "begin", 3, "frazier"],
+        ]
+
+        def write(rows):
+            dst.write_text("".join(json.dumps(r) + "\n" for r in rows) + '["d","value"')
+
+        names = {"yngve", "frazier"}
+        write(rows)
+        r = reference.events(dst, names, {"d"})["d"]
+        self.assertEqual(r["values"], {"yngve": "RuntimeError"})
+        self.assertEqual(r["wait"], "frazier")
+        ledger = reference.Ledger([{"uid": "d", "text_sha": "abc"}])
+        ledger.add("d", "first", r, names, 124)
+        self.assertEqual(next(ledger.records())["pending"]["frazier"], "timeout")
+        retry = {"values": {"yngve": 1, "frazier": 0}}
+        ledger.add("d", "second", retry, names, 0)
+        ledger.add("d", "third", r, names, 124)
+        self.assertEqual(next(ledger.records())["values"], retry["values"])
+        self.assertRaises(ValueError, ledger.add, "d", "second", retry, names, 0)
+        self.assertRaises(
+            ValueError,
+            ledger.add,
+            "d",
+            "fourth",
+            {"values": {"yngve": 0}},
+            {"yngve"},
+            0,
+        )
+        for extra in (
+            ["d", "end", 4],
+            ["d", "value", 4, "yngve", 0],
+            ["d", "value", 2, "frazier", 1],
+        ):
+            write(rows + [extra])
+            self.assertRaises(ValueError, reference.events, dst, names, {"d"})
+
+    def test_independent_counts(self):
+        self.assertEqual(boundaries.cleanup("A[...]( )B•C"), "A( )B C")
+        self.assertEqual(boundaries.cleanup("A[...][...]B"), "A B")
+        self.assertEqual(
+            boundaries.cleanup("e\u0301•4 aqui <i>já</i>"), "e\u0301 4 aqui <i>já</i>"
+        )
+        control = boundaries.recount("1,2?! - - x—", 9)
+        self.assertEqual(control["digit1_dash1"]["marks"], 5)
+        self.assertEqual(control["digit1_dash1"]["punctuation_diversity"], 0.8)
+        self.assertEqual(control["digit0_dash1"]["marks"], 6)
+        self.assertEqual(boundaries.moving_ttr(["x"] * 100 + ["y"]), 0.015)
+        tags = [[("Gato", "N"), ("dorme", "V"), (".", "PU")], [("?", "PU")]]
+        r = language.proportions(tags)
+        self.assertEqual(r["no_words"], 1)
+        self.assertEqual(r["old"]["verbs_max"], 0)
+        self.assertEqual(r["current"]["verbs_max"], 0.5)
+        self.assertEqual(r["current"]["content_word_min"], 1.0)
+        self.assertEqual(r["eligibility"]["content_word_min"], 0.66667)
+        self.assertEqual(r["divisor"]["content_word_min"], 0)
+        self.assertEqual(set(r["current"]), panel.MORPH)
+        self.assertTrue(
+            all(x is None for x in language.proportions(tags[1:])["current"].values())
+        )
+        measured = language.recount(tags, (set(), {}, {}), (set(), {}, {}))
+        self.assertEqual(measured["old"], r["old"])
+        self.assertIn("original_demonstratives", measured)
+
+    def test_resources(self):
+        self.assertEqual(trajectory.expected_resources("27"), panel.inventory("A"))
+        self.assertEqual(trajectory.expected_resources("B"), panel.inventory("B"))
+        self.assertEqual(
+            {s["issue"] for s in trajectory.STAGES}, set(trajectory.ALLOWED)
+        )
+        self.assertEqual(
+            trajectory.expected_resources("13")["patterns.json"], trajectory.PATTERNS_9
+        )
+        self.assertNotEqual(
+            trajectory.PATTERNS_9, panel.inventory("B")["patterns.json"]
+        )
+        self.assertEqual(len(panel.FULL), len(set(panel.FULL)))
+        self.assertEqual(
+            sorted(panel.FULL), sorted(k for t in panel.FAMILIES.values() for k in t)
+        )
+
+    def test_attribution(self):
+        k = ("d", "x")
+        cells = {k: {"a": 1, "b": 1, "changed": False}}
+        r = {"document_id": "d", "metric": "x"}
+        events = [
+            dict(r, issue="25", before=1, after=2),
+            dict(r, issue="26", before=2, after=1),
+        ]
+        proof = dict(
+            r, first="25", second="26", initial=1, only_first=2, only_second=1, both=1
+        )
+        chain = attribution.paths(events, cells)
+        marginal = attribution.marginal([proof], chain)
+        self.assertEqual(marginal["25"], [(k, True, False, False)])
+        self.assertEqual(marginal["26"], [(k, True, False, False)])
+        meta = [
+            {
+                "uid": "d",
+                "weight": 1,
+                "n": 1,
+                "N": 1,
+                "genre": "g",
+                "source": "s",
+                "band": 1,
+            }
+        ]
+        issues, metrics, order = attribution.aggregate(meta, cells, chain, marginal)
+        self.assertEqual(len(issues), 31)
+        self.assertEqual(sum(x["cancelled"] for x in issues), 2)
+        self.assertEqual(sum(x["conditional_delta"] for x in metrics), 0)
+        self.assertEqual(sum(x["events"] for x in order), 2)
+        for bad in (events[:1], events[::-1], events + events):
+            self.assertRaises(ValueError, attribution.paths, bad, cells)
+        for bad in ([], [proof, proof], [dict(proof, both=0)]):
+            self.assertRaises(ValueError, attribution.marginal, bad, chain)
+
+    def test_common_support(self):
+        rows = []
+        for source, n, N in [("a", 8, 24), ("b", 5, 100), ("unsupported", 2, 30)]:
+            for band, genre in ((1, "g"), (2, "g"), (2, "?")):
+                rows.extend(
+                    [
+                        {"source": source, "N": N, "genre": genre, "band": band}
+                        for _ in range(n)
+                    ]
+                )
+        comparisons = list(strata.contrasts(rows))
+        self.assertEqual(len(comparisons), 2)
+        for h, x, y in comparisons:
+            self.assertTrue(
+                all(
+                    x[i] == y[i] == 0
+                    for i, r in enumerate(rows)
+                    if r["source"] == "unsupported" or r["genre"] == "?"
+                )
+            )
+            self.assertNotIn("unsupported", h["support"])
+            self.assertAlmostEqual(x.sum(), 1.0)
+            self.assertAlmostEqual(y.sum(), 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

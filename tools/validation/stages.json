@@ -1,0 +1,147 @@
+[
+  {
+    "issue": "25+26",
+    "tag": "27",
+    "revision": "5d7b0a188acc3a28c9b60faa755fb08f68ced1cb"
+  },
+  {
+    "issue": "27+28",
+    "tag": "30",
+    "revision": "477292980739a5c75d7fb206abb51c4adadf93cf"
+  },
+  {
+    "issue": "30",
+    "tag": "31",
+    "revision": "3fe19e6d05ce9dbf5018fc74d643c300ce1fdea7"
+  },
+  {
+    "issue": "31",
+    "tag": "14",
+    "revision": "7363667101cf78103b987a8461e3a9632ef5fb95"
+  },
+  {
+    "issue": "14",
+    "tag": "29",
+    "revision": "b40fe79c922cea861e68cbb2f72e5e0995391cc3"
+  },
+  {
+    "issue": "29",
+    "tag": "1",
+    "revision": "9320276f67913c741956151752b3056684135833"
+  },
+  {
+    "issue": "1",
+    "tag": "2",
+    "revision": "6319e699b18989e38652766871c936b3c2b7882b"
+  },
+  {
+    "issue": "2",
+    "tag": "15",
+    "revision": "5a045082bbc3367aba87e4272f761527fe648692"
+  },
+  {
+    "issue": "15",
+    "tag": "3",
+    "revision": "f21826ebc486626569504a2c117da802f59c0723"
+  },
+  {
+    "issue": "3",
+    "tag": "4",
+    "revision": "cdea5f3026dd9fbb249959e590b3af04d5c52996"
+  },
+  {
+    "issue": "4",
+    "tag": "56",
+    "revision": "2c18ac85f1e5bae3d8ba932c9ee048cef5a041ad"
+  },
+  {
+    "issue": "5+6",
+    "tag": "7",
+    "revision": "85725ad548f0a5c9be85105ee3c277b18ae482b8"
+  },
+  {
+    "issue": "7",
+    "tag": "16",
+    "revision": "738c77c2d24b8503d900c7c63086c148cb501ecb"
+  },
+  {
+    "issue": "16",
+    "tag": "21",
+    "revision": "d64210b2eb0a282477d09be8720a309521ea701b"
+  },
+  {
+    "issue": "21",
+    "tag": "20",
+    "revision": "055616f3689ba3251e599dd89fc4e8260d6edc11"
+  },
+  {
+    "issue": "20",
+    "tag": "8",
+    "revision": "d8523bea651ce27de9e98e9696b996789e937f65"
+  },
+  {
+    "issue": "8",
+    "tag": "22",
+    "revision": "4fc826c5730659e09c439fa12e08c6643a50b487"
+  },
+  {
+    "issue": "22",
+    "tag": "9",
+    "revision": "1aa60e30ccc156d1818064d42ed765f3e7116dec"
+  },
+  {
+    "issue": "9",
+    "tag": "13",
+    "revision": "04f57f5469712a28deda4bd36649d326128b8ca7"
+  },
+  {
+    "issue": "13",
+    "tag": "17",
+    "revision": "17b498f728da1945ce3043cb2fdf722e65234e37"
+  },
+  {
+    "issue": "17",
+    "tag": "17exp",
+    "revision": "3f9a9b51720153abedcee587ce2e024e447709cf"
+  },
+  {
+    "issue": "17-default",
+    "tag": "18",
+    "revision": "75e967ed41993fce29682b7efcc4a360b7a943aa"
+  },
+  {
+    "issue": "18",
+    "tag": "19",
+    "revision": "7be8878e4bd234426376533014990d9f4ab69ff6"
+  },
+  {
+    "issue": "19",
+    "tag": "23",
+    "revision": "96c76b89e1eee05704e01b77b86241bc6c50ae89"
+  },
+  {
+    "issue": "23",
+    "tag": "24",
+    "revision": "6e49f81ea1d4f9a2d21b1b291ab84d6abe21ef57"
+  },
+  {
+    "issue": "24",
+    "tag": "10",
+    "revision": "f9b821eb64c200f0b38523ca5bd57b35a06f2e8e"
+  },
+  {
+    "issue": "10",
+    "tag": "11",
+    "revision": "8ee1095b1551d8bb4719804c04772fa0abefd9da"
+  },
+  {
+    "issue": "11",
+    "tag": "12",
+    "revision": "afd60d5d93a94cf3fd93d44dbf905e28da638c1e"
+  },
+  {
+    "issue": "12",
+    "tag": "B",
+    "revision": "22a170475348d84d36b5819f07a0b7c60b4e4b46"
+  }
+]
