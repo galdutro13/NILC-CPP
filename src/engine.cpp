@@ -228,7 +228,7 @@ struct Model {
       dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
   Model(string dir, vector<int> devices, Profile p, const string &index,
-        SpanSolver solver)
+        SpanSolver solver, ExperimentalObliques experiment)
       : referenceSpan(solver == SpanSolver::reference ||
                       getenv("NILC_SOLVE_ALL")),
         profile(p) {
@@ -261,6 +261,10 @@ struct Model {
     auto j = doc.get();
     if (!j)
       throw runtime_error("Missing model config");
+    lex.mesoclisis = experiment == ExperimentalObliques::mesoclisis ||
+                     experiment == ExperimentalObliques::both;
+    lex.infinitive = experiment == ExperimentalObliques::infinitive ||
+                     experiment == ExperimentalObliques::both;
     lex.load(dir, index, core);
 #ifdef NILC_CUDA
     if (auto *v = getenv("NILC_CUDA_POOL"); v && (poolMinimum = stoul(v))) {
@@ -692,7 +696,12 @@ struct Model {
 };
 Engine::Engine(string dir, vector<int> devices, Profile p, string index,
                SpanSolver solver)
-    : model(make_shared<Model>(dir, move(devices), p, index, solver)) {}
+    : Engine(move(dir), move(devices), p, move(index), solver,
+             ExperimentalObliques::off) {}
+Engine::Engine(string dir, vector<int> devices, Profile p, string index,
+               SpanSolver solver, ExperimentalObliques experiment)
+    : model(make_shared<Model>(dir, move(devices), p, index, solver,
+                               experiment)) {}
 template <class Inputs, class F>
 static void run(const Model &model, const Inputs &texts,
                 vector<Diagnostics> *diagnostics, F write) {

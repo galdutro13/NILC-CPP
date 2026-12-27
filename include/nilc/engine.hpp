@@ -34,6 +34,8 @@ using Result = std::map<std::string, double>;
 enum class Profile { full, core };
 // reference solves every LSA system using the pinned DGELSD implementation.
 enum class SpanSolver { adaptive, reference };
+// Opt-in experiments affect only oblique_pronouns_ratio.
+enum class ExperimentalObliques { off, mesoclisis, infinitive, both };
 struct Diagnostics {
   std::uint32_t lx_max_tokens = 0, lx_omitted = 0, lx_trees = 0;
   std::uint32_t lx_incomplete = 0, dep_incomplete = 0;
@@ -50,6 +52,8 @@ struct Engine {
   explicit Engine(std::string directory, std::vector<int> devices = {},
                   Profile profile = Profile::full, std::string index = {},
                   SpanSolver solver = SpanSolver::adaptive);
+  Engine(std::string directory, std::vector<int> devices, Profile profile,
+         std::string index, SpanSolver solver, ExperimentalObliques experiment);
   std::vector<Result>
   process_batch(const std::vector<std::string> &texts,
                 std::vector<Diagnostics> *diagnostics = nullptr) const;

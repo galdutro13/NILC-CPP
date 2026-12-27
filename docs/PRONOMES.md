@@ -66,3 +66,26 @@ A mesóclise e o filtro de sujeito, isolados e combinados, empataram com a refer
 | Ambos os gêneros, filtro | 4.687 | 2.635 | 1,024378 | 8 |
 
 O filtro suprimiu 115 de 158 pares no piloto. A interação entre as escolhas, medida pela diferença entre os efeitos do filtro sob as duas políticas de gênero, atingiu dois documentos e módulo máximo de 0,0001623. Isoladamente, a normalização de grau mudou a média de candidatos de um documento no piloto, nove no painel de 320 e cinco no de 40. A aplicação das regras em Python ao piloto com etiquetas prontas consumiu entre 0,14 e 0,17 s de CPU para as variantes de oblíquos e entre 0,34 e 0,36 s para as quatro variantes de demonstrativos. Uma passagem por regra, com outras cargas na máquina, serve para dimensionamento. O ensaio pareado do C++ mede o impacto no produto.
+## Validação externa das variantes de oblíquos
+
+A decisão aprovada na #17 preserva a regra corrigida do NILC-Metrix por padrão e mantém “se”. A CLI e o construtor explícito permitem avaliar só mesóclise, só o filtro de sujeito de infinitivo ou as duas extensões. O inventário de formas é o mesmo nos quatro modos. A classificação de clíticos por posição se baseia na [descrição de segmentação da UD para o português](https://universaldependencies.org/pt/index.html). A UD separa clíticos que o extrator mantém em um token de superfície. A identificação do clítico e a classificação de sua função são perguntas distintas.
+
+Ampliei a avaliação com as partições disponíveis de quatro bases externas da UD 2.19, sem reajustar as regras nesses dados. O [Bosque](https://universaldependencies.org/treebanks/pt_bosque/index.html) contém CETENFolha (CF, Brasil) e CETEMPúblico (CP, Portugal), avaliados separadamente. O [PetroGold](https://github.com/UniversalDependencies/UD_Portuguese-PetroGold/tree/20c2c3017a7e8d5e83e238b320723160bffbb847) contém textos acadêmicos brasileiros. O [GSD](https://github.com/UniversalDependencies/UD_Portuguese-GSD/tree/f8a0b62a7aa4990576bf123f259ffb4df25e5e69) e o [PUD](https://github.com/UniversalDependencies/UD_Portuguese-PUD/tree/6c8245f3165a6f8c5482eb8d311a8171de6d15d8) foram usados apenas para auditar mudanças, pois falta a marca PronType=Prs em muitos pronomes pessoais. Não imputar negativos pela ausência desse atributo. Foram 31.323 sentenças externas ao Porttinari, sem inferência de representatividade para a população brasileira.
+
+Cada célula numérica traz precisão, revocação e F1, nessa ordem, com as etiquetas automáticas e a referência sintática do protocolo.
+
+| Painel | Padrão | Mesóclise | Filtro de infinitivo | Ambos |
+| --- | --- | --- | --- | --- |
+| Porttinari, teste, 1.683 | 0,91176 / 0,63265 / 0,74699 | 0,91176 / 0,63265 / 0,74699 | 0,91176 / 0,63265 / 0,74699 | 0,91176 / 0,63265 / 0,74699 |
+| Bosque CF, 4.207 | 0,65385 / 0,76981 / 0,70711 | 0,65385 / 0,76981 / 0,70711 | 0,65385 / 0,76981 / 0,70711 | 0,65385 / 0,76981 / 0,70711 |
+| PetroGold, 8.946 | 0,84524 / 0,62832 / 0,72081 | 0,84524 / 0,62832 / 0,72081 | 0,85030 / 0,62832 / 0,72265 | 0,85030 / 0,62832 / 0,72265 |
+| Bosque CP, 5.150 | 0,66585 / 0,80059 / 0,72703 | 0,66585 / 0,80059 / 0,72703 | 0,66585 / 0,80059 / 0,72703 | 0,66585 / 0,80059 / 0,72703 |
+
+O filtro de sujeito eliminou um falso positivo no PetroGold, de 26 para 25, com 142 positivos verdadeiros e 84 falsos negativos. No Bosque CP a mesóclise adicionou 14 posições de função inconclusiva. Com as etiquetas derivadas da UD, em vez das automáticas, recuperou um positivo sobre 677 e o F1 no CP foi de 0,81477 a 0,81555. No GSD (12.020) e no PUD (1.000), as variantes não mudaram as detecções automáticas. Nenhum desses resultados estabelece ganho consistente para o português brasileiro. O padrão permanece inalterado e a adoção em qualquer dos projetos depende de aprovação futura.
+
+Para reproduzir, colocar os diretórios Bosque, PetroGold, GSD e PUD da distribuição 2.19 em `$UD19`. Os [hashes das dez partições](../tools/validation/ud19.sha256) são verificados na leitura. A saída inclui as contagens de exclusões, TP, FP, FN e as taxas com etiquetas UD e de produção.
+
+```sh
+python tools/validation/oblique_transfer.py --ud "$UD19" --models "$D/models" \
+  --exe "$NILC_CLI" --out "$PAINEL/externo"
+```

@@ -48,6 +48,7 @@ struct Lexicon : Dictionaries {
   static inline atomic<uint64_t> next{1};
   uint64_t revision = next++;
   bool verify = getenv("NILC_VERIFY_WORDS");
+  bool mesoclisis = false, infinitive = false;
   unordered_map<string, FunctionWord> compiled;
   static inline const unordered_set<string> obliques = {
       "me", "te", "o", "a", "nos", "vos", "os", "as", "lhe", "lhes",
@@ -59,6 +60,17 @@ struct Lexicon : Dictionaries {
     auto pos = w.rfind('-');
     if (!pos || pos == string_view::npos)
       return Token::Bound::none;
+    if (mesoclisis) {
+      static const unordered_set<string_view> inflections = {
+          "ei", "ás", "á", "emos", "eis", "ão", "ia", "ias", "íamos", "íeis",
+          "iam"};
+      if (inflections.contains(w.substr(pos + 1))) {
+        w = w.substr(0, pos);
+        pos = w.rfind('-');
+        if (!pos || pos == string_view::npos)
+          return Token::Bound::none;
+      }
+    }
     static const unordered_set<string_view> endings = {
         "me", "te", "o", "a", "os", "as", "no", "na", "nos", "nas",
         "lo", "la", "los", "las", "lhe", "lhes", "se", "vos"};

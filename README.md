@@ -52,6 +52,8 @@ A API pública é [nilc/engine.hpp](include/nilc/engine.hpp). Crie uma instânci
 
 As proporções por sentença de verbos, substantivos, adjetivos, advérbios, pronomes e palavras de conteúdo usam como divisor o número de palavras, excluindo a pontuação. Uma sentença com palavras sem ocorrências da classe contribui com zero. Sentenças sem palavras só ficam fora dessas seis séries. Se não restar sentença elegível, os 18 mínimos, máximos e desvios populacionais recebem nulo no Parquet e `missing` no exemplo `nilc-text`. Na API, `nilc::is_missing` distingue esse valor de uma falha de consulta ou de análise sintática. O NILC-Metrix corrigido atribui zero nesse caso.
 
+O padrão de `oblique_pronouns_ratio` segue o NILC-Metrix corrigido e mantém “se”. Para reproduzir o [experimento com oblíquos](docs/PRONOMES.md), acrescente `--experimental-obliques mesoclisis`, `--experimental-obliques infinitive` ou `--experimental-obliques both` a `extract`. Registre a opção junto com a saída. Ela altera a interpretação de uma coluna sem mudar seu nome. A biblioteca oferece as mesmas variantes por instância no último argumento da sobrecarga de seis parâmetros de `nilc::Engine`, do tipo `nilc::ExperimentalObliques`. O construtor original mantém o experimento desativado.
+
 ## Preparação local
 
 O DELAF passou a usar a classe contextual e [uma regra de desempate reproduzível](docs/LEMAS.md). Refaça os três recursos com `bash tools/delaf.sh "$D/models"` no diretório da nova execução e use a mesma política na tabela nominal e na de hiperônimos. Os scripts de preparação já incluem a exportação.

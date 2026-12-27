@@ -32,10 +32,20 @@ struct Extra {
       // Attached pronouns are extra observations only for this ratio.
       const auto &tag = classes[labels[i]];
       if (tag.pronoun) {
-        if (tag.personal && !w[i].skip &&
-            (w[i].oblique ||
-             (w[i].afterPrep && i && classes[labels[i - 1]].prep)))
-          ++oblique;
+        if (tag.personal && !w[i].skip) {
+          if (w[i].oblique)
+            ++oblique;
+          else if (w[i].afterPrep && i && classes[labels[i - 1]].prep) {
+            bool subject = false;
+            if (l.infinitive && w[i - 1].form == "de" && i + 1 < w.size() &&
+                classes[labels[i + 1]].verb) {
+              const auto &next = w[i + 1].form;
+              for (auto end : {"r", "res", "rmos", "rdes", "rem"})
+                subject |= next.ends_with(end);
+            }
+            oblique += !subject;
+          }
+        }
       } else if (w[i].bound == Token::Bound::knownVerb ||
                  (w[i].bound == Token::Bound::needsVerb && tag.context == 0))
         ++attached;
