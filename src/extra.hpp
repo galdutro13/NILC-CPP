@@ -32,8 +32,10 @@ struct Extra {
       if (!p)
         continue;
       for (auto &[id, pat] : *p) {
-        bool ok = !pat.front().tags.empty() || i + pat.size() <= w.size();
-        for (size_t j = 0; ok && j < pat.size() && i + j < w.size(); j++) {
+        if (pat.size() > w.size() - i)
+          continue;
+        bool ok = true;
+        for (size_t j = 0; ok && j < pat.size(); j++) {
           auto &t = pat[j];
           ok = w[i + j].form == t.word &&
                (t.tags.empty() ||

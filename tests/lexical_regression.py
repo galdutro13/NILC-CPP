@@ -74,6 +74,40 @@ class Lexical(unittest.TestCase):
             self.assertEqual(rows[i]["simple_word_ratio"], 0)
         self.assertEqual(rows[1]["simple_word_ratio"], 1)
 
+    def test_operator_prefix(self):
+        # Isolate length from POS assignment. Leave punctuation intact.
+        config = json.loads((self.models / "config.json").read_text())
+        config["tags"] = ["PU" if t == "PU" else "KS" for t in config["tags"]]
+        self.replace("config.json", json.dumps(config))
+        patterns = json.loads((self.models / "patterns.json").read_text())["patterns"]
+        patterns["logic_operators"] = [
+            [["desde", "KS"], ["que", "KS"]],
+            [["a", "KS"], ["não", "KS"], ["ser", "KS"], ["que", "KS"]],
+            [["caso", "KC"]],
+            [["se", "KS"]],
+        ]
+        self.patterns(patterns=patterns)
+        rows = self.scores(
+            [
+                "desde",
+                "desde que",
+                "desde.",
+                "Eu desde que",
+                "a",
+                "a não",
+                "a não ser",
+                "a não ser que",
+                "desde. Que",
+                "caso",
+                "se",
+                "se desde",
+            ]
+        )
+        self.assertEqual(
+            [r["logic_operators"] for r in rows],
+            [0, 0.5, 0, 0.33333, 0, 0, 0, 0.25, 0, 0, 1, 0.5],
+        )
+
     def test_none_tag(self):
         patterns = json.loads((self.models / "patterns.json").read_text())["patterns"]
         for first in ("PROAJD", "PROADJ"):

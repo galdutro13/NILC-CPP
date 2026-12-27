@@ -30,6 +30,19 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    13: [
+        (s, dict(logic_operators=value, negation_ratio=0))
+        for s, value in [
+            ("desde", 0),
+            ("desde que", 0.5),
+            ("Desde que ele veio.", 0.25),
+            ("desde\nQue sim.", 0),
+            ("contanto", 0),
+            ("a menos", 0),
+            ("Se", 1),
+            ("Ele veio desde", 0),
+        ]
+    ],
     9: [
         (text, dict(logic_operators=x, negation_ratio=0))
         for text, x in [
