@@ -99,7 +99,7 @@ struct Cholesky {
       return false;
     auto &c = memory();
     // Removing exact duplicates cannot change a span. Verify all
-    // coordinates and preserve the original precision of each norm.
+    // coordinates. All target norms have already been promoted.
     const Vec *seen[1024]{};
     int n = 0;
     for (int j = 0; j < (int)v.size(); ++j) {
@@ -113,7 +113,7 @@ struct Cholesky {
       while (seen[slot] && *seen[slot] != x)
         slot = (slot + 1) % 1024;
       if (seen[slot]) {
-        scores[j - 1] = item.single ? sqrt(dot(x, x)) / item.norm : 1.;
+        scores[j - 1] = 1.;
         continue;
       }
       seen[slot] = &x;
@@ -167,8 +167,7 @@ struct Cholesky {
               // This column is contained in the preceding span. A
               // zero inverse masks it in every subsequent update.
               c.inv[i + j] = 0;
-              scores[c.which[i + j] - 1] =
-                  e.single ? sqrt(dot(e.x, e.x)) / e.norm : 1.;
+              scores[c.which[i + j] - 1] = 1.;
             } else {
               smallest = min(smallest, diag / scale);
               c.inv[i + j] = 1. / sqrt(diag);

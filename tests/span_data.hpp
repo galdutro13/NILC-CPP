@@ -47,7 +47,7 @@ struct Series {
       if (mode == 5 && i > 0 && i % 4 == 0)
         x.fill(.001);
       // Rank 299, repeated singles and a varying prefix which completes
-      // the basis. Keep the target's original float32 norm.
+      // the basis. Promote norms as in the span-only stage.
       if (mode == 6 && i >= 300)
         x = raw[1];
       words.push_back(i);
@@ -56,6 +56,7 @@ struct Series {
       p.x = x;
       p.single = i % 3 == 1;
       p.measure();
+      p.promoteForSpan();
       v.push_back(p);
     }
   }
@@ -77,7 +78,7 @@ struct Series {
         b.project(prefix.get().x, true);
       }
       bool temporary = b.q.size() > rank;
-      auto value = b.project(v[i].x, !temporary, v[i].single);
+      auto value = b.project(v[i].x, !temporary);
       if (temporary) {
         b.q.resize(rank);
         b.project(v[i].x, true);

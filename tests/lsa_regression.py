@@ -68,6 +68,27 @@ class Semantic(unittest.TestCase):
                         with self.subTest(text=text[:40], metric=metric):
                             self.assertEqual(row[metric], round(value, 5))
 
+    def test_precision(self):
+        self.vectors(
+            {
+                "azul": [1, 1],
+                "verde": [1, 1 + 2**-23],
+                "rosa": [1, -1],
+                "roxo": [1, -1, 1],
+            }
+        )
+        # The exact coefficients of the projection on z=0 are
+        # 2**24 + 1 and -(2**24), regardless of the target's height.
+        cases = {}
+        for last, h in (("Rosa", 0), ("Roxo", 1)):
+            projected = math.sqrt(2 / (2 + h * h))
+            cases[f"Azul. Verde. {last}."] = dict(
+                sentences=3,
+                lsa_span_mean=(1 + projected) / 2,
+                lsa_span_std=(1 - projected) / 2,
+            )
+        self.runs(cases, ("adaptive", "reference"))
+
     def test_history(self):
         self.vectors({"azul": [1], "verde": [0, 1], "zero": [0]})
         cases = {}

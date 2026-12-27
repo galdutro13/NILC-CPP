@@ -1,4 +1,4 @@
-"""Synthetic regressions for the change in the first LSA column at n=300."""
+"""Regressions for the LSA history transition after 300 sentences."""
 
 import argparse
 import os
@@ -80,7 +80,12 @@ def main():
                 ],
                 text=True,
                 capture_output=True,
-                env={**os.environ, "NILC_RANK_TRACE": "1"},
+                env={
+                    **os.environ,
+                    "NILC_RANK_TRACE": "1",
+                    "NILC_SPAN_REPORT": "1",
+                    "NILC_VERIFY_QR": "1",
+                },
                 check=True,
             )
             return pq.read_table(dest), run.stderr
@@ -115,8 +120,10 @@ def main():
                 assert row["cw_freq"] is None and row["dalechall_adapted"] is None
                 assert (row["stem_ovl"] is None) == (key == "nul_23")
         assert actual["sentences"][0].as_py() == 306
-        assert "checked 306 0 5" in trace, trace
-        print("core dynamic single precision, ordered batch and reference ok")
+        # The all-known suffix now keeps the double QR result. It used to
+        # schedule five SVD calls to reproduce the float32 reconstruction.
+        assert "qr 306 1 1 " in trace and "checked 306 0 5" not in trace, trace
+        print("core double projection, ordered batch and reference ok")
 
 
 if __name__ == "__main__":
