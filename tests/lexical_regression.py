@@ -123,6 +123,24 @@ class Lexical(unittest.TestCase):
         self.replace("config.json", json.dumps(config))
         self.assertEqual(self.scores(["Nenhum aluno veio."])[0]["logic_operators"], 0)
 
+    def test_demonstrative_classes(self):
+        rules = json.loads((self.models / "rules.json").read_text())
+        for codes in [("sm", "sm", "sp"), ("ms", "as", "ap")]:
+            for word, code in zip(("naquilo", "tal", "tais"), codes):
+                rules["refs"][1][f"^{word}$"] = code
+            self.replace("rules.json", json.dumps(rules))
+            out = self.scores(
+                [
+                    "O gato. Naquilo.",
+                    "A casa. Naquilo.",
+                    "A casa e o gato. Tal.",
+                    "As casas e os gatos. Tais.",
+                ]
+            )
+            self.assertEqual(
+                [r["demonstrative_pronoun_ratio"] for r in out], [1, 0, 2, 2]
+            )
+
     def test_degree(self):
         with (self.models / "nouns.tsv").open(encoding="utf8") as f:
             header = next(f)

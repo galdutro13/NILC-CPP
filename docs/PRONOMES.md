@@ -89,3 +89,8 @@ Para reproduzir, colocar os diretórios Bosque, PetroGold, GSD e PUD da distribu
 python tools/validation/oblique_transfer.py --ud "$UD19" --models "$D/models" \
   --exe "$NILC_CLI" --out "$PAINEL/externo"
 ```
+## Critério adotado para “aquilo”, “naquilo”, “tal” e “tais”
+
+A #18 mantém a equivalência com a tabela do NILC-Metrix corrigido. “Tal” conta candidatos singulares dos dois gêneros e “tais” conta os plurais. “Aquilo” e “naquilo” aceitam somente o masculino singular. Essa restrição é uma convenção da heurística e pode omitir candidatos femininos ou não representar uma retomada de evento. A referência pode ser discursiva mesmo quando a contagem é zero.
+
+A aceitação dos dois gêneros no singular fica registrada como possível melhoria metodológica. A decisão requer um corpus com anotação independente de correferência, separação de retomadas nominais e de eventos, medida de cobertura do antecedente e do número de candidatos adicionais por ocorrência. Uma mera elevação da média de candidatos não valida a mudança. Nenhuma ampliação de gênero foi ativada.

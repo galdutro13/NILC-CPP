@@ -30,6 +30,24 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    18: [
+        (s, dict(demonstrative_pronoun_ratio=value))
+        for s, value in [
+            ("A casa. Tal.", 1),
+            ("O gato. Tal gato.", 1),
+            ("A casa e o gato. Tal.", 2),
+            ("A casa e o gato. Tais.", 0),
+            ("As casas e os gatos. Tais.", 2),
+            ("O gato. Naquilo.", 1),
+            ("A casa. Naquilo.", 0),
+            ("O gato. Aquilo.", 1),
+            ("A casa. Aquilo.", 0),
+            ("A casa e o gato. NAQUILO.", 1),
+            ("O gato. Tais e tal.", 0.5),
+            ("Tal. O gato.", 0),
+            ("A reunião terminou. Pensei naquilo.", 0),
+        ]
+    ],
     17: [
         (s, dict(oblique_pronouns_ratio=value))
         for s, value in [

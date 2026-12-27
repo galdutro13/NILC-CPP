@@ -51,7 +51,20 @@ struct Language {
       json_object_object_foreach(item(at(doc.get(), "refs"), i), k, v) {
         string s = k;
         s = s.substr(1, s.size() - 2);
-        int id = category(str(v));
+        auto code = str(v);
+        // Legacy codes were reversed and "sm" denoted two different
+        // inventories. Resolve by spelling, never by a global substitution.
+        if (i == 1) {
+          if (s == "naquilo" && code == "sm")
+            code = "ms";
+          if (s == "tal" && code == "sm")
+            code = "as";
+          if (s == "tais" && code == "sp")
+            code = "ap";
+        }
+        int id = category(code);
+        if (id >= 6)
+          throw runtime_error("unknown agreement category in rules.json");
         if (s.starts_with(".*"))
           suffix.emplace_back(s.substr(2), id);
         else
