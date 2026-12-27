@@ -613,7 +613,7 @@ struct Model {
         auto id = stats.vocabulary.intern(key, w.form);
         const auto &row = lex.index.words[key];
         auto features = lex.tagged(key, row, labels[i], tag);
-        extra.add(stats.vocabulary, id, row, tokens[i], w, tag, features);
+        extra.add(stats.vocabulary, id, row, w, tag, features);
         stats.add(lex, id, features, w, tag);
       }
       lap.mark(Detail::Words);

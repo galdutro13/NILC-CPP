@@ -6,7 +6,8 @@ struct FunctionWord {
   Conjunctions::Id conjunction = 0;
   int8_t refs[3]{-1, -1, -1};
   int8_t person = -1;
-  bool atono = false, dialog = false, personal = false, indefinite = false;
+  bool oblique = false, afterPrep = false, dialog = false, personal = false,
+       indefinite = false;
   bool operator==(const FunctionWord &) const = default;
 };
 struct Token : FunctionWord {
@@ -15,7 +16,9 @@ struct Token : FunctionWord {
   uint32_t key;
   int syllables;
   int8_t abstract = 0;
-  bool suffix = false, skip, semantic, rawLengthDiff, simpleForm = false;
+  enum class Bound : uint8_t { none, needsVerb, knownVerb };
+  Bound bound = Bound::none;
+  bool skip, semantic, rawLengthDiff, simpleForm = false;
   static bool includeLSA(string_view word) {
     // Validated UTF-8. The original keeps words with > 2 code points.
     if (word.size() < 3)
@@ -46,8 +49,26 @@ struct Lexicon : Dictionaries {
   uint64_t revision = next++;
   bool verify = getenv("NILC_VERIFY_WORDS");
   unordered_map<string, FunctionWord> compiled;
-  static inline const unordered_set<string> atonos = {
-      "me", "te", "o", "a", "nos", "vos", "os", "as", "lhe", "lhes"};
+  static inline const unordered_set<string> obliques = {
+      "me", "te", "o", "a", "nos", "vos", "os", "as", "lhe", "lhes",
+      "mim", "ti", "si", "se", "comigo", "contigo", "consigo", "conosco",
+      "convosco"};
+  static inline const unordered_set<string> afterPrep = {
+      "ela", "ele", "elas", "eles", "nós", "vós"};
+  Token::Bound clitic(string_view w) const {
+    auto pos = w.rfind('-');
+    if (!pos || pos == string_view::npos)
+      return Token::Bound::none;
+    static const unordered_set<string_view> endings = {
+        "me", "te", "o", "a", "os", "as", "no", "na", "nos", "nas",
+        "lo", "la", "los", "las", "lhe", "lhes", "se", "vos"};
+    if (!endings.contains(w.substr(pos + 1)))
+      return Token::Bound::none;
+    // Require a real V entry. A fallback lemma from another class cannot
+    // supply the verbal evidence missing from the context.
+    return index[w.substr(0, pos)].lemmas[0] ? Token::Bound::knownVerb
+                                            : Token::Bound::needsVerb;
+  }
   FunctionWord reference(const string &w) const {
     FunctionWord t;
     for (int j = 0; j < 3; j++) {
@@ -57,7 +78,8 @@ struct Lexicon : Dictionaries {
     if (auto p = patterns.find(w); p != patterns.end())
       t.patterns = &p->second;
     t.conjunction = conjunctions.code(w);
-    t.atono = atonos.contains(w);
+    t.oblique = obliques.contains(w);
+    t.afterPrep = afterPrep.contains(w);
     t.indefinite = indef.contains(w);
     t.personal = personal.contains(w);
     t.dialog = w == "eu" || w == "tu" || w == "você" || w == "vocês";
@@ -86,8 +108,9 @@ struct Lexicon : Dictionaries {
     for (auto *list : {&indef, &personal})
       for (auto &w : *list)
         add(w);
-    for (auto &w : atonos)
-      add(w);
+    for (const auto *list : {&obliques, &afterPrep})
+      for (const auto &w : *list)
+        add(w);
     for (auto w : {"eu", "nós", "tu", "você", "vós", "vocês", "ele", "ela",
                    "eles", "elas"})
       add(w);
@@ -102,7 +125,6 @@ struct Lexicon : Dictionaries {
       static_cast<FunctionWord &>(t) = found->second;
     if (verify && reference(w) != static_cast<const FunctionWord &>(t))
       throw logic_error("compiled lexical predicate mismatch");
-    t.atono &= w == raw;
     t.key = index.find(w);
     // The lowercased cache cannot distinguish Natal, natal and NATAL.
     // Store exact form membership in the raw-token cache only.
@@ -116,10 +138,7 @@ struct Lexicon : Dictionaries {
             t.refs[0] = c;
             break;
           }
-      for (auto e :
-           {"-me", "-te", "-o", "-no", "-lo", "-a", "-na", "-la", "-nos",
-            "-vos", "-os", "-los", "-as", "-nas", "-las", "-lhe", "-lhes"})
-        t.suffix |= raw.ends_with(e);
+      t.bound = clitic(w);
     }
     if (!w.empty() && (w.back() == 'o' || w.back() == 'a' || w.back() == 'm'))
       for (auto e :

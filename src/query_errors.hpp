@@ -3,7 +3,7 @@
 // columns whose actual SQL lookup would receive the offending token. The
 // token itself is retained for the model, word counts, vectors and entropy.
 struct QueryErrors {
-  bool word = false, content = false, verb = false;
+  bool word = false, content = false, verb = false, clitic = false;
   bool ambiguous[4]{}, references[4]{};
   size_t lastNoun = 0;
   void sentence(size_t index, const vector<string> &tokens,
@@ -21,6 +21,9 @@ struct QueryErrors {
           references[3] = true;
       }
       const auto &tag = classes[labels[i]];
+      if (w.bound == Token::Bound::needsVerb && !tag.pronoun &&
+          tag.context != 0 && tokens[i].contains('\0'))
+        clitic = true;
       if (tag.punctuation || w.skip || !tokens[i].contains('\0'))
         continue;
       word = true;
@@ -39,6 +42,8 @@ struct QueryErrors {
       fail("dalechall_adapted");
     if (verb)
       fail("hypernyms_verbs");
+    if (clitic)
+      fail("oblique_pronouns_ratio");
     if (content) {
       fail("cw_freq");
       fail("min_cw_freq");

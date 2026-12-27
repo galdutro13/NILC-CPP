@@ -30,6 +30,52 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    17: [
+        (s, dict(oblique_pronouns_ratio=value))
+        for s, value in [
+            ("Ela viu-o.", 0.5),
+            ("Ela viu-o ontem.", 0.5),
+            ("Ela viu-o e chamou-o ontem.", 2 / 3),
+            ("Ela viu-o. Chegou.", 0.5),
+            ("Ela viu-o e chamou-o.", 2 / 3),
+            ("Ela viu a casa.", 0),
+            ("O homem saiu.", 0),
+            ("Ele me viu.", 0.5),
+            ("Ele se viu.", 0.5),
+            ("Dizem que se vende.", 1),
+            ("Se chover, vou.", 0),
+            ("Falou com ele.", 1),
+            ("Falou com, ele.", 0),
+            ("Falou com.\nEle voltou.", 0),
+            ("É hora de ele sair.", 1),
+            ("É hora de eles saírem.", 1),
+            ("Ela contar-lhe-á.", 0),
+            ("Ela dir-lhe-ia.", 0),
+            ("Far-se-á justiça.", 0),
+            ("Ela mostrou-lhe.", 0.5),
+            ("Ela viu-O.", 0.5),
+            ("Ela dançou.", 0),
+            ("A casa.", 0),
+            ("Ele lembrou-se.", 0.5),
+            ("Ouvi-o.", 1),
+            ("Ontem vi-o.", 1),
+            ("Ele se machucou.", 0.5),
+            ("Ela disse: viu-o!", 0.5),
+            ("Ele não me viu.", 0.5),
+            ("Ela veio comigo.", 0),
+            ("Nós nos vimos.", 0.5),
+            ("Ele o viu.", 0.5),
+            ("Ela ouviu-o.", 0.5),
+            ("O ex-noivo chegou.", 0),
+            ("Ela disse-me toda a verdade.", 1 / 3),
+            ("Ele viu-me e chamou-a.", 2 / 3),
+            ("Podem vê-lo agora.", 1),
+            ("Ela pode vê-lo.", 0.5),
+            ("Eles viram-no.", 0.5),
+            ("Ele se feriu.", 0.5),
+            ("É o momento de ela falar.", 1),
+        ]
+    ],
     13: [
         (s, dict(logic_operators=value, negation_ratio=0))
         for s, value in [

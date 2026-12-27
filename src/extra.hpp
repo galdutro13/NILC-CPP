@@ -12,7 +12,7 @@ struct Extra {
   SentenceTokens w;
   vector<double> counts;
   double simple = 0, abstract = 0, dialog = 0, tokens = 0, oblique = 0;
-  bool suffix = false, atono = false, prevPrep = false;
+  size_t attached = 0;
   void sentence(const Lexicon &l, const vector<string> &words,
                 const vector<int> &labels, const vector<string> &tags,
                 const vector<PartOfSpeech> &classes,
@@ -28,6 +28,17 @@ struct Extra {
     lsa.add(l, w);
     lap.mark(Detail::Semantics);
     for (size_t i = 0; i < w.size(); i++) {
+      // Adjacency includes punctuation and never crosses a sentence.
+      // Attached pronouns are extra observations only for this ratio.
+      const auto &tag = classes[labels[i]];
+      if (tag.pronoun) {
+        if (tag.personal && !w[i].skip &&
+            (w[i].oblique ||
+             (w[i].afterPrep && i && classes[labels[i - 1]].prep)))
+          ++oblique;
+      } else if (w[i].bound == Token::Bound::knownVerb ||
+                 (w[i].bound == Token::Bound::needsVerb && tag.context == 0))
+        ++attached;
       auto p = w[i].patterns;
       if (!p)
         continue;
@@ -47,15 +58,10 @@ struct Extra {
     lap.mark(Detail::Pattern);
   }
   void add(Vocabulary &vocab, uint32_t id,
-           const lexical::Word &row, const string &raw, const Token &word,
+           const lexical::Word &row, const Token &word,
            const PartOfSpeech &tag, const TaggedFeatures &features) {
     bool noun = tag.noun, pro = tag.pronoun, cw = tag.content;
     read.add(word, features, cw);
-    oblique += suffix || (atono ? tag.verb && !raw.ends_with('r')
-                                : prevPrep && tag.personal);
-    suffix = word.suffix;
-    atono = word.atono;
-    prevPrep = tag.prep;
     if (tag.anyPrep)
       prep.push_back(id);
     if (pro && word.indefinite)
@@ -123,7 +129,7 @@ struct Extra {
     m["indefinite_pronouns_diversity"] =
         mattr(indef, st.vocabulary.types.size());
     m["preposition_diversity"] = mattr(prep, st.vocabulary.types.size());
-    m["oblique_pronouns_ratio"] = div(oblique, pro);
+    m["oblique_pronouns_ratio"] = div(oblique + attached, pro + attached);
     m["dialog_pronoun_ratio"] =
         div(dialog, st.persons[0] + st.persons[1] + st.persons[2]);
     Detail::Lap lap(detail);
