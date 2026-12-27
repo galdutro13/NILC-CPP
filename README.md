@@ -52,6 +52,8 @@ A API pública é [nilc/engine.hpp](include/nilc/engine.hpp). Crie uma instânci
 
 ## Preparação local
 
+Para esta revisão, gere os recursos em outro diretório e reconstrua o índice opcional. A [consulta de frequência](tools/frequencies.sql) escolhe o maior ID por grafia, preservando o resultado histórico da exportação em ordem crescente de ID. O NILC-Metrix corrigido escolhe o menor ID. Das 724.883 grafias, 36 têm valores conflitantes e a fonte não permite escolher a contagem mais representativa. A biblioteca recusa tabelas `freq.tsv` com duplicatas e índices da versão anterior.
+
 O ambiente usado é Linux x86-64, GCC 15, CMake, Ninja, OpenMP, ICU, PCRE2, json-c, JDK, Docker, unzip, curl e as bibliotecas nativas Arrow e Parquet 21 do PyArrow. Recompilar no destino devido a `-march=native`. O executável utiliza KenLM 0.3.0 e BLAS/LAPACK extraídos da imagem de referência. Não depende de Python, Java nem PostgreSQL em produção. O código foi desenvolvido com o checkout 5416e430747530e0054a45259329a306d37c8b69 do NILC-Metrix e seus recursos locais. Tratar os modelos como entrada de confiança.
 
 Ajustar as variáveis de ambiente de [tools/env.sh](tools/env.sh). D aponta para um diretório privado, S para o diretório que contém nilc e bundle/tools e P para a PoC e seu ambiente virtual. Usar um D separado para uma nova campanha. Evitar iniciar outro banco se nilccppdb já estiver ativo.

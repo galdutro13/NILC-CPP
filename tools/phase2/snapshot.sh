@@ -7,12 +7,13 @@ export Q=${Q:-$D/phase2}
 out=$Q/models-vacuum
 mkdir "$out"
 for file in "$D"/models/*; do
-  case "${file##*/}" in delaf.tsv|hyp.tsv|nouns.tsv|core.idx) continue;; esac
+  case "${file##*/}" in delaf.tsv|hyp.tsv|nouns.tsv|freq.tsv|core.idx) continue;; esac
   ln -s "$file" "$out/"
 done
 query() {
   docker exec nilccppdb psql -v ON_ERROR_STOP=1 -U cohmetrix -At -F $'\t' -c "$1"
 }
+query "$(cat tools/frequencies.sql)" > "$out/freq.tsv"
 query 'select word,pos,lemma from delaf_words order by word,lemma,pos' > "$out/delaf.tsv"
 query 'select word,morf from delaf_nouns order by word,lemma,pos,morf' > "$out/nouns.tsv"
 query 'select v.word,h.hyper_levels from (select distinct on (word) word,lemma from delaf_verbs order by word,tense,pos,lemma,person) v join hypernyms_verbs h on v.lemma=h.word order by v.word' > "$out/hyp.tsv"

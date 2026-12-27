@@ -54,7 +54,7 @@ SourceIds identify(const string &dir) {
   return ids;
 }
 struct Header {
-  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '1'};
+  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '2'};
   SourceIds inputs;
   uint64_t vectors;
   uint64_t lengths[5], checks[5];
@@ -157,7 +157,13 @@ struct Data {
     });
     lines(prefix + "freq.tsv", [&](auto s) {
       auto [w, v] = split(s);
-      entry(w).frequency = parse<Id>(v);
+      auto &freq = entry(w).frequency;
+      if (freq)
+        throw runtime_error(
+            "duplicate freq.tsv entry: re-export with tools/frequencies.sql");
+      freq = parse<Id>(v);
+      if (!freq)
+        throw runtime_error("nonpositive freq.tsv count");
     });
     lines(prefix + "hyp.tsv", [&](auto s) {
       auto [w, v] = split(s);
@@ -276,7 +282,8 @@ void Index::load(const string &dir, const string &path, bool preferCompact) {
     indexFile = make_shared<Region>(path);
     auto bytes = indexFile->bytes();
     Header header{};
-    if (bytes.size() < sizeof(header) || bytes.substr(0, 8) != "NILCIDX1")
+    if (bytes.size() < sizeof(header) ||
+        bytes.substr(0, 8) != string_view(header.format, sizeof(header.format)))
       throw runtime_error("unknown lexical index format");
     memcpy(&header, bytes.data(), sizeof(header));
     bytes.remove_prefix(sizeof(header));

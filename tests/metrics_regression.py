@@ -10,6 +10,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 CASES = {
+    14: [
+        ("c", dict(cw_freq=552327, min_cw_freq=552327)),
+        ("ex", dict(cw_freq=27, min_cw_freq=27)),
+        ("casa", dict(cw_freq=350476, min_cw_freq=350476)),
+        ("c c", dict(cw_freq=552327, min_cw_freq=552327)),
+        ("ex ex", dict(cw_freq=27, min_cw_freq=27)),
+    ],
     25: [
         ("[ONU] chegou.", dict(words=2)),
         ("5 < 6 e 7 > 3.", dict(words=7)),
