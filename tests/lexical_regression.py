@@ -1,7 +1,9 @@
 """Change small copies of lexical resources, leaving all production files intact."""
 
 import json
+import math
 import os
+import statistics
 import subprocess
 import tempfile
 import unittest
@@ -71,6 +73,51 @@ class Lexical(unittest.TestCase):
             self.assertEqual(rows[i]["dalechall_adapted"], 0.0992)
             self.assertEqual(rows[i]["simple_word_ratio"], 0)
         self.assertEqual(rows[1]["simple_word_ratio"], 1)
+
+    def test_scores(self):
+        names = "casa gato escola livro mesa janela mãe lua sol árvore cavalo pai flor".split()
+        values = [-1, 2.5, 4, 5.5, 7, 10, 1]
+        for limit in (2.5, 4, 5.5):
+            values.extend([math.nextafter(limit, 0), math.nextafter(limit, 7)])
+        self.replace(
+            "psy.tsv",
+            "".join(
+                name + ("\t" + repr(x)) * 4 + "\n"
+                for name, x in zip(names, values, strict=True)
+            ),
+        )
+        batches = [list(range(6)), [0, 0, 5], *[[i] for i in range(len(names))], []]
+        texts = [
+            "\n".join("O " + names[i] + "." for i in batch) or "Um peixe."
+            for batch in batches
+        ]
+        for row, batch in zip(self.scores(texts), batches, strict=True):
+            xs = [min(7, max(1, values[i])) for i in batch]
+            bounds = [1, 2.5, 4, 5.5, math.inf]
+            counts = [
+                sum(lo <= x < hi for x in xs) for lo, hi in zip(bounds, bounds[1:])
+            ]
+            self.assertEqual(sum(counts), len(xs))
+            if len(xs) == 6:
+                self.assertEqual(counts, [1, 1, 1, 3])
+            for dim in (
+                "idade_aquisicao",
+                "concretude",
+                "familiaridade",
+                "imageabilidade",
+            ):
+                with self.subTest(dim=dim, batch=batch):
+                    self.assertEqual(
+                        row[dim + "_mean"], round(statistics.mean(xs), 5) if xs else 0
+                    )
+                    self.assertEqual(
+                        row[dim + "_std"], round(statistics.pstdev(xs), 5) if xs else 0
+                    )
+                    for label, count in zip(("1_25", "25_4", "4_55", "55_7"), counts):
+                        self.assertEqual(
+                            row[f"{dim}_{label}_ratio"],
+                            round(count / len(xs), 5) if xs else 0,
+                        )
 
     def test_capital(self):
         self.patterns(simple=["Natal", "TV", "Jogo"])

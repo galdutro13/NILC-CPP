@@ -30,6 +30,28 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    7: [
+        (
+            "mamãe abafador",
+            dict(
+                idade_aquisicao_mean=4,
+                idade_aquisicao_std=3,
+                idade_aquisicao_1_25_ratio=0.5,
+                idade_aquisicao_55_7_ratio=0.5,
+            ),
+        ),
+        ("abafador", dict(idade_aquisicao_mean=7, idade_aquisicao_55_7_ratio=1)),
+        ("mamãe", dict(idade_aquisicao_mean=1, idade_aquisicao_1_25_ratio=1)),
+        (
+            "...",
+            dict(
+                idade_aquisicao_mean=0,
+                idade_aquisicao_std=0,
+                idade_aquisicao_1_25_ratio=0,
+                idade_aquisicao_55_7_ratio=0,
+            ),
+        ),
+    ],
     5: [
         *[
             (text, fractions(content_word=(2 / 3, 2 / 3, 0)))

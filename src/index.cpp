@@ -288,7 +288,7 @@ struct Data {
       getline(in, name, '\t');
       auto &x = scores.emplace_back();
       for (double &v : x)
-        if (!(in >> v))
+        if (!(in >> v) || !isfinite(v))
           throw runtime_error("psy.tsv");
       entry(name).psy = checked(scores.size() - 1);
     });

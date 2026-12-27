@@ -43,7 +43,9 @@ struct Stats {
     auto psy = features.psy;
     if (psy)
       for (int i = 0; i < 4; i++)
-        scores[i].push_back(lex.index.scores[psy][i]);
+        // Preserve the raw prediction in the index. Means, population
+        // deviations and bins all consume the same bounded observation.
+        scores[i].push_back(clamp(lex.index.scores[psy][i], 1., 7.));
   }
   void finish() {
     auto growth = [&](int i) {
@@ -102,8 +104,7 @@ struct Stats {
       m[s + "_std"] = deviation(v);
       double counts[4] = {};
       for (auto x : v)
-        if (x < 7)
-          counts[x < 2.5 ? 0 : x < 4 ? 1 : x < 5.5 ? 2 : 3]++;
+        counts[x < 2.5 ? 0 : x < 4 ? 1 : x < 5.5 ? 2 : 3]++;
       for (int j = 0; j < 4; j++)
         m[s + "_" + labels[j] + "_ratio"] =
             v.empty() ? 0 : counts[j] / v.size();
