@@ -30,6 +30,21 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    24: [
+        (s, dict(easy_conjunctions_ratio=easy, hard_conjunctions_ratio=hard))
+        for s, easy, hard in [
+            ("mas mas", 1, 0),
+            ("mas mas mas", 1, 0),
+            ("e e", 1, 0),
+            ("antes. Que sim.", 1 / 3, 1 / 3),
+            ("antes que sim", 2 / 3, 1 / 3),
+            ("desde. Que ele veio.", 1 / 2, 0),
+        ]
+    ]
+    + [
+        ("Eu. " + "casa " * (n - 1), dict(personal_pronouns=ratio))
+        for n, ratio in [(99, 1 / 99), (100, 1 / 100), (101, 1 / 200)]
+    ],
     23: [
         (s, dict(easy_conjunctions_ratio=easy, hard_conjunctions_ratio=hard))
         for s, easy, hard in [

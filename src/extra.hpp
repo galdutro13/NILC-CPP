@@ -166,9 +166,8 @@ struct Extra {
     Detail::Lap conjTimer(detail);
     vector<double> ratios;
     double hits = 0;
-    auto &words = st.text;
-    size_t win = min(words.size(), size_t(100));
-    for (size_t i = 0; i < words.size(); i++) {
+    size_t win = min(st.personal.size(), size_t(100));
+    for (size_t i = 0; i < st.personal.size(); i++) {
       hits += st.personal[i];
       if (i >= win)
         hits -= st.personal[i - win];
@@ -176,9 +175,8 @@ struct Extra {
         ratios.push_back(hits / win);
     }
     m["personal_pronouns"] = avg(ratios);
-    auto matches = l.conjunctions.count(words);
-    m["easy_conjunctions_ratio"] = div(matches[0], n);
-    m["hard_conjunctions_ratio"] = div(matches[1], n);
+    m["easy_conjunctions_ratio"] = div(st.matches[0], n);
+    m["hard_conjunctions_ratio"] = div(st.matches[1], n);
     conjTimer.mark(Detail::Conjunction);
   }
 };

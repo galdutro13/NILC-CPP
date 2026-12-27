@@ -621,7 +621,7 @@ struct Model {
         stats.add(lex, id, features, w, tag);
       }
       lap.mark(Detail::Words);
-      stats.finish();
+      stats.finish(lex.conjunctions);
       extra.finish();
       close(idx + 1);
       lap.mark(Detail::Finish);

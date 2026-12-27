@@ -28,7 +28,7 @@ int main() {
         continue;
       string pattern = " " + phrases[i] + " ";
       for (auto j = text.find(pattern); j != string::npos;
-           j = text.find(pattern, j + pattern.size()))
+           j = text.find(pattern, j + 1))
         expected[i % 2]++;
     }
     vector<uint32_t> codes;

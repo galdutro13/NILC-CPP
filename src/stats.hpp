@@ -20,7 +20,8 @@ double mattr(const vector<string> &t) {
 }
 struct Stats {
   Vocabulary vocabulary;
-  vector<Conjunctions::Id> text;
+  vector<Conjunctions::Id> sentence;
+  array<double, 2> matches{};
   vector<uint8_t> personal;
   vector<uint32_t> words[8];
   vector<double> fractions[7], scores[4];
@@ -30,7 +31,7 @@ struct Stats {
   void add(const Lexicon &lex, uint32_t id, const TaggedFeatures &features,
            const Token &word, const PartOfSpeech &tag) {
     vocabulary.observe(id);
-    text.push_back(word.conjunction);
+    sentence.push_back(word.conjunction);
     personal.push_back(word.personal);
     for (int i = 0; i < tag.count; i++)
       words[tag.lists[i]].push_back(id);
@@ -47,7 +48,11 @@ struct Stats {
         // deviations and bins all consume the same bounded observation.
         scores[i].push_back(clamp(lex.index.scores[psy][i], 1., 7.));
   }
-  void finish() {
+  void finish(const Conjunctions &conjunctions) {
+    auto hits = conjunctions.count(sentence);
+    for (size_t i = 0; i < hits.size(); ++i)
+      matches[i] += hits[i];
+    sentence.clear();
     auto growth = [&](int i) {
       size_t total = words[i].size();
       return double(total - exchange(last[i], total));

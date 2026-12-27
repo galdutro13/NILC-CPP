@@ -1,16 +1,14 @@
 #pragma once
-// Each list entry is an independent non-overlapping search in the original
-// space-delimited text. A match consumes the space after its last word,
-// so consecutive identical phrases cannot share that delimiter.
+// Each distinct expression may start at each word of a sentence, including
+// adjacent repetitions and overlaps with an earlier occurrence.
 struct Conjunctions {
   using Id = uint32_t;
   struct Phrase {
-    size_t id, group;
+    size_t group;
     vector<Id> tail;
   };
   unordered_map<string, Id> words;
   vector<vector<Phrase>> starters{1};
-  size_t size = 0;
   Id intern(const string &w) {
     if (words.size() >= UINT32_MAX)
       throw length_error("conjunction lexicon");
@@ -33,30 +31,25 @@ struct Conjunctions {
     if (word.empty() && !(in >> word))
       return;
     Id first = intern(word);
-    Phrase p{size, group, {}};
+    Phrase p{group, {}};
     while (in >> word)
       p.tail.push_back(intern(word));
     for (const auto &item : starters[first])
       if (item.group == group && item.tail == p.tail)
         return;
-    ++size;
-    starters[first].push_back(move(p));
+    starters[first].push_back(std::move(p));
   }
-  // A zero code cannot occur in a pattern. Only the code is needed
-  // outside the sentence, avoiding a copy of every token in a document.
+  // Zero denotes a word absent from both inventories.
   array<double, 2> count(const vector<Id> &text) const {
-    vector<size_t> next(size);
     array<double, 2> hits{};
     for (size_t i = 0; i < text.size(); i++) {
       if (!text[i])
         continue;
       for (const auto &p : starters[text[i]]) {
-        if (next[p.id] > i || p.tail.size() >= text.size() - i)
+        if (p.tail.size() >= text.size() - i)
           continue;
-        if (equal(p.tail.begin(), p.tail.end(), text.begin() + i + 1)) {
+        if (equal(p.tail.begin(), p.tail.end(), text.begin() + i + 1))
           hits[p.group]++;
-          next[p.id] = i + 2 + p.tail.size();
-        }
       }
     }
     return hits;

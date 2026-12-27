@@ -160,6 +160,35 @@ class Lexical(unittest.TestCase):
                 [(1, 1), (1, 1), (0.33333, 0)],
             )
 
+    def test_boundaries(self):
+        self.patterns(easy=["mas", "antes que", "que"], hard=["desde que", "mas mas"])
+        rows = self.scores(
+            [
+                "mas mas",
+                "mas mas mas",
+                "mas, mas",
+                "antes. Que sim.",
+                "antes que sim",
+                "desde. Que ele veio.",
+                "desde que ele veio.",
+            ]
+        )
+        self.assertEqual(
+            [
+                (r["easy_conjunctions_ratio"], r["hard_conjunctions_ratio"])
+                for r in rows
+            ],
+            [
+                (1, 0.5),
+                (1, 0.66667),
+                (1, 0.5),
+                (0.33333, 0),
+                (0.66667, 0),
+                (0.25, 0),
+                (0.25, 0.25),
+            ],
+        )
+
     def test_degree(self):
         with (self.models / "nouns.tsv").open(encoding="utf8") as f:
             header = next(f)
