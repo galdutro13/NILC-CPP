@@ -105,7 +105,7 @@ struct Lexicon : Dictionaries {
     t.atono &= w == raw;
     t.key = index.find(w);
     t.syllables = syllables(raw);
-    sentiment(raw, t.affect.data());
+    sentiment(w, t.affect.data());
     if (raw.contains('-')) {
       if (t.refs[0] < 0)
         for (auto &[end, c] : suffix)

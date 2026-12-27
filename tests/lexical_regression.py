@@ -82,6 +82,9 @@ class Lexical(unittest.TestCase):
                 "infeliz",
                 "feliz-se",
                 "a casa.",
+                "A casa.",
+                "BEM-ESTAR",
+                "FELIZ",
             ]
             actual = self.scores(texts)
             self.assertEqual(
@@ -95,6 +98,9 @@ class Lexical(unittest.TestCase):
                     (0, 0),
                     (0, 0),
                     (0.5, 0.5),
+                    (0.5, 0.5),
+                    (1, 0),
+                    (1, 1),
                 ],
             )
 

@@ -29,6 +29,15 @@ CASES = {
             ("felizíssima", 1, 0),
         ]
     ],
+    2: [
+        (s, dict(positive_words=pos, negative_words=neg))
+        for xs, pos, neg in [
+            (("paz", "Paz", "PAZ"), 1, 0),
+            (("dor", "Dor", "DOR"), 0, 1),
+            (("emoção", "EMOÇÃO", "Emoção"), 1, 0),
+        ]
+        for s in xs
+    ],
     14: [
         ("c", dict(cw_freq=552327, min_cw_freq=552327)),
         ("ex", dict(cw_freq=27, min_cw_freq=27)),
