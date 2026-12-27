@@ -1,7 +1,6 @@
 #pragma once
 #include "ptb.hpp"
 struct LX {
-  PTB tokenizer;
   struct Terminal {
     int word, state, tag;
     float lex[2];
@@ -34,7 +33,6 @@ struct LX {
         bin + 1);
   }
   void load(string dir) {
-    tokenizer.load(dir);
     ifstream in(dir + "/lx.model");
     if (!(in >> st >> sw >> stopSmooth >> mix))
       throw runtime_error("lx.model");

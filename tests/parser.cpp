@@ -9,6 +9,21 @@ using Result = map<string, double>;
 int main(int argc, char **argv) {
   if (argc != 2)
     return 2;
+  if (string(argv[1]) == "--ptb-escapes") {
+    // Extracted independently with PTBEscapingProcessor from LXParser.
+    auto check = [](vector<string> input, const vector<string> &expected) {
+      PTB::escape(input);
+      return input == expected;
+    };
+    return !check({"a+b", "e/ou", "(a)[b]{c}", "*/", R"(\*)", R"(\/)",
+                   R"(\\*)", R"(\()", "%", "ação", "\"", "fim"},
+                  {"a+b", R"(e\/ou)", "-LRB-a-RRB--LSB-b-RSB--LCB-c-RCB-",
+                   R"(\*\/)", R"(\*)", R"(\/)", R"(\\\*)", R"(\-LRB-)", "%",
+                   "ação", "``", "fim"}) ||
+           !check({"\"", "a", "\"", "b", "\""},
+                  {"''", "a", "``", "b", "''"}) ||
+           !check({}, {});
+  }
   if (string(argv[1]) == "--empty-terminal") {
     LX::Tree empty{"N", {}, 0};
     LX::Tree noun{"NP", {empty}};
