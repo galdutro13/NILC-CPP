@@ -49,3 +49,17 @@ O ensaio de Linux `bash tools/verify.sh` também exige o repositório R em `$S/n
 - **#12.** A reconstrução do vetor projetado e o cosseno mantêm precisão dupla. O corte de posto na solução direta é ε × máx(300, i) × σₘₐₓ. Os caminhos incrementais usam verificações de condicionamento e repetem cálculos perto das fronteiras de arredondamento. Os vetores anteriores à projeção mantêm a precisão do agrupamento original. Vetor nulo e falha de convergência são tratados separadamente.
 
 Os verificadores `NILC_VERIFY_PAIRS=1`, `NILC_VERIFY_QR=1` e `NILC_VERIFY_SPAN=1` destinam-se aos controles funcionais. O último resolve os sistemas completos por DGELSD. Em textos muito extensos, a memória e o tempo da referência direta podem ser proibitivos.
+
+### Controle analítico da #12
+
+O ensaio [precision.py](../tools/validation/precision.py) fixa as duas colunas em s(1, 1, 0) e s(1, 1+δ, 0) e o alvo em s(1, −1, h). As demais coordenadas são zero. Os coeficientes 1+2/δ e −2/δ projetam o alvo em s(1, −1, 0). Assim, o primeiro cosseno é (2+δ)/√(2(1+(1+δ)²)) e o segundo é √(2/(2+h²)). Para dois valores, o desvio populacional é metade da diferença absoluta. A conta usa 90 dígitos decimais. As 48 geometrias combinam s = 2ᵖ, p em {−10, 0, 10}, δ = 2⁻ᵉ, e em {6, 12, 20, 23} e quatro alturas de 0 a 3.
+
+```bash
+python tools/validation/precision.py "$B_CLI" "$BM" "$W/precision-B.json"
+# O programa retorna erro depois de gravar os desacordos na base anterior.
+python tools/validation/precision.py "$A_CLI" "$AM" "$W/precision-A.json"
+```
+
+O teste constrói um espaço temporário com 300 dimensões. Na CLI, 48 textos × 2 métricas × 2 soluções × 2 perfis dão 384 comparações. A versão 9982d77 divergiu em 108, sendo 27 em cada configuração. A versão 22a1704 acertou as 384. A repetição com [as classes de R](../tools/validation/precision_reference.py) fixa os tokens e vetores no lugar do carregamento do léxico. As 192 verificações da média e do desvio, incluindo armazenamento nas duas precisões, coincidiram. O script é executável dentro da imagem e com a montagem da referência de [run_python.py](../tools/validation/run_python.py), como `python3 /code/validation/precision_reference.py` com `tools` montado em `/code`.
+
+As 96 verificações da solução em dupla precisão com entradas representáveis em float32 e float64 tiveram posto 2. O maior número de condição foi 33.554.434 e o maior erro absoluto observado no segundo cosseno foi 2,23 × 10⁻¹⁶ ou menor. O diagnóstico de ortogonalidade do resíduo e de idempotência é limitado por 64 εκ, com ε da dupla precisão e κ estimado pela razão dos valores singulares. É uma verificação interna conservadora para esta família de duas colunas. Na saída publicada exigimos igualdade exata nas cinco casas.
