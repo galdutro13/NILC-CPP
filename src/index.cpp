@@ -54,7 +54,7 @@ SourceIds identify(const string &dir) {
   return ids;
 }
 struct Header {
-  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '2'};
+  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '3'};
   SourceIds inputs;
   uint64_t vectors;
   uint64_t lengths[5], checks[5];
@@ -180,7 +180,13 @@ struct Data {
         if (c >= 'A' && c <= 'Z')
           c += 32;
     }
+    size_t brwac = 0;
     lines(prefix + "brwac.tsv", [&](auto s) {
+      if (brwac++ == 0) {
+        if (s != "#nilc-brwac-v2\t2691373903")
+          throw runtime_error("obsolete brwac.tsv: run tools/lexical.sh");
+        return;
+      }
       auto [key, value] = split(s);
       if (!key.contains('_'))
         return;
@@ -193,6 +199,8 @@ struct Data {
       frequencies.push_back({x, Id(tag), e.head});
       e.head = checked(frequencies.size() - 1);
     });
+    if (brwac != 1 + 649706)
+      throw runtime_error("incomplete brwac.tsv");
     lines(prefix + "tep.tsv", [&](auto s) {
       auto [key, value] = split(s);
       auto [w, pos] = split(key);

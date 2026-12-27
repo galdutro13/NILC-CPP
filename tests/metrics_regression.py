@@ -17,6 +17,39 @@ CASES = {
         ("c c", dict(cw_freq=552327, min_cw_freq=552327)),
         ("ex ex", dict(cw_freq=27, min_cw_freq=27)),
     ],
+    29: [
+        (
+            "Brasil",
+            dict(
+                cw_freq_brwac=6.001,
+                freq_brwac=6.001,
+                min_cw_freq_brwac=6.001,
+                min_freq_brwac=6.001,
+            ),
+        ),
+        (
+            "brasil",
+            dict(
+                cw_freq_brwac=3.768,
+                freq_brwac=3.768,
+                min_cw_freq_brwac=3.768,
+                min_freq_brwac=3.768,
+            ),
+        ),
+        (
+            "O Brasil.",
+            dict(
+                cw_freq_brwac=6.001,
+                freq_brwac=6.7155,
+                min_cw_freq_brwac=6.001,
+                min_freq_brwac=6.001,
+            ),
+        ),
+        (
+            "zzzzzzzzyy",
+            dict(cw_freq_brwac=0, freq_brwac=0, min_cw_freq_brwac=0, min_freq_brwac=0),
+        ),
+    ],
     25: [
         ("[ONU] chegou.", dict(words=2)),
         ("5 < 6 e 7 > 3.", dict(words=7)),

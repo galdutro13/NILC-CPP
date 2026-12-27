@@ -1,9 +1,12 @@
 import text_metrics as tm,json,os
 from text_metrics.resource_pool import rp
 from text_metrics.metrics import connectives as c,guten,tokens
+from brwac import HEADER, brwac_frequencies
 os.chdir('/work/models')
-for name,values in [('brwac',rp.brwac_frequencies()),('bra',rp.brasileiro_frequencies())]:
+for name,values in [('brwac',brwac_frequencies(tm.config['FREQUENCIES_BRWAC'])),('bra',rp.brasileiro_frequencies())]:
     with open(name+'.tsv','w') as f:
+        if name == 'brwac':
+            print(HEADER, file=f)
         for k,v in values.items():print(k,v,sep='\t',file=f)
 tag=rp.pos_tagger().tagset
 patterns={'logic_operators':tag.LOGIC_OPERATORS,'negation_ratio':tag.NEGATIONS,'and_ratio':[tag.AND],'if_ratio':[tag.IF],'or_ratio':[tag.OR]}
