@@ -34,7 +34,8 @@ with tempfile.TemporaryDirectory(dir=root / "state") as tmp:
     with index.open("r+b") as f:
         magic = f.read(8)
         f.seek(0)
-        f.write(b"NILCIDX1")
+        # The previous format lost the gender and number of marked nouns.
+        f.write(b"NILCIDX4")
         f.flush()
         assert "format" in call(
             "extract",

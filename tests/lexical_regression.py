@@ -74,6 +74,26 @@ class Lexical(unittest.TestCase):
             self.assertEqual(rows[i]["simple_word_ratio"], 0)
         self.assertEqual(rows[1]["simple_word_ratio"], 1)
 
+    def test_degree(self):
+        with (self.models / "nouns.tsv").open(encoding="utf8") as f:
+            header = next(f)
+        cases = [
+            ("casa", "Afs", "A casa. Ela caiu.", 1),
+            ("gato", "Dms", "O gato. Ele dorme.", 1),
+            ("gatos", "Amp", "Os gatos. Eles dormem.", 1),
+            ("casas", "Dfp", "As casas. Elas caíram.", 1),
+            ("pai", "Xms", "O pai. Ele dorme.", 0),
+            ("dia", "DAms", "O dia. Ele veio.", 0),
+            ("livro", "Dsm", "O livro. Ele veio.", 0),
+            ("carro", "ms", "O carro. Ele veio.", 1),
+        ]
+        self.replace(
+            "nouns.tsv", header + "".join(f"{w}\t{code}\n" for w, code, _, _ in cases)
+        )
+        rows = self.scores([c[2] for c in cases])
+        for col in ("adjacent_refs", "coreference_pronoun_ratio", "anaphoric_refs"):
+            self.assertEqual([r[col] for r in rows], [c[-1] for c in cases])
+
     def test_hypernyms(self):
         with (self.models / "hyp.tsv").open(encoding="utf8") as f:
             header = next(f)

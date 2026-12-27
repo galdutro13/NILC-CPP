@@ -54,7 +54,7 @@ SourceIds identify(const string &dir) {
   return ids;
 }
 struct Header {
-  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '4'};
+  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '5'};
   SourceIds inputs;
   uint64_t vectors;
   uint64_t lengths[5], checks[5];
@@ -273,6 +273,10 @@ struct Data {
       constexpr array<string_view, 4> tags = {"ms", "fs", "mp", "fp"};
       if (row.gender != -1)
         throw runtime_error("duplicate nouns.tsv entry");
+      // DELAF degree prefixes preserve gender and number. Strip exactly
+      // one at import, so candidate counting costs no extra token lookup.
+      if (g.size() == 3 && (g.front() == 'D' || g.front() == 'A'))
+        g.remove_prefix(1);
       row.gender = find(tags.begin(), tags.end(), g) - tags.begin();
     });
     auto patterns = readJson(prefix + "patterns.json");

@@ -30,6 +30,43 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    20: [
+        *[
+            (
+                text,
+                dict(
+                    adjacent_refs=expected,
+                    anaphoric_refs=expected,
+                    coreference_pronoun_ratio=expected,
+                ),
+            )
+            for text, expected in [
+                ("O gato. Ele dorme.", 1),
+                ("O gatinho. Ele dorme.", 1),
+                ("O gatão. Ele dorme.", 1),
+                ("A casinha. Ela caiu.", 1),
+                ("Os gatinhos. Eles dormem.", 1),
+                ("As casinhas. Elas caíram.", 1),
+                ("O gatinho. Ela dorme.", 0),
+                ("O gatinho. Eles dormem.", 0),
+                ("O gatinho e o gatinho. Ele dorme.", 2),
+                ("O gatinho. Ele e ela.", 0.5),
+                ("Ele dorme.", 0),
+            ]
+        ],
+        ("O gatinho. Este dorme.", dict(demonstrative_pronoun_ratio=1)),
+        *[
+            (
+                "O gatinho. " + "Hoje. " * (distance - 1) + "Ele dorme.",
+                dict(
+                    adjacent_refs=int(distance == 1),
+                    coreference_pronoun_ratio=int(distance == 1),
+                    anaphoric_refs=int(distance <= 5),
+                ),
+            )
+            for distance in (1, 2, 5, 6)
+        ],
+    ],
     21: [
         (s, dict(hypernyms_verbs=score))
         for s, score in [
