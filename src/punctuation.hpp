@@ -1,11 +1,10 @@
 #pragma once
-// Equivalent to the punctuation regular expression. Find potential
-// separators first. For a hyphen, the match starting at the preceding
-// whitespace wins. Never let two matches consume the same bytes.
+// A match owns only the punctuation bytes. Whitespace on either side
+// of a dialogue hyphen may also qualify the next hyphen.
 struct Punctuation {
   static const Regex &pattern() {
     static const Regex r(
-        R"(\.\.+|[\s\x1c-\x1f]+\-|\-[\s\x1c-\x1f]+|[.!(),:;?—–])");
+        R"(\.\.+|(?<=[\s\x1c-\x1f])-|-(?=[\s\x1c-\x1f])|(?<!\d)[.,]|[.,](?!\d)|[!():;?—–])");
     return r;
   }
   static bool space(UChar32 x) {
@@ -37,28 +36,22 @@ struct Punctuation {
             (raw[i + 2] != '\x94' && raw[i + 2] != '\x93'))
           return;
         b += 2;
-      } else if (c == '.') {
-        while (b < raw.size() && raw[b] == '.')
-          ++b;
-      } else if (c == '-') {
-        while (a > end) {
-          auto j = a;
-          UChar32 x;
-          U8_PREV_UNSAFE(raw.data(), j, x);
-          if (!space(x))
-            break;
-          a = j;
-        }
-        if (a == i) {
-          while (b < raw.size()) {
-            auto j = b;
-            UChar32 x;
-            U8_NEXT_UNSAFE(raw.data(), j, x);
-            if (!space(x))
-              break;
-            b = j;
-          }
-          if (b == i + 1)
+      } else if (c == '.' || c == ',' || c == '-') {
+        if (c == '.')
+          while (b < raw.size() && raw[b] == '.')
+            ++b;
+        if (b == i + 1) {
+          UChar32 left = -1, right = -1;
+          size_t pos = i;
+          if (i)
+            U8_PREV_UNSAFE(raw.data(), pos, left);
+          pos = b;
+          if (b < raw.size())
+            U8_NEXT_UNSAFE(raw.data(), pos, right);
+          if (c == '-') {
+            if (!space(left) && !space(right))
+              return;
+          } else if (u_isdigit(left) && u_isdigit(right))
             return;
         }
       }
@@ -67,12 +60,9 @@ struct Punctuation {
     });
   }
   vector<uint32_t> ids;
-  // Most texts have no long dot runs or unusual whitespace sequences.
-  // Assign those by exact bytes, preserving their full identity.
+  // Give longer ellipses an ID by exact length.
   unordered_map<string_view, uint32_t> other;
-  static constexpr uint32_t dots = 64, enDash = dots + 3,
-                            spaceDash = enDash + 2, dashSpace = spaceDash + 1,
-                            base = dashSpace + 1;
+  static constexpr uint32_t dots = 64, enDash = dots + 3, base = enDash + 2;
   uint32_t code(string_view token) {
     if (token.size() == 1)
       return token[0];
@@ -81,10 +71,6 @@ struct Punctuation {
     if (token.front() == '\xe2' && token.size() == 3 &&
         (token.back() == '\x94' || token.back() == '\x93'))
       return enDash + (token.back() == '\x94');
-    if (token == " -")
-      return spaceDash;
-    if (token == "- ")
-      return dashSpace;
     return other.try_emplace(token, base + other.size()).first->second;
   }
   explicit Punctuation(string_view raw, bool verify) {

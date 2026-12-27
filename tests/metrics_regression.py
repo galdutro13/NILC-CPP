@@ -23,6 +23,22 @@ CASES = {
         ("Veja a pág. 26.", dict(sentences=1, words=4, punctuation_ratio=2 / 5)),
         ("Oi!", dict(sentences=1, words=1, punctuation_ratio=1 / 2)),
     ],
+    27: [
+        ("1.234.567,89", dict(punctuation_ratio=0)),
+        (
+            "Custou 1.000,50 reais.",
+            dict(punctuation_ratio=1 / 4, punctuation_diversity=1),
+        ),
+        ("Em 2020, acabou.", dict(punctuation_ratio=2 / 5)),
+    ],
+    28: [
+        ("- Oi - disse.", dict(punctuation_diversity=2 / 3)),
+        ("— Oi — disse.", dict(punctuation_diversity=2 / 3)),
+        ("- -", dict(punctuation_diversity=1 / 2, punctuation_ratio=1)),
+        ("! " * 99, dict(punctuation_diversity=1 / 99)),
+        ("! " * 100, dict(punctuation_diversity=1 / 100)),
+        ("! " * 100 + "?", dict(punctuation_diversity=0.015)),
+    ],
 }
 
 

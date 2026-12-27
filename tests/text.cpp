@@ -13,6 +13,23 @@ using namespace std;
 #include "byte_set.hpp"
 #include "punctuation.hpp"
 int main() {
+  for (auto [input, wanted] :
+       vector<pair<string, vector<string>>>{{"1.234.567,89", {}},
+                                            {"١.٢,٣", {}},
+                                            {"3...4, 1", {"...", ","}},
+                                            {"2020, fim.", {",", "."}},
+                                            {"- -", {"-", "-"}},
+                                            {"- Oi - disse.", {"-", "-", "."}},
+                                            {"em–casa—sim", {"–", "—"}},
+                                            {"guarda-chuva", {}},
+                                            {"a\t-\n-b", {"-", "-"}}}) {
+    vector<string> found;
+    Punctuation::scan(input, [&](string_view x) { found.emplace_back(x); });
+    if (found != wanted || Punctuation::pattern().split(input) != wanted) {
+      cerr << "unexpected punctuation for " << input << "\n";
+      return 10;
+    }
+  }
   Penn tok;
   for (auto [pattern, replacement] : Penn::expected)
     tok.add(string(pattern), string(replacement));
