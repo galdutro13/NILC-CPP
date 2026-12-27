@@ -30,6 +30,28 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    8: [
+        (
+            s,
+            dict(
+                first_person_pronouns=a,
+                second_person_pronouns=b,
+                third_person_pronouns=c,
+                dialog_pronoun_ratio=d,
+            ),
+        )
+        for s, a, b, c, d in [
+            ("Eu você VOCÊS eles", 0.25, 0.5, 0.25, 0.75),
+            ("você", 0, 1, 0, 1),
+            ("vocês", 0, 1, 0, 1),
+            ("Vocês chegaram.", 0, 1, 0, 1),
+            ("VOCÊS", 0, 1, 0, 1),
+            ("Tu e vós.", 0, 1, 0, 0.5),
+            ("Ele e ela.", 0, 0, 1, 0),
+            ("Nós.", 1, 0, 0, 0),
+            ("O pai chegou.", 0, 0, 0, 0),
+        ]
+    ],
     20: [
         *[
             (

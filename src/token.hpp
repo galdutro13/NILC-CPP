@@ -63,9 +63,10 @@ struct Lexicon : Dictionaries {
     t.dialog = w == "eu" || w == "tu" || w == "você" || w == "vocês";
     if (w == "eu" || w == "nós")
       t.person = 0;
-    if (w == "tu" || w == "você" || w == "vós")
+    // Discourse person, independent of third-person verbal agreement.
+    if (w == "tu" || w == "você" || w == "vós" || w == "vocês")
       t.person = 1;
-    if (w == "vocês" || w == "ele" || w == "ela" || w == "eles" || w == "elas")
+    if (w == "ele" || w == "ela" || w == "eles" || w == "elas")
       t.person = 2;
     return t;
   }
