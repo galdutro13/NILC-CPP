@@ -1,4 +1,4 @@
-"""Compare the C++ markup removal to the exact pattern shipped by Text.__init__.
+"""Compare C++ cleanup to the corrected Python pattern and word boundaries.
 
 No text or per-document keys are written. A budget excludes very expensive
 *microbenchmark* requests to Python only. The CLI processes all input as usual.
@@ -14,6 +14,7 @@ import re
 import struct
 import subprocess
 import time
+import unicodedata
 
 import pyarrow.parquet as pq
 
@@ -28,11 +29,40 @@ def pattern():
         for node in ast.walk(ast.parse(base.read_text()))
         if isinstance(node, ast.Constant)
         and isinstance(node.value, str)
-        and "(?P<name>.*)" in node.value
+        and "(?P<name>title|subtitle|url)" in node.value
     ]
     if len(matches) != 1:
         raise ValueError("unrecognized markup rule")
     return re.compile(matches[0], re.VERBOSE | re.DOTALL)
+
+
+def clean(rule, text):
+    parts = []
+    previous = 0
+    for match in rule.finditer(text):
+        # The trailing alternation in the source also matches empty spans.
+        if match.start() == match.end():
+            continue
+        if match.start() > previous:
+            parts.append(text[previous : match.start()])
+        previous = match.end()
+    if previous < len(text):
+        parts.append(text[previous:])
+    result = []
+    for chunk in parts:
+        if result and (chunk[0].isalpha() or chunk[0].isdecimal()):
+            base = next(
+                (
+                    c
+                    for c in reversed(result[-1])
+                    if not unicodedata.category(c).startswith("M")
+                ),
+                "",
+            )
+            if base.isalpha() or base.isdecimal():
+                result.append(" ")
+        result.append(chunk)
+    return "".join(result)
 
 
 def samples(fold):
@@ -44,6 +74,9 @@ def samples(fold):
         return
     rng = random.Random(787012)
     units = [
+        "<title>",
+        "</title>",
+        "[...]",
         "<a>",
         "</a>",
         "<x>",
@@ -110,7 +143,7 @@ def main():
                 (n,) = frame.unpack_from(out, i)
                 i += frame.size
                 t = time.monotonic()
-                expected = rule.sub("", text)
+                expected = clean(rule, text)
                 re_s += time.monotonic() - t
                 if expected != out[i : i + n].decode():
                     raise ValueError(f"difference in {fold}, case {count}")

@@ -211,7 +211,7 @@ struct Model {
   vector<PartOfSpeech> classes;
   vector<shared_ptr<PairDevice>> pairDevices;
   vector<shared_ptr<SpanDevice>> spanDevices;
-  Punkt pt, en;
+  Punkt pt;
   Normalizer normalizer;
   Penn penn;
   Regex trim{R"(^\s+|\s+$)"}, realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"},
@@ -304,7 +304,6 @@ struct Model {
     for (const auto &t : net.tags)
       classes.emplace_back(t);
     pt.load(at(j, "pt"));
-    en.load(at(j, "en"));
     end = Regex(str(at(j, "end")));
     word = Regex(str(at(j, "word")));
     for (auto name : {"repls", "rules"}) {
@@ -428,11 +427,10 @@ struct Model {
       };
       sentences(line, original(line), pt, [&](string_view sent) {
         auto &tokens = group.emplace_back();
-        sentences(sent, original(sent), en, [&](string_view part) {
-          phase.mark(Detail::Segment);
-          penn.append(part, tokens);
-          phase.mark(Detail::Tokenize);
-        });
+        // Punkt has already segmented the Portuguese sentence.
+        phase.mark(Detail::Segment);
+        penn.append(sent, tokens);
+        phase.mark(Detail::Tokenize);
         doc.original.push_back(original(sent));
       });
       doc.ends.push_back(doc.original.size());

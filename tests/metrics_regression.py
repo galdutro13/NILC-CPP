@@ -1,0 +1,99 @@
+"""End-to-end numerical regressions. Run with D and NILC_CLI as in integration.py."""
+
+import argparse
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+CASES = {
+    25: [
+        ("[ONU] chegou.", dict(words=2)),
+        ("5 < 6 e 7 > 3.", dict(words=7)),
+        ("x<y e z>1.", dict(words=7)),
+        ("Parte[...]final", dict(words=2)),
+        ("casa•escola", dict(words=2)),
+        ("A[...]()B", dict(words=2)),
+        ("<subtitle>duas\nlinhas</subtitle>Uma.", dict(words=1, subtitles=1)),
+    ],
+    26: [
+        ("Veja a pág. 26.", dict(sentences=1, words=4, punctuation_ratio=2 / 5)),
+        ("Oi!", dict(sentences=1, words=1, punctuation_ratio=1 / 2)),
+    ],
+}
+
+
+def check(profile, selected, cli, models):
+    cases = {
+        f"{i}-{j}": (text, expect)
+        for i in selected
+        for j, (text, expect) in enumerate(CASES[i])
+    }
+    with tempfile.TemporaryDirectory() as temp:
+        source = Path(temp) / "cases.parquet"
+        target = Path(temp) / "output.parquet"
+        pq.write_table(
+            pa.table(
+                {"document_id": list(cases), "text": [x for x, _ in cases.values()]}
+            ),
+            source,
+        )
+        subprocess.run(
+            [
+                cli,
+                "extract",
+                "--input",
+                source,
+                "--output",
+                target,
+                "--models",
+                models,
+                "--profile",
+                profile,
+                "--threads",
+                "3",
+                "--batch-size",
+                "7",
+            ],
+            check=True,
+        )
+        table = pq.read_table(target)
+    assert table[0].to_pylist() == list(cases)
+    failed = []
+    total = 0
+    for row in table.to_pylist():
+        key = row["document_id"]
+        text, expect = cases[key]
+        for metric, value in expect.items():
+            if metric not in row and profile == "core" and metric in FULL_ONLY:
+                continue
+            total += 1
+            expected = None if value is None else round(value, 5)
+            if row[metric] != expected:
+                failed.append(
+                    f"#{key} {text[:60]!r} {metric} got {row[metric]} expected {expected}"
+                )
+    for message in failed:
+        print(message)
+    print(f"{profile}: {total - len(failed)}/{total} checks")
+    return not failed
+
+
+FULL_ONLY = set(
+    "dep_distance yngve frazier min_noun_phrase max_noun_phrase mean_noun_phrase std_noun_phrase".split()
+)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("issues", nargs="*", type=int)
+    parser.add_argument("--profile", choices=("full", "core", "both"), default="both")
+    args = parser.parse_args()
+    scratch = Path(os.environ["D"])
+    exe = os.environ.get("NILC_CLI", scratch / "build/nilc-cpp")
+    profiles = ("core", "full") if args.profile == "both" else (args.profile,)
+    ok = [
+        check(p, args.issues or list(CASES), exe, scratch / "models") for p in profiles
+    ]
+    raise SystemExit(0 if all(ok) else 1)
