@@ -59,16 +59,16 @@ struct Series {
       v.push_back(p);
     }
   }
-  // Independent two-pass modified Gram-Schmidt reference. In particular,
-  // at i == 300 discard the first vector and insert *no* prefix.
+  // Two-pass modified Gram-Schmidt. The first vector stays in the
+  // original basis through target 300. The first prefix is nonempty.
   vector<double> original() {
     Basis b;
     vector<double> s;
     Pool prefix;
     for (size_t i = 0; i < v.size(); i++) {
-      if (i == 300) {
+      if (i == 301) {
         b.q.clear();
-        for (size_t j = 1; j < 300; j++)
+        for (size_t j = 1; j < i; j++)
           b.project(v[j].x, true);
       }
       size_t rank = b.q.size();

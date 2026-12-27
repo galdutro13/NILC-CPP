@@ -173,7 +173,7 @@ __global__ void factor(Row *rows, Step *steps, const Slice *slices) {
   }
   if (!first)
     return;
-  // Column zero participates only for targets 1..299. The evolving
+  // Column zero participates for targets 1..300 inclusive. The evolving
   // history for i>300 is temporary and never inserted in h.
   if (!w) {
     auto f = warp.load(m[0]);
@@ -194,7 +194,7 @@ __global__ void factor(Row *rows, Step *steps, const Slice *slices) {
   }
   __syncthreads();
   int i = threadIdx.x + 1;
-  if (i < d && m[i].den) {
+  if (i <= d && m[i].den) {
     auto &s = out[i];
     supplement(s, m[i].den, sqrt(suffix[0]), suffix[s.rank], y[s.rank], false);
   }

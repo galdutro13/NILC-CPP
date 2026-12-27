@@ -259,7 +259,7 @@ struct Householder {
       bool complete = false;
       // After the switch to columns 1..i-1, the dynamic prefix contributes
       // at most one additional orthogonal direction, only for this target.
-      if (separate && i < dim && norm0) {
+      if (separate && i <= dim && norm0) {
         double r = sqrt(inner(first, first, rank));
         if (keep(r, norm0)) {
           double c = inner(x, first, rank) / r;

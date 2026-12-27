@@ -68,6 +68,24 @@ class Semantic(unittest.TestCase):
                         with self.subTest(text=text[:40], metric=metric):
                             self.assertEqual(row[metric], round(value, 5))
 
+    def test_history(self):
+        self.vectors({"azul": [1], "verde": [0, 1], "zero": [0]})
+        cases = {}
+        for past in (299, 300, 301, 302):
+            # Only the first green vector is orthogonal to its history.
+            cases["Azul. " + "Verde. " * (past - 1) + "Azul."] = dict(
+                sentences=past + 1,
+                lsa_span_mean=(past - 1) / past,
+                lsa_span_std=math.sqrt(past - 1) / past,
+            )
+        # A null first direction must not add a component at the boundary.
+        cases["Zero. " + "Verde. " * 299 + "Azul."] = dict(
+            sentences=301,
+            lsa_span_mean=298 / 300,
+            lsa_span_std=math.sqrt(298 * 2) / 300,
+        )
+        self.runs(cases, ("adaptive", "reference"))
+
     def test_all_pairs(self):
         self.vectors({"azul": [1], "verde": [0, 1], "i\u0307x": [1], "zero": [0]})
         cases = {}

@@ -59,14 +59,14 @@ struct SpanAnalysis {
     };
     for (size_t i = 0; i < sentences.size(); i++) {
       auto &v = sentences[i];
-      if (singlesOnly && (i >= 300 || !v.single))
+      if (singlesOnly && (i > 300 || !v.single))
         break;
       if (sentences.size() > 300 && i >= 2)
         history2 += sentences[i - 1].norm * sentences[i - 1].norm;
-      // At 300 sentences NILC replaces just the first column, retaining all
-      // others.
+      // i is the number of preceding sentences. The replacement prefix
+      // has i-300 members, so the first column stays intact at equality.
       double score = 0;
-      if (i < 300) {
+      if (i <= 300) {
         score = insert(0, i);
         if (allSingle && v.single) {
           Detail::Lap svd(detail);
@@ -75,15 +75,14 @@ struct SpanAnalysis {
         }
         allSingle &= v.single;
       } else {
-        if (i == 300) {
+        if (i == 301) {
           basis.q.clear();
           for (size_t j = 1; j < i; j++)
             insert(1, j);
-        } else {
-          if (basis.q.size() < 300)
-            while (cursor < endings[i - 301])
-              prefix.add(l.index, delayed[cursor++]);
         }
+        if (basis.q.size() < 300)
+          while (cursor < endings[i - 301])
+            prefix.add(l.index, delayed[cursor++]);
         auto rank = basis.q.size();
         bool uncertain = false;
         if (rank < 300 && prefix.n) {
@@ -132,7 +131,7 @@ struct SpanAnalysis {
       }
       auto cols = std::span(sentences).first(i);
       span[i - 1] =
-          solver.project(cols, sentences[i], i >= 300 ? &first : nullptr);
+          solver.project(cols, sentences[i], i > 300 ? &first : nullptr);
       if (getenv("NILC_SOLVE_TRACE"))
         osyncstream(cerr) << "gel " << i << " " << solver.rank << " "
                           << setprecision(17) << span[i - 1] << " "
@@ -142,8 +141,7 @@ struct SpanAnalysis {
                           << "\n";
     }
   }
-  // At n=300 the first column is zero (double). At n>300 the moving
-  // prefix can be float again. If the retained columns and the target
+  // At n>300 the moving prefix can be float. If the other columns and target
   // are also float, NumPy casts the minimum-norm coefficients to float
   // before multiplying. In a nearly dependent system this changes the
   // projection substantially, even when the rank itself is correct.
