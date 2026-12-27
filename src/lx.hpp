@@ -1,5 +1,6 @@
 #pragma once
 #include "ptb.hpp"
+#include "model_fields.hpp"
 struct LX {
   struct Terminal {
     int word, state, tag;
@@ -13,7 +14,7 @@ struct LX {
   struct Tree {
     string label;
     vector<Tree> children;
-    int leaves = 1, tokens = 0;
+    int leaves = 1, tokens = 0, position = -1;
   };
   vector<Terminal> terms[11000];
   vector<pair<int, float>> recovery[11000];
@@ -32,86 +33,111 @@ struct LX {
             4 +
         bin + 1);
   }
-  void load(string dir) {
+  struct Incomplete {};
+  void load(const string &dir) {
     ifstream in(dir + "/lx.model");
-    if (!(in >> st >> sw >> stopSmooth >> mix))
-      throw runtime_error("lx.model");
     string line;
-    getline(in, line);
+    ModelFields f{{}, "lx.model"};
+    f.require(bool(getline(in, line)));
+    f.data = line;
+    st = f.number<double>();
+    sw = f.number<double>();
+    stopSmooth = f.number<double>();
+    mix = f.number<double>();
+    f.end();
+    f.require(st > 0 && sw > 0 && stopSmooth > 0 && mix >= 0 && mix <= 1);
+    // Pinned LX export. Word and state IDs are consecutive, in index order.
+    constexpr int vocab = 10821, tags = 21;
+    int states = 0, nwords = 0, nb = 0, nu = 0, nf = 0, nt = 0;
+    words.reserve(vocab);
+    counts.reserve(80556);
+    auto state = [&] { return f.index(size(names)); };
+    auto score = [&] {
+      auto v = f.number<float>();
+      f.require(v <= 0);
+      return v;
+    };
     while (getline(in, line)) {
-      istringstream f(line);
-      char typ;
-      int a, b, c, d, e, g;
-      float score;
-      double val;
-      string s;
-      if (!(f >> typ >> a))
-        throw runtime_error("LX record");
-      auto state = [](int id) {
-        if (id < 0 || id >= 224)
-          throw runtime_error("LX state");
-      };
-      if (typ == 'S' || typ == 'B' || typ == 'U')
-        state(a);
-      if ((typ == 'W' || typ == 'F' || typ == 'T') && (a < 0 || a >= 11000))
-        throw runtime_error("LX word");
-      f.exceptions(ios::failbit | ios::badbit);
-      if (typ == 'S') {
-        getline(f, s);
-        names[a] = s.substr(1);
+      f.require(!in.eof() && line.size() >= 3 && line[1] == ' ');
+      f.data = string_view(line).substr(2);
+      switch (line[0]) {
+      case 'S': {
+        int a = state();
+        f.require(a == states++ && f.more());
+        names[a] = f.data;
         continue;
       }
-      if (typ == 'W') {
-        getline(f, s);
-        words[s.substr(1)] = a;
+      case 'W': {
+        int a = f.index(vocab);
+        f.require(a == nwords++ && f.more() &&
+                  words.emplace(string(f.data), a).second);
         continue;
       }
-      if (typ == 'F') {
-        f >> b >> score;
-        state(b);
-        recovery[a].emplace_back(b, score);
-        continue;
+      case 'F': {
+        int a = f.index(vocab), b = state();
+        recovery[a].emplace_back(b, score());
+        ++nf;
+        break;
       }
-      if (typ == 'B') {
-        f >> b >> c >> score;
-        state(b);
-        state(c);
-        binary[b].push_back({a, c, score});
-        byRight[c].push_back({a, b, score});
-        parents[a].push_back({b, c, score});
-        continue;
+      case 'B': {
+        int a = state(), b = state(), c = state();
+        float p = score();
+        binary[b].push_back({a, c, p});
+        byRight[c].push_back({a, b, p});
+        parents[a].push_back({b, c, p});
+        ++nb;
+        break;
       }
-      if (typ == 'U') {
-        f >> b >> score;
-        state(b);
-        unary[b].push_back({a, 0, score});
-        singles[a].push_back({b, 0, score});
-        continue;
+      case 'U': {
+        int a = state(), b = state();
+        float p = score();
+        unary[b].push_back({a, 0, p});
+        singles[a].push_back({b, 0, p});
+        ++nu;
+        break;
       }
-      if (typ == 'C') {
-        f >> b >> c >> d >> e >> g >> val;
-        if (!e && g >= 0 && b != 2)
-          throw runtime_error("unsupported dependency orientation");
-        counts[key(a, b, c, d, e, g)] = val;
-        continue;
+      case 'C': {
+        int a = f.number(), b = f.number(), c = f.number(), d = f.number();
+        int e = f.index(2), g = f.number();
+        double val = f.number<double>();
+        f.require(a >= -1 && a < vocab && c >= -1 && c < vocab && b >= -1 &&
+                  b < tags && d >= -1 && d < tags && g >= -1 && g <= 1 &&
+                  (e || g < 0 || b == 2) && val > 0 &&
+                  counts.emplace(key(a, b, c, d, e, g), val).second);
+        break;
       }
-      if (typ == 'T') {
+      case 'T': {
+        int a = f.index(vocab);
         auto &t = terms[a].emplace_back();
         t.word = a;
-        f >> t.state >> t.tag;
-        state(t.state);
+        t.state = state();
+        t.tag = f.index(tags);
         posStates.insert(t.state);
+        // Zero probability in a log table is a legitimate -Infinity.
         for (auto &x : t.lex) {
-          f >> s;
-          x = stof(s);
+          x = f.number<float>(true);
+          f.require(x <= 0);
         }
+        f.require(isfinite(t.lex[0]) || isfinite(t.lex[1]));
         for (auto &stops : t.stop)
           for (auto &x : stops) {
-            f >> s;
-            x = stod(s);
+            x = f.number<double>(true);
+            f.require(x <= 0);
           }
+        f.require(terms[a].size() <= 32);
+        ++nt;
+        break;
       }
+      default:
+        f.fail();
+      }
+      f.end();
     }
+    f.require(in.eof() && !in.bad() && states == size(names) &&
+              nwords == vocab && names[0] == "ROOT" && words.contains("UNK") &&
+              !terms[words.at("UNK")].empty() && words.contains(".$.") &&
+              nb == 902 && nu == 122 && nf == 150975 && nt == 11182 &&
+              counts.size() == 80556);
   }
   static int bin(int d) { return d < 2 ? d : d <= 5 ? 2 : d <= 10 ? 3 : 4; }
   double dep(const Terminal &h, const Terminal &a, bool right, int dist) const {
@@ -140,6 +166,8 @@ struct Syntax {
   vector<double> np, perSent;
   Mean yngve, frazier;
   void add(const LX::Tree &root) {
+    if (root.label != "ROOT" || root.children.empty())
+      throw LX::Incomplete{};
     vector<double> values, sizes;
     double y = 0;
     auto walk = [&](auto &&self, const LX::Tree &x, int depth, double cost,
@@ -147,6 +175,9 @@ struct Syntax {
       if (getenv("NILC_LX"))
         cerr << "(" << x.label;
       if (x.children.empty()) {
+        if (root.tokens &&
+            (x.leaves != 1 || x.position != static_cast<int>(values.size())))
+          throw LX::Incomplete{};
         for (int k = 0; k < x.leaves; k++) {
           y += depth + k;
           values.push_back(cost);
@@ -172,10 +203,8 @@ struct Syntax {
                    return child.children.empty() && !child.leaves;
                  }))
         count = 1;
-      if (noun && !inside) {
-        np.push_back(count);
+      if (noun && !inside)
         sizes.push_back(count);
-      }
       if (getenv("NILC_LX"))
         cerr << ")";
       return count;
@@ -187,8 +216,9 @@ struct Syntax {
     for (size_t i = 0; i < values.size(); i++)
       peak = max(peak, values[i] + (i ? values[i - 1] : 0) +
                            (i > 1 ? values[i - 2] : 0));
-    if (values.empty())
-      throw runtime_error("LX tree has no leaves");
+    if (values.empty() || (root.tokens && int(values.size()) != root.tokens))
+      throw LX::Incomplete{};
+    np.insert(np.end(), sizes.begin(), sizes.end());
     frazier.add(peak);
     yngve.add(y / values.size());
     perSent.push_back(avg(sizes));

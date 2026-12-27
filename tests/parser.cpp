@@ -7,6 +7,33 @@ using Result = map<string, double>;
 #include "timing.hpp"
 #include "lx.hpp"
 int main(int argc, char **argv) {
+  if (argc == 3 && string(argv[1]) == "--missing-tree") {
+    LX parser;
+    parser.load(argv[2]);
+    // Exercise the no-derivation branch without claiming it occurs with
+    // the unmodified grammar. The parser can still synthesize X leaves.
+    for (auto &v : parser.binary)
+      v.clear();
+    for (auto &v : parser.byRight)
+      v.clear();
+    auto fallback = parser.parse({"casa"});
+    if (fallback.label != "X")
+      return 1;
+    LX::Tree leaf{"N", {}, 1, 0, 0};
+    for (auto &tree : vector<LX::Tree>{fallback,
+                                       {},
+                                       {"ROOT", {}, 1, 1},
+                                       {"ROOT", {leaf}, 1, 2},
+                                       {"ROOT", {leaf, leaf}, 1, 2}}) {
+      try {
+        Syntax syntax;
+        syntax.add(tree);
+        return 1;
+      } catch (const LX::Incomplete &) {
+      }
+    }
+    return 0;
+  }
   if (argc != 2)
     return 2;
   if (string(argv[1]) == "--ptb-escapes") {
@@ -15,13 +42,12 @@ int main(int argc, char **argv) {
       PTB::escape(input);
       return input == expected;
     };
-    return !check({"a+b", "e/ou", "(a)[b]{c}", "*/", R"(\*)", R"(\/)",
-                   R"(\\*)", R"(\()", "%", "ação", "\"", "fim"},
+    return !check({"a+b", "e/ou", "(a)[b]{c}", "*/", R"(\*)", R"(\/)", R"(\\*)",
+                   R"(\()", "%", "ação", "\"", "fim"},
                   {"a+b", R"(e\/ou)", "-LRB-a-RRB--LSB-b-RSB--LCB-c-RCB-",
                    R"(\*\/)", R"(\*)", R"(\/)", R"(\\\*)", R"(\-LRB-)", "%",
                    "ação", "``", "fim"}) ||
-           !check({"\"", "a", "\"", "b", "\""},
-                  {"''", "a", "``", "b", "''"}) ||
+           !check({"\"", "a", "\"", "b", "\""}, {"''", "a", "``", "b", "''"}) ||
            !check({}, {});
   }
   if (string(argv[1]) == "--empty-terminal") {

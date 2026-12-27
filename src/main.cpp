@@ -163,7 +163,16 @@ Output must be a new path. Rows keep the original order.
       continue;
     double begin = omp_get_wtime();
     vector<nilc::Diagnostics> diagnostics;
-    auto results = engine.process_dense(texts, audit ? &diagnostics : nullptr);
+    auto results = engine.process_dense(
+        texts, profile == "full" ? &diagnostics : nullptr);
+    for (size_t i = 0; i < diagnostics.size(); ++i) {
+      const auto &d = diagnostics[i];
+      if (d.lx_omitted || d.lx_incomplete || d.dep_incomplete)
+        cerr << "syntax error row " << count + i + 1
+             << " lx_limit=" << d.lx_omitted
+             << " lx_incomplete=" << d.lx_incomplete
+             << " dep_incomplete=" << d.dep_incomplete << "\n";
+    }
     work += omp_get_wtime() - begin;
     if (writing.valid())
       writing.get();
@@ -182,7 +191,8 @@ Output must be a new path. Rows keep the original order.
         check(values.Reserve(results.rows));
         for (size_t j = 0; j < results.rows; j++) {
           auto x = results.values[j * cols + k];
-          if ((nullable && isnan(x)) || nilc::is_query_error(x))
+          if ((nullable && isnan(x)) || nilc::is_query_error(x) ||
+              nilc::is_syntax_error(x))
             values.UnsafeAppendNull();
           else
             values.UnsafeAppend(x);

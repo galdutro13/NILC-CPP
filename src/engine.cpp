@@ -169,29 +169,39 @@ struct Model {
     }
     if (measure)
       total++;
-    auto observe = [&](const LX::Tree &tree) {
-      audit.lx_max_tokens = max(audit.lx_max_tokens, uint32_t(tree.tokens));
-      audit.lx_trees += !tree.children.empty();
-      audit.lx_omitted += tree.label == "LIMIT";
+    // A cache hit must satisfy the same alignment and coverage checks.
+    audit.lx_max_tokens = max(audit.lx_max_tokens, uint32_t(tokens.size()));
+    auto accept = [&](const LX::Tree &tree) {
+      if (tree.tokens != int(tokens.size()))
+        throw LX::Incomplete{};
+      syntax.add(tree);
+      ++audit.lx_trees;
     };
-    if (auto it = cache.data.find(key); it != cache.data.end()) {
-      if (measure)
-        hits++;
-      observe(it->second);
-      syntax.add(it->second);
-      return;
-    }
-    auto tree = lx.parse(tokens);
-    observe(tree);
-    if (tree.children.empty()) {
-      if (tree.label == "LIMIT")
+    const bool useCache = tokens.size() <= 180 && !getenv("NILC_NO_CACHE");
+    try {
+      if (useCache) {
+        if (auto it = cache.data.find(key); it != cache.data.end()) {
+          if (measure)
+            hits++;
+          accept(it->second);
+          return;
+        }
+      }
+      auto tree = lx.parse(tokens);
+      if (tree.label == "LIMIT") {
+        ++audit.lx_omitted;
         skipped++;
-      return;
-    }
-    syntax.add(tree);
-    if (tokens.size() <= 180 && !getenv("NILC_NO_CACHE")) {
-      cache.bytes += key.size() + tokens.size() * 300 + 512;
-      cache.data.emplace(move(key), move(tree));
+        return;
+      }
+      accept(tree);
+      if (useCache) {
+        cache.bytes += key.size() + tokens.size() * 300 + 512;
+        cache.data.emplace(move(key), move(tree));
+      }
+    } catch (const LX::Incomplete &) {
+      if (getenv("NILC_STRICT_LX"))
+        throw runtime_error("Incomplete LX tree");
+      ++audit.lx_incomplete;
     }
   }
   Profile profile;
@@ -571,7 +581,13 @@ struct Model {
       if (profile == Profile::full) {
         parse(tokens, syntax, audit);
         mark(3);
-        dependencies.add(malt.distance(tokens));
+        try {
+          dependencies.add(malt.distance(tokens));
+        } catch (const Malt::Incomplete &) {
+          if (getenv("NILC_STRICT_LX"))
+            throw runtime_error("Incomplete dependency analysis");
+          ++audit.dep_incomplete;
+        }
         mark(4);
       }
       extra.sentence(lex, tokens, labels, net.tags, classes,
@@ -658,6 +674,14 @@ struct Model {
     }
     if (doc.hasNul)
       errors.publish(m, group.size());
+    // Preserve the error payload across the decimal conversion above.
+    if (audit.lx_omitted || audit.lx_incomplete)
+      for (auto name : {"yngve", "frazier", "min_noun_phrase",
+                        "max_noun_phrase", "mean_noun_phrase",
+                        "std_noun_phrase"})
+        m.at(name) = syntax_error;
+    if (audit.dep_incomplete)
+      m.at("dep_distance") = syntax_error;
     lap.mark(Detail::Round);
     mark(5);
     detail.write(raw.size(), ns, extra.tokens);

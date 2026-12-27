@@ -218,9 +218,11 @@ Tree parse(vector<string> tokens) const {
             }
           }
         if (!found)
-          throw runtime_error("PCFG backtrace");
+          throw Incomplete{};
       }
     }
+    if (!merge && node.children.empty() && j == i + 1)
+      node.position = i;
     if (!merge)
       parent.children.push_back(move(node));
   };
@@ -240,6 +242,8 @@ Tree parse(vector<string> tokens) const {
       return root;
     }
     tree(tree, root, 0, n, 0, goal);
+    if (root.children.size() != 1)
+      throw Incomplete{};
     root.children.at(0).tokens = m;
     return move(root.children.at(0));
   };

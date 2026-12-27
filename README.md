@@ -99,9 +99,13 @@ Para executar a suíte de regressão de caracteres especiais, com o banco ativo,
 
 ## Auditoria de constituintes
 
-No perfil full, `--audit 1` acrescenta três colunas de diagnóstico do tipo uint32 ao final do Parquet. `lx_max_tokens` informa o maior comprimento da entrada do LX, que preserva cada token Penn da sentença e aplica os escapes PTB uma única vez, sem o marcador de fronteira. `lx_omitted` conta sentenças omitidas por exceder a capacidade padrão de 700 posições contando a fronteira e `lx_trees` informa o total de árvores usadas. A API recebe opcionalmente um ponteiro para um vetor de `nilc::Diagnostics`. A quantidade de árvores pode ser menor que a de sentenças, inclusive se o tokenizador não produziu tokens. Para recusar partições com sentenças acima da capacidade, definir `NILC_STRICT_LX=1`. A ausência de omissões nativas não garante que a referência tenha processado todas as sentenças.
+No perfil full, `--audit 1` acrescenta três colunas de diagnóstico do tipo uint32 ao final do Parquet. `lx_max_tokens` informa o maior comprimento da entrada do LX, que preserva cada token Penn da sentença e aplica os escapes PTB uma única vez, sem o marcador de fronteira. `lx_omitted` conta sentenças omitidas por exceder a capacidade padrão de 700 posições contando a fronteira e `lx_trees` informa o total de árvores usadas. A API recebe opcionalmente um vetor de `nilc::Diagnostics`, que também informa as quantidades de árvores incompletas (`lx_incomplete`) e falhas de dependência (`dep_incomplete`).
 
-Defina `NILC_EXTENDED_LX=1` para aumentar a capacidade a 730 posições. A opção pode recuperar sentenças válidas e também incluir árvores que o original omitiu. O limite padrão de 700 apresentou maior concordância documental conjunta nos dois conjuntos. O comportamento da referência com memória insuficiente varia por documento.
+Se uma sentença exceder a capacidade ou a árvore não cobrir todos os tokens em ordem, o documento perde os seis resultados do LX. Falhas locais do Malt ou do OpenNLP invalidam somente `dep_distance`. Os resultados comprometidos recebem nulo no Parquet, `syntax_error` no exemplo `nilc-text` e um valor reconhecido por `nilc::is_syntax_error` na biblioteca. A CLI informa em stderr a linha (contada de 1) e o tipo de falha mesmo sem `--audit`. O texto vazio não representa uma falha de análise.
+
+Defina `NILC_STRICT_LX=1` para recusar o lote em qualquer dessas falhas sintáticas. Arquivos sintáticos truncados, índices inválidos ou pesos incompatíveis com os modelos fixados impedem a inicialização de `full`. O perfil `core` dispensa esses arquivos. A validação estrutural complementa a conferência dos hashes dos recursos.
+
+Defina `NILC_EXTENDED_LX=1` para aumentar a capacidade a 730 posições. A opção pode recuperar sentenças válidas e também incluir árvores que o original omitiu. O limite padrão de 700 foi escolhido nos ensaios históricos, anteriores à validação de cobertura. O comportamento da referência com memória insuficiente varia por documento.
 
 ## Resultados e reprodução da primeira fase
 

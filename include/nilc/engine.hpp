@@ -16,12 +16,20 @@ inline constexpr bool is_query_error(double value) noexcept {
   return std::bit_cast<std::uint64_t>(value) ==
          std::bit_cast<std::uint64_t>(query_error);
 }
+// A failed sentence invalidates only its parser's document-level aggregates.
+inline constexpr auto syntax_error =
+    std::bit_cast<double>(std::uint64_t{0x7ff8000000004e53ULL});
+inline constexpr bool is_syntax_error(double value) noexcept {
+  return std::bit_cast<std::uint64_t>(value) ==
+         std::bit_cast<std::uint64_t>(syntax_error);
+}
 using Result = std::map<std::string, double>;
 enum class Profile { full, core };
 // reference solves every LSA system using the pinned DGELSD implementation.
 enum class SpanSolver { adaptive, reference };
 struct Diagnostics {
   std::uint32_t lx_max_tokens = 0, lx_omitted = 0, lx_trees = 0;
+  std::uint32_t lx_incomplete = 0, dep_incomplete = 0;
 };
 // Sorted feature names and row-major values in input order.
 struct DenseBatch {
