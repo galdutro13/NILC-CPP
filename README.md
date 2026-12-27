@@ -1,5 +1,7 @@
 # NILC-CPP
 
+Esta branch inclui a revisão de correção das métricas. Consulte os [controles, versões e resultados nos 12 textos oficiais](docs/CONTROLES.md) antes de reutilizar os modelos ou os números de desempenho de campanhas anteriores. A preparação exige os recursos da revisão correspondente e um índice novo.
+
 Biblioteca C++23 e CLI para extrair métricas linguísticas do português de documentos Parquet. O NILC-CPP reimplementa métricas do NILC-Metrix, sistema descrito por [Leal et al. (2024)](https://doi.org/10.1007/s10579-023-09693-w) e adotado como referência para a validação dos resultados. O perfil padrão `full` calcula as 152 métricas locais de `no_palavras_metrics`. O perfil `core` calcula 145, omitindo as sete que dependem do LX-Parser e do MaltParser. As listas estão em [tools/profile](tools/profile) e [tools/core](tools/core). O [catálogo](reports/catalog.csv) também identifica as 48 métricas externas dependentes de PALAVRAS.
 
 Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o relatório da fase 2 em [PDF](reports/phase2/RELATORIO.pdf), [HTML](reports/phase2/RELATORIO.html) ou [Markdown](reports/phase2/RELATORIO.md) e o [diário de validação e desempenho](reports/phase2/PROGRESSO.md). Modelos, textos e saídas individuais ficam no diretório privado de trabalho.

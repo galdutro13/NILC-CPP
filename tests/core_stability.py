@@ -120,6 +120,13 @@ def main():
                 assert row["cw_freq"] is None and row["dalechall_adapted"] is None
                 assert (row["stem_ovl"] is None) == (key == "nul_23")
         assert actual["sentences"][0].as_py() == 306
+        # Independent outputs from NILC-Metrix a0d1f26 on examples().
+        assert actual["lsa_span_mean"][:5].to_pylist() == [
+            0.96927, 0.96615, 0.96650, 0.96712, 0.51383
+        ]
+        assert actual["lsa_span_std"][:5].to_pylist() == [
+            0.14486, 0.15474, 0.15256, 0.15060, 0.21808
+        ]
         # The all-known suffix now keeps the double QR result. It used to
         # schedule five SVD calls to reproduce the float32 reconstruction.
         assert "qr 306 1 1 " in trace and "checked 306 0 5" not in trace, trace

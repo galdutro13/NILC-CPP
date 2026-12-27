@@ -1,0 +1,51 @@
+# Controles científicos e de integração
+
+A revisão compara três conjuntos de resultados. Cada um conserva seus próprios recursos e sua identidade.
+
+| Conjunto | Código congelado | Recursos |
+| --- | --- | --- |
+| A, anterior | [NILC-CPP 9982d77](https://github.com/galdutro13/NILC-CPP/tree/9982d77cf2c366c6fd95d9073779aee178b00011) | [21 hashes de A](../reports/validation/models-A.sha256) |
+| B, candidata | [NILC-CPP 22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a170475348d84d36b5819f07a0b7c60b4e4b46) | [21 hashes de B](../reports/validation/models-B.sha256) |
+| R, comparação | [NILC-Metrix a0d1f26](https://github.com/galdutro13/nilcmetrix/tree/a0d1f264e12a2d1ae668ac39283bf40702597a84) | Código, banco e modelos da referência corrigida |
+
+Os manifestos registram os bytes usados nestas comparações. Os arquivos da campanha histórica em `reports/` continuam no contexto em que foram gerados. Entre A e B mudaram `brwac.tsv`, `freq.tsv`, as três tabelas DELAF, `patterns.json` e `rules.json`. Use diretórios e índices separados. A ordem de geração do TeP e a enumeração de tabelas no exportador Java podem mudar os bytes entre ambientes. Qualquer discrepância de hash exige verificação antes de comparar o desempenho.
+
+## Doze textos oficiais
+
+A saída publicada é comparada diretamente em cinco casas. Foram obtidas 1.824 células por versão, sendo 152 métricas por documento.
+
+| Comparação | Iguais | Diferentes |
+| --- | ---: | ---: |
+| A e B | 1.438 | 386 |
+| A e R | 1.488 | 336 |
+| B e R | 1.577 | 247 |
+| B com ordem binária nos lemas e R | 1.820 | 4 |
+| B com ordem binária e menor ID nas frequências e R | 1.824 | 0 |
+
+Os dois últimos testes isolam decisões operacionais. Na primeira intervenção, as três tabelas DELAF foram exportadas com `bash tools/delaf.sh DIRETORIO all binary`. Na segunda, as 36 chaves com contagens conflitantes receberam os valores do menor ID. A ordem binária explica 243 diferenças relativas ao padrão [escolhido para lemas](LEMAS.md). As quatro restantes vêm do ID usado em `cw_freq` e `min_cw_freq`. Os contrastes dependem dos textos. Esta decomposição vale para este painel.
+
+A [tabela de alterações](../tests/official_changes.csv) reúne 402 pares de documento e métrica para os quais houve mudança em alguma etapa ou diferença entre as referências. Cada linha contém os valores de A, R e B. A coluna `issues` dá a sequência de intervenções no C++ que mudaram o valor naquele texto. O código `5+6` identifica o conserto conjunto. A coluna `policies` identifica a decisão que separa B de R, inclusive quando A e B coincidem. Uma célula pode sofrer mais de uma intervenção. As linhas foram reconstituídas a partir das execuções isoladas e verificadas contra a extração conjunta.
+
+O [leitor dos controles](../tests/official.py) identifica a referência histórica ou corrigida pela impressão digital das 1.824 observações e verifica os textos e IDs. Ele reconstrói as três tabelas e exige os três hashes. A comparação da CLI usa **todos** os campos de B. Não há exceções por coluna. O arquivo `official.ref` permanece intacto.
+
+## Execução
+
+Com `D` apontando para a pasta de trabalho que contém `data/official.parquet`, `data/official.ref`, `state` e `models`, defina `NILC_CLI` como o caminho absoluto do executável candidato. Use o Python com NumPy e PyArrow 21.
+
+```bash
+python tests/integration.py
+python tests/metrics_regression.py
+python tests/lsa_regression.py
+python tests/core_stability.py
+ctest --test-dir "$D/build" --output-on-failure
+```
+
+O ensaio de Linux `bash tools/verify.sh` também exige o repositório R em `$S/nilc`, os arquivos da campanha conferidos por `reports/folds.txt` e o manifesto B. Para validar em outro sistema sem transportar o índice, congele uma referência em pasta nova com `python tests/portability.py DIRETORIO --freeze`. Execute `python tests/portability.py DIRETORIO` no segundo ambiente usando os mesmos modelos e os mesmos dados. O índice é criado no destino.
+
+## Pares e projeções de LSA
+
+- **#10.** Média e desvio populacional consideram todos os pares de sentenças. Para os vetores e₁, e₁, e₂ a resposta é 1/3 e √2/3, independentemente das fronteiras de parágrafo. A enumeração escalar controla as reduções em blocos, a identidade de Gram e a interface de dispositivos. O código não cria uma tabela de todos os pares na memória.
+- **#11.** Com 300 vetores anteriores a coluna inicial permanece na base. Acima desse limite ela é substituída pela média das palavras do prefixo de tamanho i−300, preservando as demais colunas. A escolha para históricos maiores reproduz a referência. Ela não estabelece um modelo teórico ideal da memória discursiva.
+- **#12.** A reconstrução do vetor projetado e o cosseno mantêm precisão dupla. O corte de posto na solução direta é ε × máx(300, i) × σₘₐₓ. Os caminhos incrementais usam verificações de condicionamento e repetem cálculos perto das fronteiras de arredondamento. Os vetores anteriores à projeção mantêm a precisão do agrupamento original. Vetor nulo e falha de convergência são tratados separadamente.
+
+Os verificadores `NILC_VERIFY_PAIRS=1`, `NILC_VERIFY_QR=1` e `NILC_VERIFY_SPAN=1` destinam-se aos controles funcionais. O último resolve os sistemas completos por DGELSD. Em textos muito extensos, a memória e o tempo da referência direta podem ser proibitivos.
