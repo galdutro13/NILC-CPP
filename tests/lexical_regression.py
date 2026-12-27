@@ -141,6 +141,25 @@ class Lexical(unittest.TestCase):
                 [r["demonstrative_pronoun_ratio"] for r in out], [1, 0, 2, 2]
             )
 
+    def test_inventory(self):
+        for easy, hard in [
+            (
+                ["\ufeffcomo", "ao passo que", "mas", "mas", "ao\tpasso que"],
+                ["\ufeffmas", "como", "como"],
+            ),
+            (["mas", "ao passo que", "como"], ["como", "mas"]),
+            ([" COMO ", "ao\u00a0passo que", "mas"], ["MAS", "como"]),
+        ]:
+            self.patterns(easy=easy, hard=hard)
+            rows = self.scores(["como", "mas", "Ao passo que."])
+            self.assertEqual(
+                [
+                    (r["easy_conjunctions_ratio"], r["hard_conjunctions_ratio"])
+                    for r in rows
+                ],
+                [(1, 1), (1, 1), (0.33333, 0)],
+            )
+
     def test_degree(self):
         with (self.models / "nouns.tsv").open(encoding="utf8") as f:
             header = next(f)

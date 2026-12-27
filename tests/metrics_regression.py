@@ -30,6 +30,22 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    23: [
+        (s, dict(easy_conjunctions_ratio=easy, hard_conjunctions_ratio=hard))
+        for s, easy, hard in [
+            ("como", 1, 1),
+            ("Como", 1, 1),
+            ("todavia", 0, 1),
+            ("entretanto", 0, 1),
+            ("ao passo que", 1 / 3, 1 / 3),
+            ("uma vez que", 1 / 3, 2 / 3),
+            ("sem que", 1, 0),
+            ("tanto que", 1, 0),
+            ("ademais", 0, 1),
+            ("sem embargo", 0, 0.5),
+            ("de forma que", 1 / 3, 1 / 3),
+        ]
+    ],
     19: [
         (s, dict(demonstrative_pronoun_ratio=value))
         for s, value in [

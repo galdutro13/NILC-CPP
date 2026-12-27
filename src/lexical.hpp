@@ -22,11 +22,12 @@ struct Dictionaries : Language {
     };
     fill(indef, "indef");
     fill(personal, "personal");
+    static const Regex spaces(R"(\s+)");
     for (int i = 0; i < 2; i++) {
       vector<string> list;
       fill(list, i ? "hard" : "easy");
       for (auto &c : list)
-        conjunctions.add(c, i);
+        conjunctions.add(spaces.sub(lower(c), " "), i);
     }
     json_object_object_foreach(at(doc.get(), "patterns"), k, v) {
       names.push_back(k);

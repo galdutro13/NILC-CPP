@@ -27,11 +27,19 @@ struct Conjunctions {
     istringstream in(expression);
     string word;
     if (!(in >> word))
-      throw invalid_argument("empty conjunction");
+      return;
+    if (word.starts_with("\xef\xbb\xbf"))
+      word.erase(0, 3);
+    if (word.empty() && !(in >> word))
+      return;
     Id first = intern(word);
-    Phrase p{size++, group, {}};
+    Phrase p{size, group, {}};
     while (in >> word)
       p.tail.push_back(intern(word));
+    for (const auto &item : starters[first])
+      if (item.group == group && item.tail == p.tail)
+        return;
+    ++size;
     starters[first].push_back(move(p));
   }
   // A zero code cannot occur in a pattern. Only the code is needed

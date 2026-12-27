@@ -18,5 +18,9 @@ operators = [
 patterns={'logic_operators':operators,'negation_ratio':tag.NEGATIONS,'and_ratio':[tag.AND],'if_ratio':[tag.IF],'or_ratio':[tag.OR]}
 for key in ['all','add_pos','add_neg','tmp_pos','tmp_neg','cau_pos','cau_neg','log_pos','log_neg']:
     patterns[('' if key=='all' else key+'_')+'conn_ratio']=getattr(c,'get_'+key+'_conn')(rp)
+def inventory(rows):
+    phrases = (' '.join(s.strip().lstrip('\ufeff').lower().split()) for s in rows)
+    return list(dict.fromkeys(s for s in phrases if s))
+
 with open('patterns.json','w') as f:
-    json.dump(dict(simple=list(rp.simple_words()),indef=list(rp.pronomes_indefinidos()),personal=tokens.PersonalPronounsRatio.personal_pronouns,easy=list(rp.conjuncoes_fund1()),hard=list(rp.conjuncoes_fund2()),patterns=patterns,positive=rp.positive_words(),negative=rp.negative_words()),f,ensure_ascii=False)
+    json.dump(dict(simple=list(rp.simple_words()),indef=list(rp.pronomes_indefinidos()),personal=tokens.PersonalPronounsRatio.personal_pronouns,easy=inventory(rp.conjuncoes_fund1()),hard=inventory(rp.conjuncoes_fund2()),patterns=patterns,positive=rp.positive_words(),negative=rp.negative_words()),f,ensure_ascii=False)
