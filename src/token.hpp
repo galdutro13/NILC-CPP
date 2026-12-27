@@ -37,7 +37,7 @@ struct Token : FunctionWord {
 // is deliberately kept out of this cache.
 struct TaggedFeatures {
   double brwac;
-  uint32_t psy;
+  uint32_t psy, stem;
   int16_t ambiguity;
   bool simple;
   bool operator==(const TaggedFeatures &) const = default;
@@ -134,9 +134,10 @@ struct Lexicon : Dictionaries {
     auto direct = [&]() {
       auto lemma = tag.ambiguity < 4 ? row.lemma(tag.ambiguity) : 0;
       auto psy = tag.content ? index.words[row.lemma(tag.psych)].psy : 0;
+      auto stem = row.lemma(tag.context);
       int amb = lemma ? index.words[lemma].tep[tag.ambiguity] : -1;
-      return TaggedFeatures{index.brwac(row, label), psy, int16_t(amb),
-                            index.words[row.stem].simple};
+      return TaggedFeatures{index.brwac(row, label), psy, stem, int16_t(amb),
+                            index.words[stem].simple};
     };
     struct Entry {
       uint64_t revision = 0, key = 0;

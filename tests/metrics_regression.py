@@ -10,6 +10,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 CASES = {
+    15: [
+        ("O jogo. Eu jogo.", dict(stem_ovl=0, adj_stem_ovl=0)),
+        ("Eu jogo. Ele joga.", dict(stem_ovl=1, adj_stem_ovl=1)),
+        ("O jogo. O jogo.", dict(stem_ovl=1, adj_stem_ovl=1)),
+        ("Eu jogo. Jogar.", dict(stem_ovl=1, adj_stem_ovl=1)),
+        ("O jogo. Jogar.", dict(stem_ovl=0, adj_stem_ovl=0)),
+    ],
     1: [
         (s, dict(positive_words=pos, negative_words=neg))
         for s, pos, neg in [

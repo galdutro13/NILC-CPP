@@ -52,6 +52,8 @@ A API pública é [nilc/engine.hpp](include/nilc/engine.hpp). Crie uma instânci
 
 ## Preparação local
 
+O DELAF passou a usar a classe contextual e [uma regra de desempate reproduzível](docs/LEMAS.md). Refaça os três recursos com `bash tools/delaf.sh "$D/models"` no diretório da nova execução e use a mesma política na tabela nominal e na de hiperônimos. Os scripts de preparação já incluem a exportação.
+
 O arquivo `brwac.tsv` deve ser refeito por `tools/lexical.sh` a partir das contagens brutas. O exportador soma as variantes da forma e da classe em minúsculas antes de calcular o logaritmo da frequência por bilhão. A primeira linha identifica a versão e o total de ocorrências. Os logaritmos arredondados da versão antiga são insuficientes para recuperar as somas.
 
 Para esta revisão, gere os recursos em outro diretório e reconstrua o índice opcional. A [consulta de frequência](tools/frequencies.sql) escolhe o maior ID por grafia, preservando o resultado histórico da exportação em ordem crescente de ID. O NILC-Metrix corrigido escolhe o menor ID. Das 724.883 grafias, 36 têm valores conflitantes e a fonte não permite escolher a contagem mais representativa. A biblioteca recusa tabelas `freq.tsv` com duplicatas e índices da versão anterior.

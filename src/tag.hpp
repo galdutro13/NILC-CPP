@@ -4,7 +4,7 @@
 struct PartOfSpeech {
   bool punctuation, verb, verbal, noun, pronoun, content, function, prep,
       anyPrep, personal;
-  uint8_t ambiguity, psych, count = 0;
+  uint8_t ambiguity, psych, context, count = 0;
   uint8_t lists[7]{};
   explicit PartOfSpeech(string_view t) {
     punctuation = t == "PU";
@@ -25,7 +25,14 @@ struct PartOfSpeech {
                 : adj                             ? 2
                 : (t == "ADV" || t == "PREP+ADV") ? 3
                                                   : 4;
-    psych = verb ? 0 : t == "N" ? 1 : adj ? 2 : t == "ADV" ? 3 : 4;
+    // Explicit filters stay distinct from contextual lemma selection.
+    psych = verb ? 0 : t == "N" ? 1 : adj ? 2 : t == "ADV" ? 3 : 5;
+    context = verbs                             ? 0
+              : t == "N"                        ? 1
+              : adj                             ? 2
+              : (t == "ADV" || t == "PREP+ADV") ? 3
+              : t == "NPROP"                    ? 4
+                                                : 5;
     bool keep[] = {verbs, noun, adj, adv, pronoun, content, function};
     for (int i = 0; i < 7; i++)
       if (keep[i])

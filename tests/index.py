@@ -31,6 +31,25 @@ with tempfile.TemporaryDirectory(dir=root / "state") as tmp:
     call("index", "--output", index)
     assert "exists" in call("index", "--output", index, fail=True)
     assert index.stat().st_size > 0
+    with index.open("r+b") as f:
+        magic = f.read(8)
+        f.seek(0)
+        f.write(b"NILCIDX1")
+        f.flush()
+        assert "format" in call(
+            "extract",
+            "--input",
+            root / "data/official.parquet",
+            "--output",
+            dest,
+            "--index",
+            index,
+            "--profile",
+            "core",
+            fail=True,
+        )
+        f.seek(0)
+        f.write(magic)
     for profile in ["core", "full"]:
         extract = [
             "extract",

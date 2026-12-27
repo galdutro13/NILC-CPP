@@ -72,7 +72,7 @@ struct Extra {
     freqs[1].add(br);
     freqs[2].add(bra);
     simple += features.simple;
-    auto stemId = row.stem ? vocab.known(row.stem) : id;
+    auto stemId = features.stem ? vocab.known(features.stem) : id;
     ov[1].add(vocab.types[stemId].overlap[1], sentenceId);
     ov[2].add(vocab.types[id].overlap[2], sentenceId);
     if (tag.verbal) {

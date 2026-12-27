@@ -54,7 +54,7 @@ SourceIds identify(const string &dir) {
   return ids;
 }
 struct Header {
-  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '3'};
+  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '4'};
   SourceIds inputs;
   uint64_t vectors;
   uint64_t lengths[5], checks[5];
@@ -165,9 +165,38 @@ struct Data {
       if (!freq)
         throw runtime_error("nonpositive freq.tsv count");
     });
-    lines(prefix + "hyp.tsv", [&](auto s) {
+    // Specialized and general lookups must use one tie policy. A control
+    // export with the reference's byte order is a separate set of models.
+    string policy;
+    auto delaf = [&](const string &name, auto consume) {
+      bool header = true;
+      size_t n = 0;
+      lines(prefix + name + ".tsv", [&](auto s) {
+        if (header) {
+          auto [format, mode] = split(s);
+          if (format != "#nilc-" + name + "-v2" ||
+              (mode != "preferred" && mode != "binary") ||
+              (!policy.empty() && mode != policy))
+            throw runtime_error(
+                "incompatible DELAF tables: run tools/delaf.sh");
+          policy = mode;
+          header = false;
+          return;
+        }
+        ++n;
+        consume(s);
+      });
+      if (!n)
+        throw runtime_error("empty DELAF table");
+    };
+    delaf("hyp", [&](auto s) {
       auto [w, v] = split(s);
-      entry(w).hypernyms = parse<int16_t>(v);
+      auto &h = entry(w).hypernyms;
+      if (h >= 0)
+        throw runtime_error("duplicate hyp.tsv entry");
+      h = parse<int16_t>(v);
+      if (h < 0)
+        throw runtime_error("negative hypernym count");
     });
     auto cfg = readJson(prefix + "config.json");
     auto tagset = json_object_object_get(cfg.get(), "tags");
@@ -210,24 +239,41 @@ struct Data {
       if (j < 4)
         entry(w).tep[j] = parse<uint8_t>(value);
     });
-    lines(prefix + "delaf.tsv", [&](auto s) {
-      auto [key, l] = split(s);
+    vector<pair<Id, int>> alternatives;
+    delaf("delaf", [&](auto s) {
+      auto [record, chosen] = split(s);
+      auto [key, l] = split(record);
       auto [w, pos] = split(key);
       auto id = intern(l);
-      auto &row = entry(w);
-      if (!row.stem)
+      auto wordId = intern(w);
+      auto &row = words[wordId];
+      // The class-independent fallback uses the entire inventory in
+      // binary order, including alternatives not chosen within their POS.
+      const auto &old = words[row.stem];
+      if (!row.stem || l < string_view(strings).substr(old.offset, old.length))
         row.stem = id;
-      constexpr array<string_view, 4> tags = {"V", "N", "A", "ADV"};
+      constexpr array<string_view, 5> tags = {"V", "N", "A", "ADV", "N+Pr"};
       auto j = find(tags.begin(), tags.end(), pos) - tags.begin();
-      if (j < 4 && !row.lemmas[j])
+      if (j == tags.size() || (chosen != "1" && chosen != "0"))
+        throw runtime_error("invalid DELAF class or selection");
+      if (chosen == "1") {
+        if (row.lemmas[j])
+          throw runtime_error("multiple DELAF choices for one class");
         row.lemmas[j] = id;
+      } else {
+        alternatives.emplace_back(wordId, j);
+      }
     });
-    lines(prefix + "nouns.tsv", [&](auto s) {
+    for (auto [word, pos] : alternatives)
+      if (!words[word].lemmas[pos])
+        throw runtime_error("missing DELAF choice for class");
+    delaf("nouns", [&](auto s) {
       auto [w, g] = split(s);
       auto &row = entry(w);
       constexpr array<string_view, 4> tags = {"ms", "fs", "mp", "fp"};
-      if (row.gender == -1)
-        row.gender = find(tags.begin(), tags.end(), g) - tags.begin();
+      if (row.gender != -1)
+        throw runtime_error("duplicate nouns.tsv entry");
+      row.gender = find(tags.begin(), tags.end(), g) - tags.begin();
     });
     auto patterns = readJson(prefix + "patterns.json");
     auto simple = json_object_object_get(patterns.get(), "simple");
