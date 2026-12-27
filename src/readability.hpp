@@ -38,11 +38,10 @@ struct Readability {
     int n = word.syllables;
     syll += n;
     complex += n >= 3;
-    if (cw) {
+    if (cw)
       content += n;
-      for (int i = 0; i < 2; i++)
-        affect[i] += word.affect[i];
-    }
+    for (int i = 0; i < 2; i++)
+      affect[i] += word.affect[i];
     familiar += features.simple;
   }
   void publish(Result &m, double cw) {
@@ -53,8 +52,8 @@ struct Readability {
     double unfamiliar = n ? (n - familiar) / n * 100 : 0;
     m["dalechall_adapted"] =
         .1579 * unfamiliar + .0496 * avg + (unfamiliar > 5 ? 3.6365 : 0.);
-    m["positive_words"] = cw ? affect[0] / cw : 0;
-    m["negative_words"] = cw ? affect[1] / cw : 0;
+    m["positive_words"] = n ? affect[0] / n : 0;
+    m["negative_words"] = n ? affect[1] / n : 0;
     m["adjacent_refs"] = ana[0].value();
     m["anaphoric_refs"] = ana[3].value();
     m["demonstrative_pronoun_ratio"] = ana[1].value();

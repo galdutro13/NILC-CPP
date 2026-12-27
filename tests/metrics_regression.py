@@ -10,6 +10,25 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 CASES = {
+    1: [
+        (s, dict(positive_words=pos, negative_words=neg))
+        for s, pos, neg in [
+            ("jamais", 0, 0),
+            ("descobriu", 0, 0),
+            ("rapaz", 0, 0),
+            ("feliz", 1, 0),
+            ("feliz feliz", 1, 0),
+            ("alegria", 1, 0),
+            ("afronta", 1, 1),
+            ("A paz!", 0.5, 0),
+            ("A dor.", 0, 0.5),
+            ("...", 0, 0),
+            ("feliz2026", 0, 0),
+            ("alegrou-se", 0, 0),
+            ("alegrando-se", 1, 0),
+            ("felizíssima", 1, 0),
+        ]
+    ],
     14: [
         ("c", dict(cw_freq=552327, min_cw_freq=552327)),
         ("ex", dict(cw_freq=27, min_cw_freq=27)),
