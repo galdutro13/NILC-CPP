@@ -23,6 +23,13 @@ inline constexpr bool is_syntax_error(double value) noexcept {
   return std::bit_cast<std::uint64_t>(value) ==
          std::bit_cast<std::uint64_t>(syntax_error);
 }
+// No eligible observations, distinct from a failed lookup or parser.
+inline constexpr auto missing_value =
+    std::bit_cast<double>(std::uint64_t{0x7ff8000000004e4dULL});
+inline constexpr bool is_missing(double value) noexcept {
+  return std::bit_cast<std::uint64_t>(value) ==
+         std::bit_cast<std::uint64_t>(missing_value);
+}
 using Result = std::map<std::string, double>;
 enum class Profile { full, core };
 // reference solves every LSA system using the pinned DGELSD implementation.

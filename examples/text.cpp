@@ -18,6 +18,8 @@ int main(int argc, char **argv) try {
       std::cout << "query_error";
     else if (nilc::is_syntax_error(value))
       std::cout << "syntax_error";
+    else if (nilc::is_missing(value))
+      std::cout << "missing";
     else
       std::cout << value;
     std::cout << '\n';

@@ -9,7 +9,55 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+
+def fractions(**classes):
+    return {
+        f"{name}_{stat}": value
+        for name, values in classes.items()
+        for stat, value in zip(
+            ("min", "max", "standard_deviation"), values, strict=True
+        )
+    }
+
+
+LEXICAL = fractions(
+    verbs=(0, 1 / 2, 1 / 4),
+    pronouns=(0, 1 / 2, 1 / 4),
+    nouns=(0, 1 / 3, 1 / 6),
+    adjectives=(0, 1 / 3, 1 / 6),
+    adverbs=(0, 1 / 3, 1 / 6),
+    content_word=(1 / 2, 1, 1 / 4),
+)
+
 CASES = {
+    5: [
+        *[
+            (text, fractions(content_word=(2 / 3, 2 / 3, 0)))
+            for text in ("O gato dorme", "O gato dorme.")
+        ],
+        *[
+            (text, fractions(content_word=(0.5, 1, 0.25)))
+            for text in ("Saiu. O pai.", "Saiu. O pai?!")
+        ],
+        ("Ele. Pai.", fractions(content_word=(0, 1, 0.5))),
+    ],
+    6: [
+        ("Ele veio.\nPai feliz hoje.", LEXICAL),
+        *[
+            (
+                text,
+                dict(
+                    LEXICAL, sentences=3, sentence_length_min=0, sentence_length_max=3
+                ),
+            )
+            for text in (
+                "...\nEle veio.\nPai feliz hoje.",
+                "Ele veio.\n...\nPai feliz hoje.",
+                "Ele veio.\nPai feliz hoje.\n...",
+            )
+        ],
+        *[(text, dict.fromkeys(LEXICAL)) for text in ("", "...", "!\n...")],
+    ],
     3: [
         *[
             (s, dict(dalechall_adapted=0.0496))

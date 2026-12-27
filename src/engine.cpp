@@ -617,7 +617,7 @@ struct Model {
         stats.add(lex, id, features, w, tag);
       }
       lap.mark(Detail::Words);
-      stats.finish(tokens.size());
+      stats.finish();
       extra.finish();
       close(idx + 1);
       lap.mark(Detail::Finish);
@@ -660,6 +660,8 @@ struct Model {
       *late = move(static_cast<SpanAnalysis &>(extra.lsa));
     lap.mark(Detail::ExtraPublish);
     for (auto &[k, v] : m) {
+      if (is_missing(v))
+        continue;
       if ((k.ends_with("_std") && k.starts_with("lsa_")) ||
           k == "personal_pronouns" || k == "mean_noun_phrase" ||
           k == "std_noun_phrase" || k == "lsa_span_mean" ||
