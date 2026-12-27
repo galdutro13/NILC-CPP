@@ -9,7 +9,13 @@ for name,values in [('brwac',brwac_frequencies(tm.config['FREQUENCIES_BRWAC'])),
             print(HEADER, file=f)
         for k,v in values.items():print(k,v,sep='\t',file=f)
 tag=rp.pos_tagger().tagset
-patterns={'logic_operators':tag.LOGIC_OPERATORS,'negation_ratio':tag.NEGATIONS,'and_ratio':[tag.AND],'if_ratio':[tag.IF],'or_ratio':[tag.OR]}
+# Normalize the one legacy "nenhum" rule without mutating the tagger.
+operators = [
+    [('nenhum', ('PROADJ', 'PROSUB'))]
+    if row == [('nenhum', ('PROAJD', 'PROSUB'))] else row
+    for row in tag.LOGIC_OPERATORS
+]
+patterns={'logic_operators':operators,'negation_ratio':tag.NEGATIONS,'and_ratio':[tag.AND],'if_ratio':[tag.IF],'or_ratio':[tag.OR]}
 for key in ['all','add_pos','add_neg','tmp_pos','tmp_neg','cau_pos','cau_neg','log_pos','log_neg']:
     patterns[('' if key=='all' else key+'_')+'conn_ratio']=getattr(c,'get_'+key+'_conn')(rp)
 with open('patterns.json','w') as f:

@@ -41,6 +41,11 @@ struct Dictionaries : Language {
               term.tags.push_back(str(item(a, z)));
           } else if (str(a) != "NO_POS")
             term.tags.push_back(str(a));
+          // Older exports transposed two letters in this one rule.
+          if (names.back() == "logic_operators" && term.word == "nenhum")
+            for (auto &tag : term.tags)
+              if (tag == "PROAJD")
+                tag = "PROADJ";
           pat.push_back(move(term));
         }
         auto key = pat.at(0).word;

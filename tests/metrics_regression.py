@@ -30,6 +30,16 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    9: [
+        (text, dict(logic_operators=x, negation_ratio=0))
+        for text, x in [
+            ("Nenhum aluno veio.", 1 / 3),
+            ("Nenhum.", 1),
+            ("Nenhuma aluna veio.", 1 / 3),
+            ("Nenhum homem.", 1 / 2),
+            ("nenhum aluno veio", 1 / 3),
+        ]
+    ],
     22: [
         *[
             (s, dict(abstract_nouns_ratio=0.5, noun_ratio=0.5))

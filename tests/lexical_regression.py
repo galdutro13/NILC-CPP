@@ -74,6 +74,21 @@ class Lexical(unittest.TestCase):
             self.assertEqual(rows[i]["simple_word_ratio"], 0)
         self.assertEqual(rows[1]["simple_word_ratio"], 1)
 
+    def test_none_tag(self):
+        patterns = json.loads((self.models / "patterns.json").read_text())["patterns"]
+        for first in ("PROAJD", "PROADJ"):
+            patterns["logic_operators"] = [[["nenhum", [first, "PROSUB"]]]]
+            self.patterns(patterns=patterns)
+            rows = self.scores(["Nenhum aluno veio.", "Nenhum."])
+            self.assertEqual([r["logic_operators"] for r in rows], [0.33333, 1])
+        # Give the same network output a noun label to check the POS guard.
+        config = json.loads((self.models / "config.json").read_text())
+        tags = config["tags"]
+        i, j = tags.index("N"), tags.index("PROADJ")
+        tags[i], tags[j] = tags[j], tags[i]
+        self.replace("config.json", json.dumps(config))
+        self.assertEqual(self.scores(["Nenhum aluno veio."])[0]["logic_operators"], 0)
+
     def test_degree(self):
         with (self.models / "nouns.tsv").open(encoding="utf8") as f:
             header = next(f)
