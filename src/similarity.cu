@@ -20,7 +20,6 @@ __device__ PairTotals warpSum(PairTotals t) {
 #pragma unroll
   for (int d = 16; d > 0; d >>= 1) {
     t.all += __shfl_down_sync(0xffffffff, t.all, d);
-    t.within += __shfl_down_sync(0xffffffff, t.within, d);
     t.squared += __shfl_down_sync(0xffffffff, t.squared, d);
   }
   return t;
@@ -42,8 +41,7 @@ __device__ void reduce(PairTotals x, PairTotals *out) {
 // the 300 float32 additions of the scalar dot product in their original
 // order. Odd row pitch avoids shared-memory bank aliasing.
 __global__ void tiles(const float *__restrict__ matrix,
-                      const float *__restrict__ norms,
-                      const size_t *__restrict__ first, int n,
+                      const float *__restrict__ norms, int n,
                       PairTotals *__restrict__ output) {
   int col = blockIdx.x, row = blockIdx.y;
   if (col > row)
@@ -66,10 +64,7 @@ __global__ void tiles(const float *__restrict__ matrix,
     for (int k = 0; k < dim; k++)
       dot = __fadd_rn(dot, __fmul_rn(a[t / side][k], b[t % side][k]));
     value.all = __fdiv_rn(dot, __fmul_rn(norms[i], norms[j]));
-    if (j >= first[i]) {
-      value.within = value.all;
-      value.squared = value.all * value.all;
-    }
+    value.squared = value.all * value.all;
   }
   reduce(value, output + row * (row + 1) / 2 + col);
 }
@@ -78,7 +73,6 @@ __global__ void fold(const PairTotals *in, int count, PairTotals *out) {
   PairTotals value{};
   for (int i = j; i < count; i += gridDim.x * threads) {
     value.all += in[i].all;
-    value.within += in[i].within;
     value.squared += in[i].squared;
   }
   reduce(value, out + blockIdx.x);
@@ -90,7 +84,7 @@ struct Buffer {
   PairTotals *partial = nullptr, *result = nullptr;
   explicit Buffer(int dev, int n) : id(dev), capacity(n) {}
   static size_t bytes(int rows) {
-    return size_t(rows) * ((dim + 1) * sizeof(float) + sizeof(size_t));
+    return size_t(rows) * (dim + 1) * sizeof(float);
   }
   void init() {
     int blocks = (capacity + side - 1) / side;
@@ -123,8 +117,7 @@ struct CudaPairs final : PairDevice {
   mutable std::atomic<unsigned long long> calls{0}, pairs{0}, sent{0};
   bool report = std::getenv("NILC_CUDA_STATS");
   CudaPairs(int dev, size_t threshold) : PairDevice(threshold), id(dev) {}
-  PairTotals run(const void *rows, const float *norms, const size_t *first,
-                 int n) const override {
+  PairTotals run(const void *rows, const float *norms, int n) const override {
     if (n < 2 || n > capacity)
       throw std::invalid_argument("invalid similarity batch");
     check(cudaSetDevice(id));
@@ -147,10 +140,8 @@ struct CudaPairs final : PairDevice {
       buffer->init();
     }
     auto &w = *buffer;
-    size_t boundary = n * dim * sizeof(float);
-    size_t norm = boundary + n * sizeof(size_t);
-    std::memcpy(w.host, rows, boundary);
-    std::memcpy(w.host + boundary, first, n * sizeof(size_t));
+    size_t norm = n * dim * sizeof(float);
+    std::memcpy(w.host, rows, norm);
     std::memcpy(w.host + norm, norms, n * sizeof(float));
     int blocks = (n + side - 1) / side;
     int count = blocks * (blocks + 1) / 2;
@@ -159,19 +150,17 @@ struct CudaPairs final : PairDevice {
                           cudaMemcpyHostToDevice, w.stream));
     tiles<<<dim3(blocks, blocks), threads, 0, w.stream>>>(
         reinterpret_cast<float *>(w.data),
-        reinterpret_cast<float *>(w.data + norm),
-        reinterpret_cast<size_t *>(w.data + boundary), n, w.partial);
+        reinterpret_cast<float *>(w.data + norm), n, w.partial);
     check(cudaGetLastError());
     fold<<<finalBlocks, threads, 0, w.stream>>>(w.partial, count, w.result);
     check(cudaGetLastError());
     check(cudaMemcpyAsync(w.host, w.result, finalBlocks * sizeof(PairTotals),
                           cudaMemcpyDeviceToHost, w.stream));
     check(cudaStreamSynchronize(w.stream));
-    long double all = 0, within = 0, squared = 0;
+    long double all = 0, squared = 0;
     for (int i = 0; i < finalBlocks; i++) {
       auto &p = reinterpret_cast<PairTotals *>(w.host)[i];
       all += p.all;
-      within += p.within;
       squared += p.squared;
     }
     if (report) {
@@ -183,7 +172,7 @@ struct CudaPairs final : PairDevice {
       std::lock_guard<std::mutex> guard(lock);
       idle.push_back(std::move(buffer));
     }
-    return {double(all), double(within), double(squared)};
+    return {double(all), double(squared)};
   }
   ~CudaPairs() {
     if (report)

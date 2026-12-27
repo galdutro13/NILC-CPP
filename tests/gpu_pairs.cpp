@@ -7,7 +7,7 @@ using Vec = array<double, 300>;
 #include "pairs.hpp"
 
 // Isolated complete triangular sum with prepared host rows. Device times
-// include both PCIe copies. Always compare all three aggregates first.
+// include both PCIe copies. Always compare both aggregates first.
 int main(int argc, char **argv) {
   if (argc != 2)
     throw invalid_argument("supply a CUDA device index");
@@ -20,8 +20,6 @@ int main(int argc, char **argv) {
   for (int n : {2,   15,  16,  17,  31,  32,  33,  48,   64,   96,   127,
                 128, 129, 192, 256, 384, 512, 768, 1024, 2048, 4096, 8192}) {
     FloatPairs rows;
-    Within within;
-    int begin = 0;
     for (int i = 0; i < n; i++) {
       Embedding z;
       z.single = true;
@@ -31,20 +29,14 @@ int main(int argc, char **argv) {
         z.x.fill(.125);
       z.measure();
       rows.add(z);
-      if (i == 4 || i == n / 3 || i == n / 2 || i == n - 1)
-        begin = i;
-      within.first.push_back(begin);
     }
     auto test = [&](bool gpu) {
-      within.sum = within.squares = {};
-      within.device = gpu ? device.get() : nullptr;
-      auto val = rows.sum(&within);
-      return array{val, within.sum.sum + within.sum.err,
-                   within.squares.sum + within.squares.err};
+      auto val = rows.sum(gpu ? device.get() : nullptr);
+      return array{val.all, val.squared};
     };
     auto ref = test(false), got = test(true);
     double pairs = .5 * n * (n - 1), error = 0;
-    for (int j = 0; j < 3; j++) {
+    for (int j = 0; j < 2; j++) {
       if (!isfinite(got[j]))
         return 1;
       error = max(error, abs(got[j] - ref[j]) / pairs);

@@ -565,7 +565,7 @@ struct Model {
           lsa.delayed, lsa.endings, lsa.differentLengths);
     }
     if (!pairDevices.empty())
-      extra.lsa.within.device =
+      extra.lsa.pairDevice =
           pairDevices[omp_get_thread_num() % pairDevices.size()].get();
     auto &entropy = doc.entropy;
     Mean dependencies;

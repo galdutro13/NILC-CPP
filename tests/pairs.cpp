@@ -12,12 +12,36 @@ string printed(double value) {
   auto end = to_chars(buffer, buffer + 64, value, chars_format::fixed, 5);
   return string(buffer, end.ptr);
 }
+
+// Exercise the device boundary even on hosts without CUDA. Use scalar
+// row-major iteration, independent of the CPU tiles and device reduction.
+struct ScalarDevice : nilc::PairDevice {
+  mutable int calls = 0;
+  ScalarDevice() : PairDevice(2) {}
+  nilc::PairTotals run(const void *data, const float *norms,
+                       int n) const override {
+    ++calls;
+    auto rows = static_cast<const FloatPairs::Row *>(data);
+    long double total = 0, squares = 0;
+    for (int i = 0; i < n; ++i)
+      for (int j = i + 1; j < n; ++j) {
+        float product = 0;
+        for (size_t k = 0; k < rows[i].size(); ++k)
+          product += rows[i][k] * rows[j][k];
+        double c = product / (norms[i] * norms[j]);
+        total += c;
+        squares += c * c;
+      }
+    return {double(total), double(squares)};
+  }
+};
 int main() {
   mt19937_64 rng(1245);
   uniform_real_distribution<double> noise(-.001, .001);
+  ScalarDevice device;
   for (int mode = 0; mode < 5; mode++)
-    for (int n : {0,  1,  2,  13, 14, 15, 16,  17,  18,  20,
-                  31, 32, 33, 63, 64, 65, 299, 300, 301, 509}) {
+    for (int n : {0,  1,  2,  13, 14,  15,  16,  17,  18,  20,  31,  32,
+                  33, 63, 64, 65, 299, 300, 301, 383, 384, 385, 509, 900}) {
       vector<Embedding> rows(n);
       for (int i = 0; i < n; i++) {
         auto &v = rows[i];
@@ -30,26 +54,28 @@ int main() {
           v = rows[i % 3];
         v.measure();
       }
-      Within w;
-      vector<double> within;
-      for (int i = 0; i < n;) {
-        w.close(i);
-        int stop = min(n, i + 1 + int(rng() % 70));
-        for (int j = i; j < stop; j++)
-          for (int k = i; k < j; k++)
-            within.push_back(cosine(rows[k], rows[j]));
-        w.close(stop);
-        i = stop;
-      }
-      auto expected = referenceMean(rows), actual = meanCosine(rows, &w);
-      auto sigma = deviation(within);
-      if (sigma != w.stream(rows) ||
-          nearbyint(sigma * 1e5) != nearbyint(w.result(rows) * 1e5))
+      vector<double> all;
+      for (int i = 0; i < n; ++i)
+        for (int j = i + 1; j < n; ++j)
+          all.push_back(cosine(rows[i], rows[j]));
+      auto expected = referenceMean(rows);
+      auto [actual, result] = cosineStats(rows);
+      auto sigma = deviation(all);
+      if (sigma != referenceDeviation(rows) ||
+          nearbyint(sigma * 1e5) != nearbyint(result * 1e5))
         return 3;
       if (printed(expected) != printed(actual) ||
           abs(expected - actual) > 1e-12)
         return 1;
+      if (n <= 65) {
+        auto [mean, stddev] = cosineStats(rows, &device);
+        if (printed(mean) != printed(expected) ||
+            printed(stddev) != printed(sigma))
+          return 4;
+      }
     }
+  if (!device.calls)
+    return 5;
   // A single nonzero pair among 300. Tune it to straddle a decimal tie.
   vector<Embedding> rows(25);
   for (double d : {-1e-15, 0., 1e-15}) {
@@ -59,7 +85,14 @@ int main() {
     rows[1].x[0] = z;
     rows[1].x[1] = sqrt(1 - z * z);
     rows[1].measure();
-    if (meanCosine(rows) != referenceMean(rows))
+    if (cosineStats(rows).first != referenceMean(rows))
       return 2;
+    // For one nonzero c, population deviation is |c| sqrt(299)/300.
+    z = 300 * .000005 / sqrt(299.) + d;
+    rows[1].x[0] = z;
+    rows[1].x[1] = sqrt(1 - z * z);
+    rows[1].measure();
+    if (cosineStats(rows).second != referenceDeviation(rows))
+      return 6;
   }
 }

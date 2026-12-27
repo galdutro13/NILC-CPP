@@ -265,10 +265,10 @@ struct Semantics : SpanAnalysis {
   }
   bool deferred = false;
   bool differentLengths = false;
-  vector<Embedding> rawSentences;
   size_t save = 0;
   std::span<const size_t> boundaries;
-  Within within;
+  size_t closed = 0;
+  const nilc::PairDevice *pairDevice = nullptr;
   Embedding previous;
   bool previousSingle = false;
   vector<double> adj, given, para;
@@ -285,9 +285,8 @@ struct Semantics : SpanAnalysis {
     adj.reserve(n);
     endings.reserve(n);
     para.reserve(ends.size());
-    within.ends.reserve(ends.size());
   }
-  size_t start() const { return within.ends.empty() ? 0 : within.ends.back(); }
+  size_t start() const { return closed ? boundaries[closed - 1] : 0; }
   template <bool Para>
   void collect(Pool &p, const lexical::Index &lex, uint32_t pos) {
     static constexpr Vec absent = [] {
@@ -385,12 +384,12 @@ struct Semantics : SpanAnalysis {
     auto before = history.get();
     if (!sentences.empty() && sentences.size() <= save)
       saved.push_back(before.x);
-    bool one = boundaries[within.ends.size()] == start() + 1;
+    bool one = boundaries[closed] == start() + 1;
     if (!planned.unknown.empty()) {
       auto i = sentences.size(), start = i ? endings[i - 1] : 0;
       planned.reduce(l.index,
                      std::span(delayed).subspan(start, endings[i] - start), i,
-                     within.ends.size(), one, p, paragraph, history);
+                     closed, one, p, paragraph, history);
     } else {
       for (size_t k = 0; k < words.size(); k++) {
         differentLengths |= words[k].rawLengthDiff;
@@ -433,45 +432,39 @@ struct Semantics : SpanAnalysis {
           checkPool(current, paragraph);
       } else
         current = paragraph.get();
-      if (!within.ends.empty())
+      if (closed)
         para.push_back(
             cosine(previousSingle ? sentences[begin - 1] : previous, current));
       previous = move(current);
       paragraph = {};
-    } else if (!within.ends.empty()) {
+    } else if (closed) {
       para.push_back(previousSingle ? adj.back()
                                     : cosine(previous, sentences.back()));
     }
     if (checkDevice && one)
       paragraph = {};
     previousSingle = one;
-    within.close(sentences.size());
+    ++closed;
   }
-  // In NILC-Metrix, the paragraph comparisons and within-paragraph
-  // deviation test len(token) > 2 *before* lowercasing. Other LSA
-  // metrics test the lowercased token. For example U+0130 expands to
-  // two code points. Rebuild only these two streams when the keys differ.
+  // Only paragraph comparisons test length before lowercasing. Both
+  // all-pairs metrics use the same lowercased sentence embeddings.
   void originalLengths(const Lexicon &l,
                        std::span<const vector<string>> group) {
     if (!differentLengths)
       return;
     para.clear();
-    rawSentences.reserve(group.size());
     Embedding last;
     bool haveLast = false;
     size_t begin = 0;
     for (auto end : boundaries) {
       Pool par;
       for (size_t i = begin; i < end; i++) {
-        Pool sentence;
         for (const auto &raw : group[i]) {
           if (!Token::includeLSA(raw))
             continue;
           auto pos = l.index[lower(raw)].embedding;
           par.add(l.index, pos);
-          sentence.add(l.index, pos);
         }
-        rawSentences.push_back(sentence.get());
       }
       auto current = par.get();
       if (haveLast)
@@ -495,13 +488,9 @@ struct Semantics : SpanAnalysis {
     metrics("givenness", given);
     metrics("span", span);
     Detail::Lap lap(detail);
-    if (differentLengths) {
-      m["lsa_all_mean"] = meanCosine(sentences);
-      m["lsa_all_std"] = within.stream(rawSentences);
-    } else {
-      m["lsa_all_mean"] = meanCosine(sentences, &within);
-      m["lsa_all_std"] = within.result(sentences);
-    }
+    auto [mean, sigma] = cosineStats(sentences, pairDevice);
+    m["lsa_all_mean"] = mean;
+    m["lsa_all_std"] = sigma;
     lap.mark(Detail::Pairs);
   }
 };
