@@ -112,6 +112,98 @@ export -f date docker
             0,
         )
 
+    def test_changed_input(self):
+        import hashlib
+
+        root = self.home
+        q = root / "phase2"
+        cols = sorted((root / "tools/core").read_text().strip().split(","))
+        values = {k: float(k == "words") for k in cols}
+        pq.write_table(
+            pa.Table.from_pylist([dict(document_id="x", **values)]),
+            q / "out/frozen-fold",
+        )
+        (root / "data/old.ref").write_text(
+            json.dumps(dict(id="x", values=values)) + "\n"
+        )
+        cfg = {
+            "settings": {
+                "fold": "fold",
+                "input_sha256": hashlib.sha256(self.source.read_bytes()).hexdigest(),
+            }
+        }
+        (q / "state/old.reference.json").write_text(json.dumps(cfg))
+        self.save("O gato dorme.")
+        result = self.run_shell('"$PY" tools/phase2/signoff.py stale frozen fold=old')
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertFalse((root / "reports/phase2/stale.json").exists())
+
+    def test_verified_resume(self):
+        cmd = "bash tools/oracle.sh fold full 1 retry"
+        # One complete row and a producer error leave a verifiable checkpoint.
+        stop = self.shell.replace(")))'\n}", ")))'\n  return 4\n}")
+        self.assertNotEqual(self.run_shell(stop + cmd).returncode, 0)
+        tmp = self.home / "data/retry.ref.tmp"
+        self.assertEqual(json.loads(tmp.read_bytes())["values"]["words"], 1)
+        target = self.home / "data/retry.ref"
+        resume = "NILC_REF_RESUME=1 " + cmd
+        self.save("O gato dorme.")
+        self.assertNotEqual(self.run_shell(resume).returncode, 0)
+        self.save("Pai.")
+        self.assertNotEqual(
+            self.run_shell(resume.replace("full", "core")).returncode, 0
+        )
+        model = self.home / "nilc/text_metrics/resource"
+        model.write_text("change")
+        self.assertNotEqual(self.run_shell(resume).returncode, 0)
+        model.unlink()
+        original = tmp.read_bytes()
+        tmp.write_bytes(original.replace(b'"words": 1', b'"words": 9'))
+        self.assertNotEqual(self.run_shell(resume).returncode, 0)
+        self.assertFalse(target.exists())
+        tmp.write_bytes(original + b'{"id":')
+        result = self.run_shell(resume)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(target.read_bytes(), original)
+        self.assertTrue(list(tmp.parent.glob("retry.ref.tmp.tail-*")))
+        self.assertEqual(
+            self.run_shell("bash tools/oracle.sh fold full 1 fresh").returncode, 0
+        )
+        self.assertEqual(
+            target.read_bytes(), (self.home / "data/fresh.ref").read_bytes()
+        )
+
+    def test_signed_artifacts(self):
+        sys.path.insert(0, str(self.home / "tools/phase2"))
+        self.addCleanup(sys.path.pop, 0)
+        from provenance import digest, seal, sidecar, verify
+
+        target = self.home / "data/result"
+        target.write_bytes(b"output")
+        seal(
+            target,
+            self.source,
+            "cpp",
+            "core",
+            dict(input_sha256=digest(self.source), models={"key": "sha"}),
+        )
+        verify(target, self.source, "cpp", "core")
+        with self.assertRaises(ValueError):
+            verify(target, self.source, "cpp", "full")
+        target.write_bytes(b"out")
+        with self.assertRaises(ValueError):
+            verify(target, self.source, "cpp", "core")
+        target.write_bytes(b"output")
+        self.save("Outro texto.")
+        with self.assertRaises(ValueError):
+            verify(target, self.source, "cpp", "core")
+        self.save("Pai.")
+        manifest = json.loads(sidecar(target).read_text())
+        manifest["settings"]["models"] = {"other": "sha"}
+        sidecar(target).write_text(json.dumps(manifest))
+        with self.assertRaises(ValueError):
+            verify(target, self.source, "cpp", "core")
+
 
 if __name__ == "__main__":
     unittest.main()

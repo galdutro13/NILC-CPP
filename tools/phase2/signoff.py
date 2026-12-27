@@ -15,6 +15,7 @@ import sys
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from provenance import verify
 from trial import CORE, D, Q, digest
 
 
@@ -63,6 +64,8 @@ def main():
         ref = data / f"{label}.ref"
         if not ref.is_file():
             raise FileNotFoundError(f"complete .ref required for {label}")
+        originals = verify(ref, inp, "python", "core")
+        native = verify(out, inp, "cpp", "core")
         ids = pq.read_table(inp, columns=["document_id"], use_threads=False)[0]
         keys = set(ids.to_pylist())
         if (
@@ -130,6 +133,11 @@ def main():
                 c[key] += int(row[key])
             c["max_abs"] = max(c["max_abs"], float(row["max_abs"]))
             discrepant += int(row["divergent"])
+        # Do not publish a report if inputs changed during the comparison.
+        if originals != verify(ref, inp, "python", "core") or native != verify(
+            out, inp, "cpp", "core"
+        ):
+            raise ValueError("inputs changed during signoff")
         with (data / "phase2" / f"{run}.diff").open() as diff:
             changed = sum(1 for _ in diff)
         if bool(discrepant) != bool(result.returncode) or bool(discrepant) != bool(
@@ -146,6 +154,8 @@ def main():
                 "different_cells": discrepant,
                 "input_sha256": digest(inp),
                 "original_sha256": digest(ref),
+                "original_manifest": originals,
+                "result_manifest": native,
                 "result_sha256": digest(out),
             }
         )

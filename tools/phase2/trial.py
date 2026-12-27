@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import csv
 import fcntl
-import hashlib
 import json
 import os
 import pathlib
@@ -19,16 +18,13 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from provenance import digest, inventory, seal, sidecar, verify
+
 pa.set_cpu_count(2)
 D = pathlib.Path(os.environ["D"])
 Q = pathlib.Path(os.environ.get("Q", D / "phase2"))
 CORE = sorted(pathlib.Path("tools/core").read_text().strip().split(","))
 assert len(set(CORE)) == len(CORE) == 145
-
-
-def digest(path):
-    with path.open("rb") as f:
-        return hashlib.file_digest(f, "sha256").hexdigest()
 
 
 def compare(source, baseline, output, label=None, *, metrics=CORE):
@@ -102,7 +98,11 @@ def trial(args, fold, rep, *, profile="core", preview=False):
     stamp = Q / "state" / label
     out = Q / "out" / label
     baseline = Q / "out" / f"{args.against}-{fold}"
-    if not preview and args.freeze and baseline.exists():
+    if (
+        not preview
+        and args.freeze
+        and (baseline.exists() or sidecar(baseline).exists())
+    ):
         raise FileExistsError(baseline)
     if not preview and not baseline.exists() and not args.freeze:
         raise FileNotFoundError(baseline)
@@ -168,6 +168,11 @@ def trial(args, fold, rep, *, profile="core", preview=False):
         "extra": json.dumps(settings, sort_keys=True),
         "load1": os.getloadavg()[0],
     }
+    if not args.freeze:
+        previous = verify(baseline, inp, "cpp", profile)
+    else:
+        resources = inventory(args.models)
+        index_sha = digest(args.index) if args.index else None
     if devices:
         # Utilization reports a trailing interval. A finished trial can
         # still contribute a busy sample after it has freed all memory.
@@ -211,10 +216,28 @@ def trial(args, fold, rep, *, profile="core", preview=False):
     if code:
         print(raw[-1000:])
         raise RuntimeError("extract failed")
+    if digest(exe) != record["binary_sha256"] or digest(inp) != record["input_sha256"]:
+        raise ValueError("binary or input changed during trial")
     if args.freeze:
-        out.rename(baseline)
+        if resources != inventory(args.models) or (
+            args.index and digest(args.index) != index_sha
+        ):
+            raise ValueError("model resources changed during trial")
+        n, diff = compare(inp, out, out, label, metrics=metrics)
+        os.link(out, baseline)
+        out.unlink()
         out = baseline
-    n, diff = compare(inp, baseline, out, label, metrics=metrics)
+        seal(
+            out,
+            inp,
+            "cpp",
+            profile,
+            {**record, "models": resources, "index": index_sha, "command": cmd},
+        )
+    else:
+        n, diff = compare(inp, baseline, out, label, metrics=metrics)
+        if previous != verify(baseline, inp, "cpp", profile):
+            raise ValueError("baseline changed during trial")
     m = re.search(r"resources (\S+) (\S+) (\S+)", raw)
     user, sys, rss = map(float, m.groups())
     find = lambda key: (

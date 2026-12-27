@@ -24,6 +24,7 @@ def main(work):
         "tools/metrics.py",
         "tools/phase2/signoff.py",
         "tools/phase2/trial.py",
+        "tools/phase2/provenance.py",
         "tools/phase2/query_errors.py",
     ]
     for name in files:
@@ -36,6 +37,7 @@ def main(work):
         path.mkdir(parents=True)
     os.environ.update(D=str(work), Q=str(work / "phase2"))
     os.chdir(work)
+    from provenance import digest, seal, sidecar
     from trial import CORE, compare
 
     src = data / "sample.parquet"
@@ -63,6 +65,9 @@ def main(work):
 
     def check(label, expected, entries, twice=False, proof=False):
         oracle.write_text("".join(json.dumps(row) + "\n" for row in entries))
+        for output, producer in ((oracle, "python"), (cpp, "cpp")):
+            sidecar(output).unlink(missing_ok=True)
+            seal(output, src, producer, "core", {"input_sha256": digest(src)})
         result = subprocess.run(
             [
                 sys.executable,
