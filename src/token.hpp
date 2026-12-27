@@ -33,8 +33,7 @@ struct Token : FunctionWord {
   bool operator==(const Token &) const = default;
 };
 // These quantities depend only on the model's lowercased vocabulary ID
-// and the POS label. In particular, the case-sensitive hypernym lookup
-// is deliberately kept out of this cache.
+// and the POS label.
 struct TaggedFeatures {
   double brwac;
   uint32_t psy, stem;

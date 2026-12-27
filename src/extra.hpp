@@ -44,7 +44,7 @@ struct Extra {
     }
     lap.mark(Detail::Pattern);
   }
-  void add(const Lexicon &l, Vocabulary &vocab, uint32_t id,
+  void add(Vocabulary &vocab, uint32_t id,
            const lexical::Word &row, const string &raw, const Token &word,
            const PartOfSpeech &tag, const TaggedFeatures &features) {
     bool noun = tag.noun, pro = tag.pronoun, cw = tag.content;
@@ -78,11 +78,9 @@ struct Extra {
     auto stemId = features.stem ? vocab.known(features.stem) : id;
     ov[1].add(vocab.types[stemId].overlap[1], sentenceId);
     ov[2].add(vocab.types[id].overlap[2], sentenceId);
-    if (tag.verbal) {
-      int x = raw == word.form ? row.hypernyms : l.index[raw].hypernyms;
-      if (x >= 0)
-        hyp.add(x);
-    }
+    // Reuse the normalized lookup. Only a negative level denotes absence.
+    if (tag.verbal && row.hypernyms >= 0)
+      hyp.add(row.hypernyms);
     int i = tag.ambiguity;
     // Per class: all eligible tokens, including missing lemmas. Pooled:
     // only tokens with at least one recorded sense in this class.

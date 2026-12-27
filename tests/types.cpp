@@ -15,6 +15,9 @@ int main() {
   for (const auto *label : {"VAUX", "PCP", "PDEN", "PU"})
     if (PartOfSpeech(label).ambiguity < 4)
       return 6;
+  if (!PartOfSpeech("V").verbal || !PartOfSpeech("PCP").verbal ||
+      PartOfSpeech("VAUX").verbal)
+    return 7;
   mt19937 gen(20261223);
   for (unsigned doc = 0; doc < 500; ++doc) {
     Vocabulary v;

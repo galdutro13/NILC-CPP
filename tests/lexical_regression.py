@@ -74,6 +74,22 @@ class Lexical(unittest.TestCase):
             self.assertEqual(rows[i]["simple_word_ratio"], 0)
         self.assertEqual(rows[1]["simple_word_ratio"], 1)
 
+    def test_hypernyms(self):
+        with (self.models / "hyp.tsv").open(encoding="utf8") as f:
+            header = next(f)
+        self.replace("hyp.tsv", header + "dorme\t2\ndormir\t2\nquero\t0\ndormido\t3\n")
+        # Zero participates in the mean. The missing verb does not.
+        rows = self.scores(
+            [
+                "Dorme cedo.",
+                "DORME cedo.",
+                "Quero dormir.",
+                "Procuro dormir.",
+                "Ele tem dormido.",
+            ]
+        )
+        self.assertEqual([r["hypernyms_verbs"] for r in rows], [2, 2, 1, 2, 3])
+
     def test_ambiguity(self):
         policy = (self.models / "delaf.tsv").open(encoding="utf8")
         with policy:

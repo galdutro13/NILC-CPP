@@ -30,6 +30,21 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    21: [
+        (s, dict(hypernyms_verbs=score))
+        for s, score in [
+            ("Dorme cedo.", 2),
+            ("dorme cedo.", 2),
+            ("DORME cedo.", 2),
+            ("Quero dormir.", 1),
+            ("quero dormir.", 1),
+            ("Procuro dormir.", 1.5),
+            ("Quero.", 0),
+            ("Ele tem dormido.", 1),
+            ("Ele foi amado.", 0.5),
+            ("O pai.", 0),
+        ]
+    ],
     16: [
         (s, dict(nouns_ambiguity=by_noun, content_words_ambiguity=covered))
         for s, by_noun, covered in [
