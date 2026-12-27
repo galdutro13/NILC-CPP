@@ -121,11 +121,10 @@ struct Lexicon : Dictionaries {
             "-vos", "-os", "-los", "-as", "-nas", "-las", "-lhe", "-lhes"})
         t.suffix |= raw.ends_with(e);
     }
-    if (!raw.empty() &&
-        (raw.back() == 'o' || raw.back() == 'a' || raw.back() == 'm'))
+    if (!w.empty() && (w.back() == 'o' || w.back() == 'a' || w.back() == 'm'))
       for (auto e :
            {"mento", "ção", "agem", "ura", "são", "ncia", "dela", "ria"})
-        t.abstract += raw.ends_with(e);
+        t.abstract += w.ends_with(e);
     static const Regex dash(R"(^[—–―-]+$)");
     t.skip =
         raw == "&" || ((!raw.empty() && (raw[0] == '-' || raw[0] == '\xe2')) &&

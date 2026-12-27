@@ -30,6 +30,32 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    22: [
+        *[
+            (s, dict(abstract_nouns_ratio=0.5, noun_ratio=0.5))
+            for s in [
+                "O PENSAMENTO.",
+                "A CRIAÇÃO.",
+                "A GARAGEM.",
+                "A LEITURA.",
+                "A DECISÃO.",
+                "A INFÂNCIA.",
+                "A RISADELA.",
+                "A ALEGRIA.",
+                "O pensamento.",
+                "A criação.",
+                "A alegria.",
+                "A RISAdela.",
+            ]
+        ],
+        ("Eles SÃO felizes.", dict(abstract_nouns_ratio=0, noun_ratio=0)),
+        ("Ele dormiria.", dict(abstract_nouns_ratio=0, noun_ratio=0)),
+        ("A BELEZA.", dict(abstract_nouns_ratio=0, noun_ratio=0.5)),
+        (
+            "O PENSAMENTO e a criação.",
+            dict(abstract_nouns_ratio=2 / 5, noun_ratio=2 / 5),
+        ),
+    ],
     8: [
         (
             s,
