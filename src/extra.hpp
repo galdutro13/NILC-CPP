@@ -84,9 +84,12 @@ struct Extra {
         hyp.add(x);
     }
     int i = tag.ambiguity;
-    if (features.ambiguity >= 0) {
+    // Per class: all eligible tokens, including missing lemmas. Pooled:
+    // only tokens with at least one recorded sense in this class.
+    if (i < 4) {
       amb[i].add(features.ambiguity);
-      amb[4].add(features.ambiguity);
+      if (features.ambiguity)
+        amb[4].add(features.ambiguity);
     }
   }
   void finish() {

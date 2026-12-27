@@ -74,6 +74,56 @@ class Lexical(unittest.TestCase):
             self.assertEqual(rows[i]["simple_word_ratio"], 0)
         self.assertEqual(rows[1]["simple_word_ratio"], 1)
 
+    def test_ambiguity(self):
+        policy = (self.models / "delaf.tsv").open(encoding="utf8")
+        with policy:
+            header = next(policy)
+        covered = {
+            "V": ("Verbo", "canta"),
+            "N": ("Substantivo", "gato"),
+            "A": ("Adjetivo", "bonito"),
+            "ADV": ("Advérbio", "ontem"),
+        }
+        forms = [("N", "ana"), ("ADV", "daí"), ("ADV", "também"), ("V", "chamado")]
+        # The extra senses make an erroneous inclusion observable.
+        self.replace(
+            "tep.tsv",
+            "".join(f"{w}\t{pos}\t4\n" for pos, w in covered.values())
+            + "".join(f"{w}\t{covered[tag][0]}\t10\n" for tag, w in forms),
+        )
+        cases = [
+            ("Ele canta e corre.", "verbs", 2, 4),
+            ("O gato e o pai.", "nouns", 2, 4),
+            ("O gato é bonito e feliz.", "adjectives", 2, 4),
+            ("Ele chegou ontem e hoje.", "adverbs", 2, 4),
+            ("Ana e Pedro.", "nouns", 5, 10),
+            ("Daí ele saiu.", "adverbs", 10, 10),
+            ("Ele também saiu.", "adverbs", 0, 0),
+            ("Ele foi chamado.", "verbs", 0, 0),
+            ("Ana e Pedro. Ele canta e corre. Ele canta e corre.", "verbs", 2, 6),
+        ]
+        for missing in (True, False):
+            lemmas = [(tag, w) for tag, (_, w) in covered.items()] + forms
+            if not missing:
+                lemmas += [
+                    ("V", "corre"),
+                    ("N", "pai"),
+                    ("A", "feliz"),
+                    ("ADV", "hoje"),
+                    ("N", "pedro"),
+                ]
+            self.replace(
+                "delaf.tsv",
+                header + "".join(f"{w}\t{tag}\t{w}\t1\n" for tag, w in lemmas),
+            )
+            results = self.scores([c[0] for c in cases])
+            for (text, name, by_class, overall), row in zip(
+                cases, results, strict=True
+            ):
+                with self.subTest(text=text, missing=missing):
+                    self.assertEqual(row[name + "_ambiguity"], by_class)
+                    self.assertEqual(row["content_words_ambiguity"], overall)
+
     def test_scores(self):
         names = "casa gato escola livro mesa janela mãe lua sol árvore cavalo pai flor".split()
         values = [-1, 2.5, 4, 5.5, 7, 10, 1]

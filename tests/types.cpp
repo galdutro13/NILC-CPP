@@ -3,8 +3,18 @@
 using namespace std;
 #include "aggregate.hpp"
 #include "types.hpp"
+#include "tag.hpp"
 
 int main() {
+  if (PartOfSpeech("V").ambiguity != 0 || PartOfSpeech("N").ambiguity != 1 ||
+      PartOfSpeech("NPROP").ambiguity != 1 ||
+      PartOfSpeech("ADJ").ambiguity != 2 ||
+      PartOfSpeech("ADV").ambiguity != 3 ||
+      PartOfSpeech("PREP+ADV").ambiguity != 3)
+    return 5;
+  for (const auto *label : {"VAUX", "PCP", "PDEN", "PU"})
+    if (PartOfSpeech(label).ambiguity < 4)
+      return 6;
   mt19937 gen(20261223);
   for (unsigned doc = 0; doc < 500; ++doc) {
     Vocabulary v;

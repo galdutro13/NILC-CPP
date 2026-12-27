@@ -30,6 +30,19 @@ LEXICAL = fractions(
 )
 
 CASES = {
+    16: [
+        (s, dict(nouns_ambiguity=by_noun, content_words_ambiguity=covered))
+        for s, by_noun, covered in [
+            ("casa", 4, 4),
+            ("casa e gatinho", 2, 4),
+            ("casa casa florpz", 8 / 3, 4),
+            ("dia e zxy", 1, 2),
+            ("O dia e o florpz.", 1, 2),
+            ("O gato e o gatinho.", 0, 0),
+            ("zxy", 0, 0),
+            ("...", 0, 0),
+        ]
+    ],
     7: [
         (
             "mamãe abafador",
