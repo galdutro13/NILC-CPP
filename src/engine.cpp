@@ -14,7 +14,7 @@
 #include <python/score_sentence.hh>
 #include "nilc/engine.hpp"
 #include "index.hpp"
-#include <bits/stdc++.h>
+#include "standard.hpp"
 #include <json-c/json.h>
 #include <unicode/locid.h>
 #include <unicode/uchar.h>

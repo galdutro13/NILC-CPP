@@ -1,5 +1,6 @@
 #include <unicode/unistr.h>
-#include <bits/stdc++.h>
+#include <random>
+#include "standard.hpp"
 using namespace std;
 using Result = map<string, double>;
 #include "aggregate.hpp"

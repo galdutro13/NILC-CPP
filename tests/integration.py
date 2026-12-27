@@ -97,6 +97,10 @@ with tempfile.TemporaryDirectory(dir=root / "state") as wd:
         src,
         row_group_size=1,
     )
-    run(src, dst, "--prefetch", "1", success=False)
+    # The first batch is valid. A failure in the second must not publish it.
+    run(src, dst, "--batch-size", "1", "--prefetch", "1", success=False)
+    assert not dst.exists()
+    pq.write_table(pa.table({"document_id": ["a"], "text": [123]}), src)
+    run(src, dst, success=False)
     assert not dst.exists()
 print("integration ok")

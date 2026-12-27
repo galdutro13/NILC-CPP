@@ -2,7 +2,8 @@
 #include <immintrin.h>
 #endif
 #pragma once
-#include <bits/stdc++.h>
+#include <random>
+#include "standard.hpp"
 #include "index.hpp"
 #include "conditioning.hpp"
 using namespace std;

@@ -31,7 +31,7 @@ def digest(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def compare(source, baseline, output, label=None):
+def compare(source, baseline, output, label=None, *, metrics=CORE):
     """Check every row, column and value. Null, +/-infinity and NaN are distinct."""
     ids = pq.read_table(source, columns=["document_id"], use_threads=False)[0]
     if ids.null_count or not len(ids):
@@ -39,15 +39,15 @@ def compare(source, baseline, output, label=None):
     files = [pq.read_table(path, use_threads=False) for path in (baseline, output)]
     for table in files:
         if (
-            table.column_names != ["document_id", *CORE]
-            or any(table.schema.field(k).type != pa.float64() for k in CORE)
+            table.column_names != ["document_id", *metrics]
+            or any(table.schema.field(k).type != pa.float64() for k in metrics)
             or not ids.equals(table[0])
         ):
             raise ValueError("schema, length or order mismatch")
     differences = {}
     diagnostics = []
     summaries = []
-    for name in CORE:
+    for name in metrics:
         a, b = [table[name] for table in files]
         x, y = a.to_numpy(), b.to_numpy()
         null_a, null_b = a.is_null().to_numpy(), b.is_null().to_numpy()
@@ -86,7 +86,15 @@ def accelerators():
     return {k.strip(): [float(s) for s in v] for k, *v in csv.reader(raw.splitlines())}
 
 
-def trial(args, fold, rep):
+def trial(args, fold, rep, *, profile="core", preview=False):
+    if profile == "core":
+        metrics = CORE
+    elif profile == "full":
+        metrics = sorted(pathlib.Path("tools/profile").read_text().strip().split(","))
+        if len(set(metrics)) != 152 or len(metrics) != 152:
+            raise ValueError("invalid full profile")
+    else:
+        raise ValueError(profile)
     exe = pathlib.Path(args.exe)
     inp = D / "data" / (fold + ".parquet")
     devices = args.devices.split(",") if args.devices else []
@@ -94,9 +102,9 @@ def trial(args, fold, rep):
     stamp = Q / "state" / label
     out = Q / "out" / label
     baseline = Q / "out" / f"{args.against}-{fold}"
-    if args.freeze and baseline.exists():
+    if not preview and args.freeze and baseline.exists():
         raise FileExistsError(baseline)
-    if not baseline.exists() and not args.freeze:
+    if not preview and not baseline.exists() and not args.freeze:
         raise FileNotFoundError(baseline)
     cpu = args.cpus or f"2-{max(3, 1 + args.threads)}"
     cmd = [
@@ -108,7 +116,7 @@ def trial(args, fold, rep):
         "--threads",
         str(args.threads),
         "--profile",
-        "core",
+        profile,
         "--models",
         str(args.models),
         "--input",
@@ -126,6 +134,8 @@ def trial(args, fold, rep):
         cmd += ["--span-solver", args.span_solver]
     if devices:
         cmd += ["--devices", args.devices]
+    if preview:
+        return cmd
     env = os.environ.copy()
     if not args.quiet:
         env["NILC_TIMING"] = "1"
@@ -204,7 +214,7 @@ def trial(args, fold, rep):
     if args.freeze:
         out.rename(baseline)
         out = baseline
-    n, diff = compare(inp, baseline, out, label)
+    n, diff = compare(inp, baseline, out, label, metrics=metrics)
     m = re.search(r"resources (\S+) (\S+) (\S+)", raw)
     user, sys, rss = map(float, m.groups())
     find = lambda key: (
@@ -226,7 +236,7 @@ def trial(args, fold, rep):
         rss_KiB=int(rss),
         cli_s=elapsed,
         loaded_rate=round(n / (elapsed - startup), 3) if startup is not None else None,
-        compared=0 if args.freeze else n * len(CORE),
+        compared=0 if args.freeze else n * len(metrics),
         different=sum(diff.values()),
         sampled=int(args.sample),
     )
@@ -268,6 +278,7 @@ def trial(args, fold, rep):
         raise SystemExit(1)
     if not diff and not args.freeze and not args.keep:
         out.unlink()
+    return record
 
 
 if __name__ == "__main__":

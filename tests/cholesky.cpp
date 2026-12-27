@@ -2,7 +2,7 @@
 #include "cholesky.hpp"
 int main(int argc, char **argv) {
 #ifndef __AVX512F__
-  return 0;
+  return 77;
 #else
   bool timing = argc > 1 && string_view(argv[1]) == "--time";
   if (timing)

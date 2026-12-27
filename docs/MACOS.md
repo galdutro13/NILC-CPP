@@ -1,0 +1,94 @@
+# NILC-CPP nativo para macOS em Apple Silicon
+
+Com os modelos exportados, o Mac compila e executa a biblioteca C++23, a indexação e a CLI Parquet em ARM64. O perfil `core` oferece 145 métricas e o `full` inclui as sete métricas sintáticas adicionais. A preparação dos modelos segue o [procedimento original](../README.md#preparação-local). Eles não acompanham o repositório.
+
+## Compilar
+
+Abra um terminal ARM64 na raiz do projeto. Use as Command Line Tools do Xcode, Homebrew nativo e Python ARM64. O exemplo usa `uv` para isolar as ferramentas. Em um ambiente já preparado, basta ativá-lo e executar os dois últimos comandos.
+
+```bash
+brew install libomp lapack icu4c json-c pcre2
+uv venv --python 3.13 build/venv
+source build/venv/bin/activate
+uv pip install 'cmake>=3.25,<4' ninja pyarrow==21.0.0 numpy
+bash tools/build_macos.sh
+cmake --build build/mac --target nilc-text
+```
+
+O [script](../tools/build_macos.sh) usa `D` para a pasta de trabalho (padrão `$PWD/build`), `BUILD_DIR` para os binários (padrão `$D/mac`) e `PY` para o interpretador (padrão `python3`). Se necessário, baixa KenLM 0.3.0 e confere o SHA-256 antes da extração. Para usar fontes já disponíveis, defina `KENLM` com o caminho absoluto da árvore original. O CMake trabalha em uma cópia privada.
+
+A CLI usa as bibliotecas nativas Arrow e Parquet do PyArrow 21. Mantenha a pasta do ambiente Python no lugar, mesmo ao executar a CLI sem ativá-lo. O executável não inicia o interpretador. Após mover a pasta ou trocar de arquitetura, use um novo `BUILD_DIR` e recompile.
+
+## Usar a biblioteca
+
+O exemplo [nilc-text](../examples/text.cpp) lê todo o texto da entrada padrão como um documento UTF-8 e escreve 152 linhas com o nome e o valor de cada métrica separados por tabulação.
+
+```bash
+printf '%s' 'O gato preto dorme no sofá. A menina lê um livro.' |
+  OMP_NUM_THREADS=2 build/mac/nilc-text build/models
+```
+
+No teste local, o resultado inclui `words = 11`, `sentences = 2` e `flesch = 104.81614`. Para integrar a [API](../include/nilc/engine.hpp) em outro alvo CMake, vincule-o a `nilc` com `target_link_libraries(meu_programa PRIVATE nilc)`. Reutilize a instância entre lotes.
+
+```cpp
+#include <nilc/engine.hpp>
+
+nilc::Engine engine("build/models", {}, nilc::Profile::core);
+auto rows = engine.process_batch({"O gato dorme.", "A menina lê."});
+double words = rows.at(0).at("words");
+```
+
+Para distinguir erros de consulta de NaNs aritméticos, chame `nilc::is_query_error` antes de testar `std::isnan`. O método `process_dense` recebe vistas dos textos e devolve nomes de colunas e valores contíguos por linha.
+
+## Processar Parquet
+
+Coloque os modelos em `build/models`. A entrada deve conter as colunas UTF-8 não nulas `document_id` e `text`. O exemplo pressupõe os 12 textos oficiais em `build/data/official.parquet`. Para produzir uma entrada própria, use o mesmo esquema.
+
+```bash
+bin=build/mac/nilc-cpp
+run=$(mktemp -d build/mac/run-XXXXXXXX)
+"$bin" index --models build/models --output "$run/local.idx"
+"$bin" extract --profile full --threads 4 --models build/models \
+  --index "$run/local.idx" --input build/data/official.parquet \
+  --output "$run/official-full.parquet"
+```
+
+Use um nome novo para cada saída. O índice é opcional e pertence à combinação local de modelos e biblioteca padrão C++. Gere-o no Mac, pois as verificações usam `std::hash`. Para processar sem índice, omita a chamada a `index` e o argumento `--index`. A publicação atômica exige um volume com suporte a links físicos.
+
+## Dependências numéricas e testes
+
+O [CMake para macOS](../cmake/macOS.cmake) usa BLAS e LAPACK LP64 do Netlib via Homebrew. O Accelerate produziu diferenças em `lsa_span_mean` e `lsa_span_std` nos casos `switch` e `empty-first`, próximos da transição de 300 sentenças. Netlib 3.12.1 reproduziu os resultados do binário Linux ARM64 anterior nos casos testados. O porte utiliza os caminhos portáveis já disponíveis, com OpenMP e sem CUDA.
+
+Para a suíte completa, além dos modelos, forneça `build/data/official.parquet` e `build/data/official.ref` (JSON por linha com `id` e `values`). Os testes de Cholesky específicos de AVX-512 aparecem como ignorados em ARM64.
+
+```bash
+source build/venv/bin/activate
+ctest --test-dir build/mac --output-on-failure
+file build/mac/nilc-cpp build/mac/nilc-text
+otool -L build/mac/nilc-cpp
+```
+
+Para testar a equivalência entre sistemas, use o [comparador](../tests/portability.py) da árvore atual em ambos. No sistema original, selecione o executável anterior ao porte e crie uma referência em pasta nova. Transfira essa pasta e os mesmos recursos para o Mac. Não copie o índice. Os comandos usam caminhos relativos à raiz e assumem o ambiente Python ativado.
+
+```bash
+# Sistema original, com NILC_CLI apontando para o binário anterior
+export D="$PWD/build"
+python tests/portability.py "$D/pre-port" --freeze
+
+# Mac, após copiar os controles
+export D="$PWD/build" NILC_CLI="$PWD/build/mac/nilc-cpp"
+python tests/portability.py "$D/pre-port"
+```
+
+A comparação confere os hashes das entradas e dos modelos, a ordem dos documentos, o esquema, as máscaras de nulos e os valores publicados, sem arredondamento adicional. Ela cobre os dois perfis com e sem índice, usando ainda 53 casos sintéticos. A suíte de integração confere os textos oficiais com a referência do NILC-Metrix.
+
+## Validação local do porte
+
+Ambiente verificado em macOS 27.3 ARM64, Apple Clang 21, CMake 3.31.10, Ninja 1.13.2, libomp 23.1.8, ICU 79.1, KenLM 0.3.0 e PyArrow 21.0.0. A referência foi a revisão `c5469af` em Linux ARM64, com BLAS ordenada desativada. Os arquivos locais `hyp.tsv`, `tep.tsv` e `lx.model` diferiam em SHA-256 da captura histórica publicada. Ambas as execuções usaram a mesma captura local.
+
+| Entradas | Valores em core | Valores em full | Diferenças com e sem índice |
+| --- | ---: | ---: | ---: |
+| 12 oficiais | 1.740 | 1.824 | 0 |
+| 53 sintéticas | 7.685 | 8.056 | 0 |
+
+Esses números descrevem os casos avaliados. A comparação de desempenho em Linux x86-64 e CUDA requer o [ensaio no servidor](BENCHMARK_LINUX.md).

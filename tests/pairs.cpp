@@ -1,4 +1,5 @@
-#include <bits/stdc++.h>
+#include <random>
+#include "standard.hpp"
 using namespace std;
 using Vec = array<double, 300>;
 #include "aggregate.hpp"

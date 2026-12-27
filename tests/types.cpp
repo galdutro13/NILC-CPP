@@ -1,4 +1,5 @@
-#include <bits/stdc++.h>
+#include <random>
+#include "standard.hpp"
 using namespace std;
 #include "aggregate.hpp"
 #include "types.hpp"

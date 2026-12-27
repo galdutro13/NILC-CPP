@@ -4,6 +4,12 @@ Biblioteca C++23 e CLI para extrair métricas linguísticas do português de doc
 
 Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o relatório da fase 2 em [PDF](reports/phase2/RELATORIO.pdf), [HTML](reports/phase2/RELATORIO.html) ou [Markdown](reports/phase2/RELATORIO.md) e o [diário de validação e desempenho](reports/phase2/PROGRESSO.md). Modelos, textos e saídas individuais ficam no diretório privado de trabalho.
 
+## macOS em Apple Silicon
+
+A [compilação nativa ARM64](docs/MACOS.md) usa Apple Clang, OpenMP e Netlib. Com modelos já exportados, a biblioteca e a CLI executam os perfis `core` e `full` sem Docker. Para analisar um texto diretamente pelo terminal, consulte o [exemplo da API](examples/text.cpp). As instruções de preparação e medição abaixo descrevem o ambiente Linux.
+
+O [protocolo de comparação no Linux](docs/BENCHMARK_LINUX.md) mede a versão anterior e a candidata separadamente em CPU x86-64 e GPU NVIDIA. Os resultados históricos a seguir antecedem o porte.
+
 ## Resultado da fase 2
 
 Na captura do léxico posterior à manutenção, as 145 métricas coincidiram com o NILC-Metrix em [60.139 textos reais](reports/phase2/extended.json) e [77 casos sintéticos](reports/phase2/synthetic-final.json). A correspondência é empírica e exige os mesmos recursos em ambas as implementações. Consulte as [contagens por métrica](reports/phase2/extended.csv) e os [tempos de ponta a ponta](reports/phase2/benchmarks.csv).

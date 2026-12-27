@@ -12,19 +12,21 @@ namespace {
 using namespace nilc;
 void require(bool ok) {
   if (!ok)
-    throw std::runtime_error("core API consistency failure");
+    throw std::runtime_error("API consistency failure");
 }
 void compare(const std::vector<Result> &expected, const DenseBatch &batch) {
   require(expected.size() == batch.rows);
-  require(batch.names.size() == 145);
-  require(batch.values.size() == 145 * batch.rows);
+  const auto width = batch.names.size();
+  require(width == 145 || width == 152);
+  require(batch.values.size() == width * batch.rows);
   for (size_t i = 0; i < batch.rows; ++i) {
     const Result &row = expected.at(i);
-    require(row.size() == 145);
+    require(row.size() == width);
     size_t col = 0;
     for (auto &[name, value] : row) {
       require(name == batch.names.at(col));
-      auto x = batch.values.at(i * 145 + col++);
+      auto x = batch.values.at(i * width + col++);
+      require(is_query_error(value) == is_query_error(x));
       require(value == x || (std::isnan(value) && std::isnan(x)));
     }
   }
@@ -33,7 +35,9 @@ void compare(const std::vector<Result> &expected, const DenseBatch &batch) {
 
 int main(int argc, char **argv) try {
   if (argc < 2 || argc > 3)
-    throw std::runtime_error("test-api MODELS [DEVICE]");
+    throw std::runtime_error("test-api MODELS [DEVICE|--full]");
+  const bool full = argc == 3 && std::string_view(argv[2]) == "--full";
+  const auto profile = full ? Profile::full : Profile::core;
   std::vector<std::string> data = {"",
                                    "Eu.",
                                    "O gato viu a menina.\n\nEla voltou.",
@@ -45,6 +49,8 @@ int main(int argc, char **argv) try {
   for (int i = 0; i < 32; i++)
     data.emplace_back("A casa fica perto da escola. Há " + std::to_string(i) +
                       " livros na mesa.");
+  constexpr char embedded[] = "A ca\0sa é boa.";
+  data.emplace_back(embedded, sizeof(embedded) - 1);
   // A string_view can refer to an interior region of an input buffer.
   // Leave nonzero data immediately after every view.
   std::vector<std::string> buffers;
@@ -57,12 +63,17 @@ int main(int argc, char **argv) try {
   std::vector<Result> expected;
   omp_set_num_threads(2);
   {
-    Engine first(argv[1], {}, Profile::core);
+    Engine first(argv[1], {}, profile);
     expected = first.process_batch(data, &diagnostics);
     require(diagnostics.size() == data.size());
-    require(std::all_of(diagnostics.begin(), diagnostics.end(), [](auto d) {
-      return !d.lx_trees && !d.lx_omitted && !d.lx_max_tokens;
-    }));
+    require(expected.front().size() == (full ? 152 : 145));
+    require(is_query_error(expected.back().at("cw_freq")));
+    if (full)
+      require(diagnostics.at(2).lx_trees > 0);
+    else
+      require(std::all_of(diagnostics.begin(), diagnostics.end(), [](auto d) {
+        return !d.lx_trees && !d.lx_omitted && !d.lx_max_tokens;
+      }));
     require(expected.front().at("words") == 0);
     require(expected.at(2).at("sentences") == 2);
     auto empty = first.process_dense({}, &diagnostics);
@@ -74,9 +85,9 @@ int main(int argc, char **argv) try {
   }
   // Exercise worker-local caches across engine destruction and recreation.
   std::vector<int> devices;
-  if (argc == 3)
+  if (argc == 3 && !full)
     devices.push_back(std::stoi(argv[2]));
-  Engine second(argv[1], devices, Profile::core);
+  Engine second(argv[1], devices, profile);
   omp_set_num_threads(3);
   compare(expected, second.process_dense(views, &diagnostics));
   require(diagnostics.size() == views.size());
@@ -85,7 +96,7 @@ int main(int argc, char **argv) try {
           second.process_dense(view));
   require(second.process_batch({}, &diagnostics).empty() &&
           diagnostics.empty());
-  std::cout << "core API ok\n";
+  std::cout << (full ? "full" : "core") << " API ok\n";
 } catch (const std::exception &e) {
   std::cerr << e.what() << "\n";
   return 1;
