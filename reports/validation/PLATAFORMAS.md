@@ -10,6 +10,18 @@ Usamos um Apple M5 com 32 GB, quatro núcleos de desempenho e seis de eficiênci
 - No [teste de texto](../../tests/text_cli.py), a API acionada por documento reproduziu 10.184 estados e valores da CLI Parquet em 67 entradas. Foram 9.357 números, 781 casos de erro de consulta, 36 ausências, dois NaN, dois nulos derivados de NaN e seis erros sintáticos. São casos dirigidos, inclusive entradas degeneradas, e não estimativas de prevalência no corpus.
 - Na [reexecução integral](revalidate-96b2be6.json) dos 1.200 documentos do Carolina nos dois perfis, os seis arquivos de B permaneceram idênticos. O teste de [reexportação](reexport.json) cobre separadamente um segundo pacote de modelos e a rejeição de índices incompatíveis.
 
+### Conferência da API em um único lote
+
+Reunimos os três painéis de comprimento do Carolina em uma só chamada por perfil, com os 1.200 documentos na ordem inversa do sorteio. A biblioteca de `96b2be6` usou o índice da candidata. O [controle da API densa](api-sample.json) comparou as posições da matriz com as respostas da CLI, sem arredondamento adicional.
+
+| Comparação | Threads da API | Posições iguais | Divergências |
+| --- | ---: | ---: | ---: |
+| `core` e CLI | 1 | 174.000 | 0 |
+| `full` e CLI | 2 | 182.400 | 0 |
+| Colunas comuns aos perfis na API | 1 e 2 | 174.000 | 0 |
+
+Em `full`, a API identificou exatamente as 12 posições com falha de sintaxe nos dois documentos afetados. Os [testes negativos](../../tests/study.py) preservam o mapa de nulos e trocam o motivo da ausência para verificar se o comparador detecta a mudança. O [roteiro de reprodução](../../docs/CAROLINA.md#conferência-pela-api-em-ordem-inversa) descreve a reordenação e os controles. A prova é funcional e não integra as medições de desempenho.
+
 ### Reprodução dos testes com sanitizadores
 
 Siga a [preparação para macOS](../../docs/MACOS.md) para definir `D`, o diretório do KenLM, os dados oficiais e as dependências. Mantenha os binários instrumentados fora do diretório de medições.

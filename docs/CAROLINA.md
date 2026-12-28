@@ -219,3 +219,17 @@ Várias issues compartilham métricas. Não some as linhas. A mudança total de 
 ## Direção das diferenças entre grupos
 
 `group_means.py` usa exatamente os mesmos grupos padronizados de `strata.py`. Exige valores válidos nas três versões dentro de todo o suporte comum e a trajetória verificada de cada intervenção. Uma ausência dentro do suporte impede o cálculo. Não há exclusão automática de casos. Os dois arquivos produzidos em `analysis/contrastes` podem ser comparados por `cmp` com [as 760 comparações](../reports/validation/carolina/group-means.csv) e [as contribuições](../reports/validation/carolina/group-contributions.csv). A [interpretação](../reports/validation/CONTRASTES.md) separa o sinal observado das limitações de inferência.
+
+## Conferência pela API em ordem inversa
+
+Compile `bench-api` para a candidata segundo o [protocolo pareado](BENCHMARK_CORRECOES.md). Use o índice da própria candidata e a pasta da execução que guarda os três painéis da CLI. Os arquivos de saída têm textos ou dados por documento e devem ficar no espaço privado.
+
+```bash
+python tests/study.py
+python tools/validation/api_sample.py "$W" "$P/build-B/bench-api" "$BM" "$P/B.idx" \
+  "$W/analysis/api-inversa"
+```
+
+O [programa](../tools/validation/api_sample.py) compara cada perfil em uma chamada da matriz densa com um lote de 1.200 documentos na ordem inversa de `main.parquet`. O lote inclui comprimentos variados. Usa uma thread em `core` e duas em `full`. A unidade de comparação continua sendo o mesmo ID, texto e métrica. O programa associa os IDs pela posição dos textos entregues à biblioteca. Confere a ordem das colunas devolvidas pela API e compara cada linha com a do ID correspondente na CLI. O `verified.json` só é gravado se coincidirem as saídas dos dois perfis com seus controles e as 145 colunas comuns entre si.
+
+Nesta amostra só as falhas de análise sintática causaram resultados ausentes em B. Para cada nulo no Parquet da CLI, a representação binária do NaN correspondente na API deve indicar `syntax_error`. Uma indicação de erro de consulta ou de ausência estatística na mesma posição é rejeitada, ainda que o mapa de nulos seja idêntico. Esse critério é específico do sorteio. A [suíte da API](../tests/api.cpp) também exercita textos sem observações elegíveis e as saídas nomeadas. Não use os tempos deste teste funcional como estimativas de desempenho.

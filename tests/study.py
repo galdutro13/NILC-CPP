@@ -13,6 +13,7 @@ import pyarrow as pa
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 
+import api_sample
 import attribution
 import availability
 import boundaries
@@ -31,6 +32,28 @@ import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_syntax_payload_identity(self):
+        missing = np.array([[False, True], [False, False]])
+        names = ["words", "yngve"]
+        scores = np.array([[4.0, np.nan], [2.0, 3.0]])
+
+        def batch(data):
+            return api_sample.Outputs(["doc2", "doc1"], names, data, missing)
+
+        expected = batch(scores)
+        # A missing statistic, lookup failure and parser failure can all
+        # have the same null mask. Only the syntax marker is correct here.
+        for i, payload in enumerate(api_sample.SPECIAL):
+            data = scores.copy()
+            data.view("<u8")[0, 1] = payload
+            if i == 1:
+                result = api_sample.compare(expected, batch(data))
+                self.assertEqual(result["syntax_errors"], 1)
+                self.assertEqual(result["failed_documents"], 1)
+            else:
+                with self.assertRaisesRegex(ValueError, "identity"):
+                    api_sample.compare(expected, batch(data))
+
     def test_paired_expletive_bounds(self):
         known = [(1, 1, 1), (1, 0, 1), (0, 1, 0), (0, 1, 1), (0, 1, 0)]
 
