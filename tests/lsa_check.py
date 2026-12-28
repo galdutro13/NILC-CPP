@@ -11,6 +11,54 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 from lsa_check import evaluate, moments, normalize, projection, signature, vectors
 from lsa_replay import direct, precision, replay
+from rechecks import KINDS, aggregate, decode
+
+
+class ProbeChecks(unittest.TestCase):
+    def row(self, n=24, attempted=1, accepted=1, **overrides):
+        calls = dict.fromkeys(KINDS, (0, 0))
+        calls.update(pairs=(1, 31), span=(1, 2000), quick=(1, 800))
+        calls.update(overrides)
+        fields = [str(x) for k in KINDS for x in calls[k]]
+        return " ".join(["counts", str(n), str(attempted), str(accepted), *fields])
+
+    def test_reject_bad_trace(self):
+        for value in [
+            self.row(23),
+            self.row(attempted=0),
+            self.row(accepted=0, replay=(1, 1)),
+            self.row(pairs=(2, 31)),
+            self.row(span=(0, 0)),
+            self.row(stable=(0, 1)),
+            self.row(solve=(1, -1)),
+            self.row() + " 0",
+        ]:
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                decode(value)
+
+    def test_nested_timers(self):
+        rows = [
+            dict(decode(self.row(22, 0, 0)), band=0),
+            dict(decode(self.row(accepted=0, stable=(1, 600))), band=1),
+            dict(decode(self.row()), band=2),
+            dict(
+                decode(self.row(replay=(1, 500), stable=(1, 450), solve=(2, 300))),
+                band=3,
+            ),
+        ]
+        with self.assertRaisesRegex(ValueError, "empty band"):
+            list(aggregate("B", rows[:-1]))
+        all_rows = {r["kind"]: r for r in aggregate("B", rows) if r["band"] == "all"}
+        self.assertEqual(set(all_rows), set(KINDS))
+        self.assertEqual(all_rows["span"]["sentences"], 94)
+        self.assertEqual(all_rows["quick"]["attempted"], 3)
+        self.assertEqual(all_rows["quick"]["accepted"], 2)
+        self.assertEqual(all_rows["quick"]["calls"], 3)
+        self.assertEqual(all_rows["solve"]["calls"], 2)
+        self.assertEqual(all_rows["solve"]["documents"], 1)
+        self.assertAlmostEqual(all_rows["solve"]["ms_per_call"], 0.00015)
+        self.assertAlmostEqual(all_rows["span"]["thread_cpu_ms"], 0.008)
+        self.assertIsNone(all_rows["mean_replay"]["ms_per_call"])
 
 
 class NumericalChecks(unittest.TestCase):

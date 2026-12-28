@@ -48,3 +48,33 @@ python "$V/lsa_replay.py" "$W" "$BM" "$L" "$W/analysis/matrix" "$L/precision.jso
 ```
 
 Os [testes](../../tests/lsa_check.py) comparam os momentos com a enumeração dos pares ordenados por índice e a projeção com a solução de mínimos quadrados. Incluem sentenças nulas, vetores repetidos, subespaços de posto reduzido, perda de precisão na soma de palavras, promoção de precisão por palavra desconhecida e fronteira de substituição da primeira coluna. Os cálculos estão em [lsa_check.py](../../tools/validation/lsa_check.py) e [lsa_replay.py](../../tools/validation/lsa_replay.py).
+
+## Frequência e custo das verificações numéricas
+
+Além do recálculo independente, instrumentamos cópias temporárias das revisões congeladas A (`9982d77`) e B (`22a1704`). A sonda preservou **174.000 de 174.000 células de `core` em cada lado**, incluindo a ordem e a contagem de sentenças. A teve 826.237 sentenças e B, 830.593. As duas séries [A](carolina/rechecks-A.csv) e [B](carolina/rechecks-B.csv) registram contagens brutas e milissegundos de CPU da thread no macOS ARM64. As faixas de 0 a 3 seguem a [estratificação do Carolina](../../docs/CAROLINA.md), com limites em 213, 2.888 e 90.896 caracteres.
+
+| Operação | Documentos de A / chamadas | Documentos de B / chamadas | CPU de B em ms |
+| --- | ---: | ---: | ---: |
+| Pares globais | 1.200 / 1.200 | 1.200 / 1.200 | 192.472,83 |
+| Segunda avaliação da média em sequências com pelo menos 14 sentenças | 0 / 0 | 0 / 0 | 0 |
+| Caminho direto do desvio | 0 / 0 | 0 / 0 | 0 |
+| Projeção, incluindo verificações internas | 1.200 / 1.200 | 1.200 / 1.200 | 1.923,64 |
+| QR de Householder tentado | 461 / 461 | 461 / 461 | 1.793,02 |
+| Método incremental estável | 995 / 998 | 538 / 538 | 125,31 |
+| Bloco histórico para prefixos em precisão simples | 648 / 1.844 | 0 / 0 | 0 |
+| Repetição por proximidade ao arredondamento | 3 / 3 | 3 / 3 | 61,54 |
+| Reconstrução completa | 0 / 0 | 0 / 0 | 0 |
+| Resolução por DGELSD | 4 / 9 | 1 / 1 | 59,79 |
+| Conferência de uma projeção diferida | 1 / 1 | 1 / 1 | 59,84 |
+
+Em ambos os lados, o QR teve êxito em 460 de 461 tentativas e três das 460 foram recalculadas. Em B, os três casos e a única conferência diferida ocorreram na faixa de 2.889 a 90.896 caracteres. Os 54 documentos acima de 90.896 concentraram 98,77% do tempo de CPU medido no bloco de pares em B. É importante medir separadamente o trabalho nos textos longos. Não se pode atribuir todo esse tempo a um recálculo de segurança.
+
+`single` em A conta entradas no bloco, inclusive o primeiro vetor sem histórico. `stable` em A inclui a passagem restrita aos prefixos simples após o caminho rápido. `std_replay` em A conta `Within::stream`, inclusive a rota de comprimentos distintos, e em B conta `referenceDeviation`. O tempo de `quick` exclui a passagem pela condição quando o QR não foi tentado. `deferred` mede o corpo da conferência, que pode ocorrer depois de `span`. `solve` pode estar dentro de `deferred`, assim como `stable` pode estar dentro de `replay`. **Os tempos são inclusivos e não podem ser somados.** A contagem nula de uma rota indica que ela não foi acionada nestes documentos. Os controles sintéticos continuam necessários.
+
+O [construtor](../../tools/validation/recheck_build.py) verifica os pontos de inserção, usa exportações Git temporárias e registra os hashes da [sonda](../../tools/validation/recheck_probe.hpp), do script e dos binários. O [coletor](../../tools/validation/rechecks.py) retira opções de diagnóstico do ambiente, usa uma thread, lote unitário e leitura síncrona. Confere entradas, saídas originais, recursos, número de registros e correspondência com a execução normal. Os tempos vêm de `CLOCK_THREAD_CPUTIME_ID`, incluem a instrumentação e foram obtidos sob carga concorrente. Reservamos a comparação de vazão para [ensaios pareados sem instrumentação](../../docs/BENCHMARK_CORRECOES.md).
+
+```bash
+python "$V/recheck_build.py" "$KENLM" "$L/bin"
+python "$V/rechecks.py" "$W" "$L/bin" "$L/rechecks" B "$BM"
+python "$V/rechecks.py" "$W" "$L/bin" "$L/rechecks" A "$AM"
+```
