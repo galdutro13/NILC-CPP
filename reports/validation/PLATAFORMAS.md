@@ -59,6 +59,10 @@ Cada linha abrange a portabilidade, a integração, a estabilidade de `core`, a 
 
 Na primeira execução da configuração ARM64 portátil, um indicador de progresso da saída de erros apareceu na mesma linha que um dos 18 marcadores de aprovação. O contador de linhas do controlador leu 17. Repetimos a bateria completa com os dois fluxos unificados antes da captura. Os 18 marcadores foram reconhecidos e o controlador terminou com sucesso.
 
+### Conferência dos textos longos
+
+Em [40 textos longos](EMULACAO.md), a versão anterior apresentou quatro discrepâncias de LSA entre CPUs. A candidata reproduziu os valores de macOS no Linux ARM64 e no Linux x86-64 testados. O NILC-Metrix corrigido confirmou os quatro escores de B em consultas diretas. O ensaio confere os resultados antes das medições de tempo.
+
 ### Reprodução da bateria Linux
 
 Prepare uma pasta `D` com `state`, `models`, `data/official.parquet` e `data/official.ref`. Use o mesmo conjunto de modelos nos dois lados deste teste de portabilidade. Na máquina de referência gere `REF` com o executável `CLI_BASE` de 22a1704. Transfira essa pasta por via privada. Compile a candidata com `-DBUILD_TESTING=ON`, `-DNILC_TEST_ROOT="$D"` e a configuração desejada. `BUILD` aponta para a pasta dos binários. Use o [protocolo de casos dirigidos](../../docs/CONTROLES.md) para gerar `limites.json` e `valores.jsonl` com R. Execute o trecho seguinte a partir de uma árvore que contenha os testes atuais, inclusive [score_limits.py](../../tools/validation/score_limits.py), acrescentado em [49fb385](https://github.com/galdutro13/NILC-CPP/commit/49fb385cc7154c97dd7cf733e199ac31f2a34f11). Use um destino novo para `precision.json`.

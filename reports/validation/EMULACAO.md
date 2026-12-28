@@ -1,0 +1,74 @@
+# O que mudou entre plataformas na #12
+
+**O C++ anterior pode publicar valores diferentes para o mesmo texto em CPUs distintas.** Encontramos o efeito na média e no desvio populacional da projeção LSA, dentro do painel de desempenho `bench-long`. A versão corrigida publicou o mesmo valor nas três plataformas testadas. O painel tem 40 documentos longos separados dos 1.200 usados no estudo principal.
+
+## Divergência na versão anterior
+
+Repetimos as condições de [verificação funcional](../../docs/BENCHMARK_CORRECOES.md) em Linux sobre o mesmo Mac, com duas threads, sem GPU e sem o índice pré-construído. Os executáveis foram compilados no ambiente de destino. O controle original provém de execuções separadas em macOS, uma por revisão. A representa [9982d77](https://github.com/galdutro13/NILC-CPP/tree/9982d77), B representa [6aff89b](https://github.com/galdutro13/NILC-CPP/tree/6aff89b), e o controle de B permanece em [22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a1704).
+
+- **Linux ARM64 virtualizado.** As duas interfaces, duas versões, dois perfis e dois ciclos, de aquecimento e de verificação, reproduziram todas as 95.040 posições esperadas, inclusive os estados de ausência.
+- **Linux x86-64 emulado.** O primeiro aquecimento de A na CLI em `core` falhou. Preservamos esse ensaio. Repetimos a comparação das duas versões fora do cronômetro, exigindo igualdade em cada posição. As quatro combinações de perfil e interface retornaram erro por diferenças na versão anterior. A [saída do diagnóstico](x86-drift-6aff89b.json) também registra os resultados de B.
+
+| Ambiente x86-64 | Posições por versão | Diferenças de A com A no Mac | Diferenças de B com B no Mac |
+| --- | ---: | ---: | ---: |
+| CLI `core` | 5.800 | 4 | 0 |
+| API `core` | 5.800 | 4 | 0 |
+| CLI `full` | 6.080 | 4 | 0 |
+| API `full` | 6.080 | 4 | 0 |
+
+São quatro posições distintas em dois documentos. O conjunto de células alteradas de A para B foi idêntico nas duas plataformas. Seria possível deixar passar o desacordo se o ensaio conferisse apenas quais células mudaram. O verificador confere também os valores dos dois lados.
+
+## Consulta direta ao NILC-Metrix
+
+Os índices da tabela começam em zero e se referem à ordem privada do painel. Consultamos a [versão corrigida do Python](https://github.com/galdutro13/nilcmetrix/tree/a0d1f26) em processo novo para cada texto, sem mudar a função de projeção nem o cache. A seleção foi posterior ao diagnóstico, útil para conferir o mecanismo e insuficiente para estimar a taxa de desacordo.
+
+| Linha | Sentenças | Escore de projeção | A no Mac e Linux ARM64 | A em Linux x86-64 | B nos três ambientes | Python |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 9 | 2.256 | Média | 0,97991 | 0,97990 | 0,97997 | 0,97997 |
+| 9 | 2.256 | Desvio | 0,12176 | 0,12179 | 0,12170 | 0,12170 |
+| 17 | 2.186 | Média | 0,97542 | 0,97541 | 0,97565 | 0,97565 |
+| 17 | 2.186 | Desvio | 0,12725 | 0,12740 | 0,12673 | 0,12673 |
+
+A maior distância entre as duas execuções de A foi de 0,00015. A [correção da #12](https://github.com/galdutro13/NILC-CPP/issues/12) alterou o cálculo da projeção e da norma em casos de dependência numérica. A concordância observada em B nesses quatro casos não isola o papel de cada compilador, biblioteca e conjunto de instruções no erro de A. Os [casos construídos](LSA.md) examinam a projeção com entradas conhecidas.
+
+## Como reproduzir
+
+Siga a [preparação dos controles](../../docs/BENCHMARK_CORRECOES.md) e use os mesmos modelos, executáveis e painéis. `P` aponta para os controles originais, `W` contém `data`, `V` aponta para `tools/validation/perf` e os diretórios de saída devem ser novos. Os resultados dos comandos abaixo são privados. Conserve o código de saída de cada diagnóstico. Retorno 1 acompanhado de `comparison.json` indica divergência entre plataformas. Um processo interrompido ou uma falha de configuração exigem investigação separada.
+
+```bash
+for kind in cli api; do
+  for profile in core full; do
+    status=0
+    out="$P/runs/drift-$kind-$profile"
+    python "$V/platform_compare.py" --mode check --host virtual \
+      --threads 2 --pairs 1 --calls 1 --kind "$kind" --profile "$profile" \
+      --input "$W/data/bench-long.parquet" --output "$out" \
+      --controls "$P/bench-long" --seal "$(cat "$P/seals/bench-long.sha")" \
+      --build-a "$P/build-A" --build-b "$P/build-B" \
+      --models-a "$AM" --models-b "$BM" || status=$?
+    test -f "$out/comparison.json" || exit 2
+    printf '%s %s %s\n' "$kind" "$profile" "$status"
+  done
+done
+```
+
+Consulte os dois textos no host com Docker, a árvore `R` e a rede `REDE` descritas no [estudo principal](../../docs/CAROLINA.md). A chamada valida as saídas contra os controles originais do painel.
+
+```bash
+python "$V/span_control.py" "$W/data/bench-long.parquet" "$P/bench-long" \
+  "$R" "$P/check-projection" "$(cat "$P/seals/bench-long.sha")" "$REDE"
+```
+
+Em outra pasta, exporte o histórico com Git e confira o SHA-256 obtido na origem. Compile no Linux de destino. Use o KenLM 0.3.0 e indique em `NETLIB` a pasta das bibliotecas LP64 de referência. A etapa de exportação funciona em uma máquina separada. Se os dados forem transferidos, guarde o valor de `source_sha` por via independente.
+
+```bash
+source_sha=$(python "$V/linux_stages.py" export "$L/sources")
+python "$V/linux_stages.py" check "$L/sources" "$source_sha"
+python "$V/linux_stages.py" build "$L/sources" "$source_sha" "$L/bin" \
+  --kenlm "$KENLM" --netlib "$NETLIB" --jobs 1
+mkdir -p "$L/controls"
+python "$V/controls.py" "$L/controls" "$L/bin" "$AM" "$BM" \
+  "$W/data/bench-long.parquet" "$W/data/bench.parquet" | tee "$L/controls.log"
+```
+
+Preserve os controles originais, registre as diferenças identificadas e use os selos da nova execução somente com as suas respectivas entradas. No [protocolo pareado](../../docs/BENCHMARK_CORRECOES.md), a candidata precisa reproduzir o controle de B e a anterior precisa reproduzir o de A **antes** de qualquer medição. Não use os arquivos gerados pelo próprio aquecimento como controles. A virtualização e a emulação permitem esta verificação funcional. Nenhum tempo nessas condições integra a estimativa de desempenho.

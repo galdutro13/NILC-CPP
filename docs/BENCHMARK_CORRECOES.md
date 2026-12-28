@@ -30,6 +30,12 @@ done
 
 Nos dois painéis originais, `controls.py` confere cada programa contra os antecessores na sequência de correções e restringe o conjunto de colunas que cada etapa pode modificar. Verifica ainda a interseção de perfis e a estabilidade das sete colunas adicionais após a última alteração de sintaxe. O controle contém as impressões digitais das saídas, incluindo ID, posição, nome, estado de ausência e valor, além da máscara de diferenças. Um valor finito nunca é arredondado de novo. Zero com sinal é equivalente a zero. Um NaN aritmético não equivale a nulo.
 
+### Controle local em Linux
+
+O [ensaio entre plataformas](../reports/validation/EMULACAO.md) mostrou que a versão anterior pode divergir do próprio controle de macOS nas projeções da #12. Nesse caso, mantenha a tentativa recusada e examine os valores com [platform_compare.py](../tools/validation/perf/platform_compare.py). Ele devolve erro mesmo que a divergência esteja restrita a A. O comando está no ensaio.
+
+Para controles produzidos no Linux de destino, use [linux_stages.py](../tools/validation/perf/linux_stages.py) para exportar e compilar as 30 revisões de CPU em uma pasta separada. Prepare e confira todos os passos com `controls.py` antes de usar os selos locais. Compare também as saídas de B com o controle independente do macOS. Qualquer diferença residual precisa ser investigada. Na validação de GPU, mantenha as saídas da CPU da mesma plataforma como referência. Preserve a versão e as opções das compilações usadas em cada medição.
+
 ## Compilar os binários de medição
 
 Mantenha os diretórios originais. Na raiz do repositório, exporte as duas árvores para caminhos novos. Para medições em outra máquina, transfira os controles, selos, modelos e entradas por via privada. Gere os índices na máquina de destino.

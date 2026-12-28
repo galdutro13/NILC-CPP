@@ -17,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation/p
 import bench
 import calibrate
 import check_performance
+import linux_stages
+import platform_compare
 import report
 import resources
 import signature
@@ -233,6 +235,50 @@ class Bench(unittest.TestCase):
             self.assertRaises(ValueError, bench.compare_output, other, old)
         self.assertEqual(old.cross(result(mask=True))["columns"], {"y": 1})
         self.assertRaises(ValueError, result, ids=("a", "a"))
+
+    def test_platform_drift_cannot_hide_a_changed_cell(self):
+        def result(x, missing, ids=("a", "b")):
+            return signature.Outputs(
+                list(ids),
+                ["span"],
+                np.array([[x], [np.nan]]),
+                np.array([[False], [missing]]),
+            )
+
+        mac = result(0.97991, True)
+        linux = result(0.9799, False)
+        self.assertRaises(ValueError, bench.compare_output, linux, mac)
+        report = platform_compare.compare(linux, mac)
+        self.assertEqual(report["positions"], 2)
+        self.assertEqual(report["columns"], {"span": 2})
+        self.assertEqual(
+            report["delta"],
+            [[0, "span", 0.97991, 0.9799], [1, "span", "null", "nan"]],
+        )
+        self.assertEqual(platform_compare.compare(mac, mac)["delta"], [])
+        other_order = result(0.97991, True, ("b", "a"))
+        self.assertRaises(ValueError, platform_compare.compare, mac, other_order)
+
+    def test_stage_source_verification(self):
+        revision = "a" * 40
+        tree = self.p / revision[:7]
+        (tree / "src").mkdir(parents=True)
+        (tree / "CMakeLists.txt").write_text("cmake")
+        source = tree / "src/engine.cpp"
+        source.write_text("original")
+        path = self.p / "sources.json"
+        inputs = {revision: linux_stages.inventory(tree)}
+        linux_stages.save(path, inputs)
+        seal = signature.sha(path)
+        with patch.object(linux_stages, "REVISIONS", [revision]):
+            self.assertEqual(linux_stages.verify(self.p, seal), inputs)
+            self.assertRaises(ValueError, linux_stages.verify, self.p, "bad")
+            source.write_text("modified")
+            self.assertRaises(ValueError, linux_stages.verify, self.p, seal)
+            source.unlink()
+            self.assertRaises(ValueError, linux_stages.verify, self.p, seal)
+            source.symlink_to(path)
+            self.assertRaises(ValueError, linux_stages.verify, self.p, seal)
 
     def test_api_payloads(self):
         names = signature.PROFILES["full"]

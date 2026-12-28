@@ -1,0 +1,165 @@
+{
+  "A": {
+    "core": {
+      "changed_rows": 2,
+      "columns": {
+        "lsa_span_mean": 2,
+        "lsa_span_std": 2
+      },
+      "control": "517aea6b277837bd5c061d1abc84d3682683550051ba0beca0bb13f3fc7b1598",
+      "delta": [
+        [
+          9,
+          "lsa_span_mean",
+          0.97991,
+          0.9799
+        ],
+        [
+          9,
+          "lsa_span_std",
+          0.12176,
+          0.12179
+        ],
+        [
+          17,
+          "lsa_span_mean",
+          0.97542,
+          0.97541
+        ],
+        [
+          17,
+          "lsa_span_std",
+          0.12725,
+          0.1274
+        ]
+      ],
+      "observed": "7edda68afdcc0a0be61b0ac2c614f4d298c76ced1f6f122c4649f91b9bd36533",
+      "positions": 5800
+    },
+    "full": {
+      "changed_rows": 2,
+      "columns": {
+        "lsa_span_mean": 2,
+        "lsa_span_std": 2
+      },
+      "control": "a42dd32dab6ef2b005f90bada3458f9ef9f4d03de0bbed06e184474dad81da71",
+      "delta": [
+        [
+          9,
+          "lsa_span_mean",
+          0.97991,
+          0.9799
+        ],
+        [
+          9,
+          "lsa_span_std",
+          0.12176,
+          0.12179
+        ],
+        [
+          17,
+          "lsa_span_mean",
+          0.97542,
+          0.97541
+        ],
+        [
+          17,
+          "lsa_span_std",
+          0.12725,
+          0.1274
+        ]
+      ],
+      "observed": "42039488da73217dd85d4f61f17fefba133622f354e5a2605d591617d7396625",
+      "positions": 6080
+    }
+  },
+  "B": {
+    "core": {
+      "changed_rows": 0,
+      "columns": {},
+      "control": "fb0040bf126e09d4f7d3efd69d404ff23a279b30d38aa91389802ec7e92b5567",
+      "delta": [],
+      "observed": "fb0040bf126e09d4f7d3efd69d404ff23a279b30d38aa91389802ec7e92b5567",
+      "positions": 5800
+    },
+    "full": {
+      "changed_rows": 0,
+      "columns": {},
+      "control": "0f6af931ac4435ce5263eda6e30f2dae50fc0d043ccb5a9f0a76ac9d4db37d04",
+      "delta": [],
+      "observed": "0f6af931ac4435ce5263eda6e30f2dae50fc0d043ccb5a9f0a76ac9d4db37d04",
+      "positions": 6080
+    }
+  },
+  "R": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "arch": "x86_64",
+  "executables": {
+    "A/CMakeCache.txt": "c4a18a9eedc782d420952e48497ccddedae62380d6a1b2885c9b2a3440557023",
+    "A/bench-api": "94663bdfec80020e64861ac6f80aaaab8418a78b4a236877fd6ed0363fde8d4f",
+    "A/nilc-cpp": "c724157396e3b1aa0f6f7b0f7a46d5cd8a6d46cf53e02ece538e6d5bb96b321a",
+    "B/CMakeCache.txt": "c4a18a9eedc782d420952e48497ccddedae62380d6a1b2885c9b2a3440557023",
+    "B/bench-api": "58c91dbb78b6029699784d10f41e1d302da8f4b935b2da3fd9b0858bf066f15c",
+    "B/nilc-cpp": "3fbc0ce2bf920c34d6f7a1212f77b70b86d6d543e0f5badbd887ffd3524ac876"
+  },
+  "files": {
+    "api-core": "ceeb456b5cea210e6d4d2bac04fb1d13ca71076b02f34df073d80ed01327246b",
+    "api-full": "ee711fcf58cead62da3230fe2b0da41e1c76e535e2535067bfdc9fd94371dc82",
+    "cli-core": "2db3920b1ef5ae3d227baf3b1ada7981a8bcee58fec839a1454e0049828e6225",
+    "cli-full": "02ac6cca54c93230c726966b682068ff8ce4dd324832fe6e8908e43600e81aae"
+  },
+  "host": "virtual",
+  "mask": {
+    "core": true,
+    "full": true
+  },
+  "panel": "bench-long",
+  "positions": 47520,
+  "seal": "6cc107eeb9bce604f11da0c132718d13b7063f7048d97b69d0d8331cb56075cb",
+  "source": "f2ddd9d0f9f8c8b732caa2a74d622205da6a1df9fda76cd22e1607eb08605069",
+  "threads": 2,
+  "values": [
+    {
+      "A_linux": 0.9799,
+      "A_mac": 0.97991,
+      "B": 0.97997,
+      "R": 0.97997,
+      "metric": "lsa_span_mean",
+      "row": 9
+    },
+    {
+      "A_linux": 0.12179,
+      "A_mac": 0.12176,
+      "B": 0.1217,
+      "R": 0.1217,
+      "metric": "lsa_span_std",
+      "row": 9
+    },
+    {
+      "A_linux": 0.97541,
+      "A_mac": 0.97542,
+      "B": 0.97565,
+      "R": 0.97565,
+      "metric": "lsa_span_mean",
+      "row": 17
+    },
+    {
+      "A_linux": 0.1274,
+      "A_mac": 0.12725,
+      "B": 0.12673,
+      "R": 0.12673,
+      "metric": "lsa_span_std",
+      "row": 17
+    }
+  ],
+  "versions": {
+    "A": "9982d77cf2c366c6fd95d9073779aee178b00011",
+    "B": "6aff89b1a5511c6986b7dd728c353f0b1b250914",
+    "R": "a0d1f264e12a2d1ae668ac39283bf40702597a84",
+    "control": "22a170475348d84d36b5819f07a0b7c60b4e4b46"
+  }
+}
