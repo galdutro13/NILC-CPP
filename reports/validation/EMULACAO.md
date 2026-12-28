@@ -72,3 +72,18 @@ python "$V/controls.py" "$L/controls" "$L/bin" "$AM" "$BM" \
 ```
 
 Preserve os controles originais, registre as diferenças identificadas e use os selos da nova execução somente com as suas respectivas entradas. No [protocolo pareado](../../docs/BENCHMARK_CORRECOES.md), a candidata precisa reproduzir o controle de B e a anterior precisa reproduzir o de A **antes** de qualquer medição. Não use os arquivos gerados pelo próprio aquecimento como controles. A virtualização e a emulação permitem esta verificação funcional. Nenhum tempo nessas condições integra a estimativa de desempenho.
+
+### Conferência entre as 30 revisões
+
+O [comparador de controles](../../tools/validation/control_drift.py) relê os dois conjuntos, verifica as transições permitidas e localiza as divergências entre as plataformas a cada revisão. Para o segundo conjunto, use os resumos SHA-256 impressos por `controls.py`. Verifique a origem dos dois conjuntos separadamente. O programa devolve código diferente de zero se detectar uma divergência, mesmo quando a máscara de mudanças entre versões é idêntica. Nesse caso, antes de prosseguir, examine o relatório de contagens e os recibos completos.
+
+```bash
+for name in bench-long bench; do
+  original=$(cat "$P/seals/$name.sha")
+  novo=$(awk -v n="$name" '$1==n {print $2}' "$L/controls.log")
+  python "$V/../control_drift.py" "$W/data/$name.parquet" \
+    "$P/$name" "$L/controls/$name" "$L/diagnostico-$name.json" "$original" "$novo"
+done
+```
+
+A unidade é uma posição de saída na mesma versão em dois ambientes. A e as quatro etapas seguintes usam `full`. A partir da formalização da #14, a conferência intermediária usa `core`. A saída também informa divergências finais de B nos dois perfis. Uma coluna que sai do conjunto verificado não conta como uma divergência resolvida.

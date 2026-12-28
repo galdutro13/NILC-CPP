@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation/p
 import bench
 import calibrate
 import check_performance
+import control_drift
 import linux_stages
 import platform_compare
 import report
@@ -258,6 +259,31 @@ class Bench(unittest.TestCase):
         self.assertEqual(platform_compare.compare(mac, mac)["delta"], [])
         other_order = result(0.97991, True, ("b", "a"))
         self.assertRaises(ValueError, platform_compare.compare, mac, other_order)
+
+    def test_cross_host_steps_follow_columns(self):
+        left = signature.Outputs(
+            ["x", "y"],
+            ["span", "words"],
+            np.array([[0.1, 2], [np.nan, 3]]),
+            np.array([[False, False], [False, False]]),
+        )
+        right = signature.Outputs(
+            left.ids,
+            left.names,
+            np.array([[0.10001, 2], [np.nan, 3]]),
+            np.array([[False, False], [True, False]]),
+        )
+        start = np.zeros_like(left.missing)
+        diff, active = control_drift.contrast(left, right, start, left.names)
+        self.assertEqual((diff["new"], diff["state"], diff["resolved"]), (2, 1, 0))
+        self.assertEqual(diff["max_abs"], 0.00001)
+        smaller = left.subset(["words"])
+        same, _ = control_drift.contrast(smaller, smaller, active, left.names)
+        self.assertEqual(same["resolved"], 0)
+        self.assertEqual(same["positions"], 2)
+        smaller = left.subset(["span"])
+        same, _ = control_drift.contrast(smaller, smaller, active, left.names)
+        self.assertEqual(same["resolved"], 2)
 
     def test_stage_source_verification(self):
         revision = "a" * 40
