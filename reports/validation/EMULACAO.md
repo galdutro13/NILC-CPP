@@ -31,6 +31,19 @@ Os índices da tabela começam em zero e se referem à ordem privada do painel. 
 
 A maior distância entre as duas execuções de A foi de 0,00015. A [correção da #12](https://github.com/galdutro13/NILC-CPP/issues/12) alterou o cálculo da projeção e da norma em casos de dependência numérica. A concordância observada em B nesses quatro casos não isola o papel de cada compilador, biblioteca e conjunto de instruções no erro de A. Os [casos construídos](LSA.md) examinam a projeção com entradas conhecidas.
 
+## Em qual revisão a divergência desapareceu
+
+Para separar o efeito da #12 do das correções anteriores, recompilamos [30 revisões em Linux x86-64 emulado](x86-stages-22a1704.json), de 9982d77 a 22a1704. O [diagnóstico por revisão](platform-drift-22a1704.json) compara cada uma com a sua correspondente em macOS ARM64. Entre as duas plataformas, nos mesmos documentos e com os mesmos modelos, observamos o seguinte.
+
+| Painel | Posições verificadas ao longo do histórico | Posições divergentes na versão inicial | Última revisão com divergência | Posições divergentes em 22a1704 |
+| --- | ---: | ---: | --- | ---: |
+| 320 documentos do painel proporcional | 1.403.200 | 0 | Nenhuma | 0 |
+| 40 documentos longos | 175.400 | 4 | [afd60d5](https://github.com/galdutro13/NILC-CPP/commit/afd60d5d93a94cf3fd93d44dbf905e28da638c1e) | 0 |
+
+Nos textos longos, as mesmas quatro posições divergiram em todas as primeiras 29 revisões. A #12 eliminou as quatro diferenças sem introduzir outras. Cada uma das cinco primeiras revisões foi verificada nas 152 colunas de `full` e cada uma das demais nas 145 de `core`. Também comparamos separadamente os dois perfis nas duas extremidades do histórico. Tanto em `core` como em `full`, as versões finais concordaram em valores e estados. Os conjuntos de posições alteradas de A para B coincidiram nos dois ambientes em ambos os painéis.
+
+Esse controle localiza o primeiro resultado coincidente no histórico testado. Não permite projetar a taxa de divergência para outras máquinas ou usar tempos da emulação como medida de desempenho nativo.
+
 ## LSA no painel completo de textos longos
 
 Ampliamos a consulta dos dois casos iniciais para **todos os 40 textos**. Para cada documento, pedimos diretamente ao NILC-Metrix as dez métricas de LSA. Comparamos as 400 respostas, a cinco casas e sem tolerância adicional, com os controles obtidos em macOS ARM64 e Linux x86-64 emulado. Nos dois ambientes os acertos passaram de **274 para 400**. Os [resultados por métrica e etapa](lsa-panel40.json) usam a sequência desde 9982d77 até 22a1704. A unidade é o par de documento e métrica. As mesmas respostas do Python são usadas nas duas comparações.
