@@ -1,0 +1,33 @@
+{
+  "n": 2,
+  "receipt": "23225dca85b458d49bfac2feb40984e08ed77b42659eec09671812028081d0a8",
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "report": "b7f16e94a4af956bef7d0d3fead5d38875a14470f488bdf9144eda93e0d5f8bd",
+  "scope": "syntax_only",
+  "scores": {
+    "A": {
+      "counts": {
+        "different": 7,
+        "equal": 297
+      },
+      "differences": {
+        "frazier": 2,
+        "max_noun_phrase": 1,
+        "mean_noun_phrase": 1,
+        "min_noun_phrase": 1,
+        "yngve": 2
+      }
+    },
+    "B": {
+      "counts": {
+        "equal": 304
+      },
+      "differences": {}
+    }
+  }
+}

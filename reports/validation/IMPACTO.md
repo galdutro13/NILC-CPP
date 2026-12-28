@@ -19,6 +19,8 @@ Em `full`, 46.369 pares numéricos mudaram. Houve 1.922 transições de zero par
 
 Em toda a amostra, 151 das 152 colunas mudaram ao menos uma vez. Apenas `subtitles` ficou invariável. Um efeito raro nas entradas pode atingir muitas colunas no mesmo texto. As contagens de colunas ou famílias não medem a gravidade do erro. A taxa amostral de 100% não exclui documentos inalterados no restante da população.
 
+Uma [contagem exaustiva nas faixas mais curtas](#até-onde-vale-a-taxa-de-100-da-amostra) encontrou 254 textos sem alteração em `core`. Esse censo complementar confere o alcance da estimativa amostral.
+
 ## Magnitude, direção e reordenação
 
 A seleção abaixo cobre famílias com grande incidência, uma mudança de sinal entre métricas de ambiguidade e casos em que as duas direções se compensam. Δ é B menos A. A última coluna é a correlação ponderada dos postos médios com empates. Os CSV preservam todos os 152 resultados e mais casas para a reanálise.
@@ -112,3 +114,57 @@ Os intervalos são pontuais, exploratórios, com estratificação e correção d
 Na raiz, execute `python3 tools/validation/check_carolina.py`. A [verificação](../../tools/validation/check_carolina.py) reconstrói as 46.381 mudanças em `full` por métrica, família e sequência de intervenções. Confere as 55.529 ocorrências nas etapas, os denominadores dos pares de ordenação e as médias ponderadas por fonte e comprimento. Também verifica quais grupos entram nas tabelas publicadas.
 
 A margem de 10⁻¹¹ vale apenas para recompor agregados em ponto flutuante já gravados em CSV, por exemplo ao somar estimativas por grupo em outra ordem. As contagens são inteiras e a comparação original exige igualdade nas cinco casas. Conferir os totais públicos não substitui recalcular os resultados por documento com os [dados e procedimentos do estudo](../../docs/CAROLINA.md).
+
+## Até onde vale a taxa de 100% da amostra
+
+A taxa amostral não se repete em toda a população. Em um [censo complementar](short-texts.json), comparamos A com o [motor final](https://github.com/galdutro13/NILC-CPP/commit/6a15be29ca78c7ed45408cf3d10ab47f9cb7164a) em **todos os 291.367 textos das duas primeiras faixas** no perfil `core`. Houve ao menos uma mudança em 291.113 textos (99,913%). Os 254 restantes estavam na primeira faixa. Nela também executamos `full` e encontramos 252 sem nenhuma mudança.
+
+| Comprimento em caracteres | Perfil | Documentos com mudança / total | Células alteradas | Colunas com mudança | Média do censo | Média amostral ponderada e IC 95% |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 a 213 | `core` | 145.436 / 145.690 | 1.847.245 | 120 de 145 | 12,67928 | 12,86150 (11,90971 a 13,81330) |
+| 1 a 213 | `full` | 145.438 / 145.690 | 1.905.017 | 127 de 152 | 13,07583 | 13,35112 (12,39644 a 14,30579) |
+| 214 a 2.888 | `core` | 145.677 / 145.677 | 5.387.689 | 144 de 145 | 36,98380 | 36,70866 (35,94268 a 37,47465) |
+
+As três médias censitárias ficaram dentro dos intervalos estimados na amostra. Os documentos da segunda faixa tiveram pelo menos uma mudança em `core`, mas o censo não calcula as sete métricas adicionais de `full` nessa faixa. As duas faixas de textos mais longos estão fora do censo. O desenho e os pesos dos 1.200 textos do estudo principal permanecem os mesmos.
+
+Amostras podem deixar passar ocorrências raras. Na primeira faixa, 52 métricas com mudança em `full` não tiveram nenhuma alteração entre os 341 sorteados desse grupo. Por exemplo, `hard_conjunctions_ratio` mudou em 268 documentos e `dep_distance` em 27. Já `positive_words` mudou em 136.729. Na segunda faixa, apenas `subtitles` ficou invariável entre as 145 colunas de `core`.
+
+O [verificador](../../tools/validation/short_texts.py) confere a ordem dos documentos, o conteúdo, os 21 arquivos de modelo por versão e o conjunto de colunas. Entre os 739 documentos também presentes na amostra, os valores nas duas versões coincidiram com os do painel principal nos perfis cobertos. A expansão por estrato recuperou as incidências por coluna e as três médias amostrais. Uma segunda contagem, valor por valor, conferiu as **43.268.045 posições** distintas, sem duplicar as 145 colunas comuns. Todas tinham dois números finitos. Os totais incluem cada texto uma vez por perfil, inclusive quando o conteúdo se repete.
+
+A [consulta direta ao Python corrigido](short-stable.json) reproduziu os 36.830 valores das duas versões de `core` nos 254 textos em que elas coincidiram. Em dois deles, `full` mudou mesmo assim. Nesses [dois documentos](short-syntax.json), a concordância com o Python passou de 297 para **304 de 304**. Yngve e Frazier mudaram nos dois. O mínimo, a média e o máximo do comprimento dos sintagmas nominais mudaram em um deles. A seleção depende da estabilidade de `core` e não estima a taxa de acertos das três versões no universo do Carolina.
+
+### Como refazer o censo
+
+Para conferir os histogramas, as margens por métrica e a reprodução dos resultados amostrais publicados, basta executar `python3 tools/validation/short_texts.py published reports/validation/short-texts.json --controls reports/validation/short-stable.json reports/validation/short-syntax.json`. Os oito testes em `tests/short_texts.py` exercitam os limites, os valores ausentes, a diferença entre perfis e a verificação da amostra.
+
+Para repetir os cálculos por documento, preparar os [painéis e as execuções principais](../../docs/CAROLINA.md) com o mesmo `W`, o executável `CLI_LX` de 6a15be2 e um diretório privado novo `OUT`. Conferir as compilações antes de registrar os hashes locais. Os lotes já concluídos podem ser reutilizados se as entradas, os modelos, os executáveis, os argumentos, as saídas e os registros continuarem íntegros.
+
+```bash
+V=tools/validation
+D="$OUT/curtos"
+T="$V/short_texts.py"
+python "$T" extract "$CAROLINA" "$D"
+python "$T" inputs "$D" "$PAINEIS/ptbr.parquet"
+A_BIN="$W/bin/9982d77"
+args=("$D" "$PAINEIS/ptbr.parquet" "$A_BIN" "$AM" "$CLI_LX" "$BM"
+      "$(shasum -a 256 "$A_BIN" | cut -d' ' -f1)"
+      "$(shasum -a 256 "$CLI_LX" | cut -d' ' -f1)")
+python "$T" run "${args[@]}"
+python "$T" check "${args[@]}" "$W" "$OUT/short-texts.json"
+python "$T" published "$OUT/short-texts.json"
+```
+
+Com o ambiente de R do estudo principal, os comandos a seguir consultam o Python somente nos documentos escolhidos e depois conferem os recibos. O segundo conjunto é um subconjunto do primeiro. Os pares de `core` em comum não constituem novas observações.
+
+```bash
+for mode in core syntax; do
+  flags=(--memory 2300m)
+  if [[ "$mode" == syntax ]]; then
+    flags=(--memory 2650m --syntax-only)
+  fi
+  args=("$D" "$PAINEIS/ptbr.parquet" "$OUT/short-texts.json"
+        "$R" "$OUT/direto-$mode" "$REDE" "${flags[@]}")
+  python "$V/short_stable.py" "${args[@]}"
+  python "$V/short_stable.py" "${args[@]}" --check --output "$OUT/controle-$mode.json"
+done
+```
