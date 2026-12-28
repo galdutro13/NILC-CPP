@@ -1,6 +1,6 @@
 # LSA em todos os pares de sentenças
 
-Enumeramos **16.752.832.683 pares** de sentenças. A média e o desvio populacional publicados pelo C++ coincidiram a cinco casas em todas as 2.400 posições. Obtivemos 2.368 delas também por chamadas diretas ao NILC-Metrix, sem divergências. As 32 restantes têm controle independente e continuam fora da comparação direta.
+Enumeramos **16.752.832.683 pares** de sentenças. A média e o desvio populacional publicados pelo C++ coincidiram a cinco casas em todas as 2.400 posições. Obtivemos 2.370 delas também por chamadas diretas ao NILC-Metrix, sem divergências. As 30 restantes têm controle independente e continuam fora da comparação direta.
 
 As estatísticas publicadas pelo NILC-CPP foram avaliadas no [painel principal de 1.200 textos](IMPACTO.md). Mantemos separados os resultados observados em chamadas diretas ao [NILC-Metrix corrigido](https://github.com/galdutro13/nilcmetrix/tree/a0d1f26) (R), o [controle por identidades algébricas e SVD](LSA.md) e os experimentos suplementares deste documento. Os controles partilham textos e insumos. Os seus tamanhos de amostra não se somam.
 
@@ -12,8 +12,8 @@ O objetivo foi testar se o agrupamento de sentenças repetidas e o cálculo por 
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Até 50.000 caracteres | 1.134 | 110.628 | 40.682.748 | 219.094 | 2.268 | 2.268 |
 | 50.001 a 200.000 | 42 | 95.798 | 132.229.754 | 25.111 | 84 | 84 |
-| Mais de 200.000 | 24 | 624.167 | 16.579.920.181 | 14.096 | 48 | 16 |
-| **Total** | 1.200 | 830.593 | 16.752.832.683 | 258.301 | 2.400 | 2.368 |
+| Mais de 200.000 | 24 | 624.167 | 16.579.920.181 | 14.096 | 48 | 18 |
+| **Total** | 1.200 | 830.593 | 16.752.832.683 | 258.301 | 2.400 | 2.370 |
 
 O [programa de enumeração](../../tools/validation/lsa_enumerate.py) roda na mesma imagem Linux amd64 de R. Para cada sentença, recebe os tokens da referência e calcula o vetor com `LsaSpace.get_vector`. Confere o tipo e o conteúdo de cada vetor contra a extração anterior antes de aceitar a saída. Para a média, a ordem de acumulação é a do [código Python](https://github.com/galdutro13/nilcmetrix/blob/a0d1f26/text_metrics/metrics/lsa.py#L133-L197).
 

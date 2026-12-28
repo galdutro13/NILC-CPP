@@ -1,4 +1,8 @@
 profile,status,cells,documents,p_documents,p_cells,columns
-core,not_attempted,102,17,0.006564765487697715,0.00026102821419913945,arg_ovl stem_ovl lsa_all_mean lsa_all_std lsa_givenness_mean lsa_givenness_std lsa_span_mean lsa_span_std
+core,killed,1,1,1.1441857059168132e-05,7.890935902874573e-08,lsa_givenness_mean
+core,not_attempted,96,17,0.006564765487697715,0.0002500637587620952,arg_ovl stem_ovl lsa_all_mean lsa_all_std lsa_givenness_mean lsa_givenness_std lsa_span_mean lsa_span_std
+core,unfinished_killed,1,1,1.1441857059168132e-05,7.890935902874573e-08,lsa_givenness_std
 full,error_RuntimeError,12,2,5.720928529584066e-06,2.2582612616779207e-07,yngve frazier min_noun_phrase max_noun_phrase mean_noun_phrase std_noun_phrase
-full,not_attempted,102,17,0.006564765487697715,0.00024900717801891594,arg_ovl stem_ovl lsa_all_mean lsa_all_std lsa_givenness_mean lsa_givenness_std lsa_span_mean lsa_span_std
+full,killed,1,1,1.1441857059168132e-05,7.527537538926402e-08,lsa_givenness_mean
+full,not_attempted,96,17,0.006564765487697715,0.00023854766460857768,arg_ovl stem_ovl lsa_all_mean lsa_all_std lsa_givenness_mean lsa_givenness_std lsa_span_mean lsa_span_std
+full,unfinished_killed,1,1,1.1441857059168132e-05,7.527537538926402e-08,lsa_givenness_std
