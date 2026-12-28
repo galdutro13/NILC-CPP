@@ -134,6 +134,7 @@ def evaluate(
     threads=2,
     batch_size=512,
     snapshot=None,
+    trace=False,
 ):
     """Bind both the command and all artifacts to a single private receipt."""
     path = dest / f"{side}-{profile}.parquet"
@@ -152,10 +153,13 @@ def evaluate(
         "rows": len(ids),
         "command": options,
     }
+    if trace:
+        require(threads == 1, "trace requires serial execution")
+        expected["trace"] = True
     require(sha(exe) == trusted, "executable changed")
     if not record.exists():
         require(not check and not path.exists() and not log.exists(), "missing receipt")
-        seconds = execute(options, log, False)
+        seconds = execute(options, log, trace)
         parquet(path, profile, ids, profile == "full")
         require(sha(exe) == trusted and sha(src) == expected["source"], "input drift")
         save(record, {**expected, "output": sha(path), "log": sha(log)})

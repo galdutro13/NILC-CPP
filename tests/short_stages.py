@@ -3,6 +3,7 @@
 import json
 import sys
 import unittest
+from collections import Counter
 from contextlib import redirect_stdout
 from copy import deepcopy
 from io import StringIO
@@ -13,6 +14,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 from perf.signature import Outputs
+from short_factors import counts, exposure
 from short_stages import OTHER, SOURCE, add, quantized, source_diff, stage_stats, verify
 
 
@@ -124,6 +126,37 @@ class Transitions(unittest.TestCase):
                 data = deepcopy(self.data)
                 change(data)
                 self.check(data)
+
+
+class Factors(unittest.TestCase):
+    def test_all_orders_and_cancellation(self):
+        totals = {"columns": {}, "documents": Counter()}
+        a, left, right, both = sample(), sample(), sample(), sample()
+        # The first document is changed by either fix in isolation,
+        # the second only by their interaction, the third only by #1.
+        left.values[:, 0] = [1, 0, 3]
+        right.values[:, 0] = [2, 0, 0]
+        both.values[:, 0] = [0, 4, 3]
+        exposure(a, left, right, both, totals)
+        self.assertEqual(counts(totals["columns"]["field"]), [2, 2, 1, 3, 2])
+        self.assertEqual(counts(totals["documents"]), [2, 2, 1, 3, 2])
+        self.assertEqual(totals["documents"]["15"], 1)
+
+    def test_union_and_missing_state(self):
+        totals = {"columns": {}, "documents": Counter()}
+
+        def double():
+            return Outputs(
+                ["doc"], ["x", "y"], np.zeros((1, 2)), np.zeros((1, 2), bool)
+            )
+
+        a, left, right, both = double(), double(), double(), double()
+        left.values[0, 0] = both.values[0, 0] = 1
+        right.missing[0, 1] = both.missing[0, 1] = True
+        exposure(a, left, right, both, totals)
+        self.assertEqual(counts(totals["documents"]), [1, 1, 1, 1, 1])
+        self.assertEqual(counts(totals["columns"]["x"]), [1, 0, 0, 1, 1])
+        self.assertEqual(counts(totals["columns"]["y"]), [0, 1, 1, 0, 1])
 
 
 if __name__ == "__main__":

@@ -156,3 +156,38 @@ args=("$OUT/curtos" "$PAINEIS/ptbr.parquet" "$A_BIN" "$AM" "$CLI_LX" "$BM"
 python "$T" run "${args[@]}"
 python "$T" run "${args[@]}" --check "$OUT/short-stages.json"
 ```
+
+### Ordem de aplicação nos textos de até 213 caracteres
+
+Repetimos o [estudo dos três pares](#componentes-corrigidos-juntos) na primeira faixa inteira. Mantivemos as demais etapas fixas no ponto em que cada par entrou. Em cada linha, X e Y denotam as duas issues listadas. As contagens são de células. A última coluna conta os documentos em que o valor de ao menos uma métrica difere após as duas intervenções.
+
+| Par X e Y | X primeiro | Y depois de X | Y primeiro | X depois de Y | Mudanças conjuntas | Documentos |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| #25 e #26 | 125 | 1.352 | 1.352 | 125 | 1.477 | 46 |
+| #27 e #28 | 4.266 | 73 | 73 | 4.266 | 4.325 | 2.301 |
+| #5 e #6 | 308.211 | 73.439 | 73.439 | 312.041 | 374.581 | 128.818 |
+
+- **Limpeza e segmentação.** Os 2 documentos alterados pela #25 e os 44 pela #26 foram disjuntos nesta faixa. As três mudanças em `words` que o NILC-Metrix confirmou dividem-se em duas na #25 e uma na #26. `sentences` não mudou. O total de palavras pode mudar mesmo com o mesmo número de sentenças.
+- **Pontuação.** A #27 alterou 2.243 razões e 2.023 diversidades. A #28 alterou uma razão e 72 diversidades. Houve 14 documentos em que as duas alteraram `punctuation_diversity`. Em cada um, o resultado conjunto também diferiu do inicial. Por isso a soma das duas contagens de eventos excede em 14 o número de posições alteradas pelo par.
+- **Estatísticas morfossintáticas.** A #5 alterou 128.813 documentos e a #6, 7.073. Houve interseção em 7.068. Ao passar para o segundo lugar, a contribuição da #5 aumentou 6.806 eventos em `content_word_min` e caiu 2.976 em `content_word_standard_deviation`. Um desvio voltou ao valor inicial depois dos dois passos, em qualquer das ordens. A contagem simples dos dois efeitos isolados não prevê a incidência conjunta.
+
+Para as #25 e #26, rodamos os dois executáveis com uma única mudança em relação a A. Para as demais combinações, usamos as [recontagens de pontuação](../../tools/validation/boundaries.py) e [proporções por sentença](../../tools/validation/language.py) sobre os textos e as sequências observadas de tokens e etiquetas. O registro das sequências preservou as 21.125.050 posições de `core`. Conferimos contra os executáveis históricos os dois extremos de cada recontagem, somando 5.827.600 verificações. Os casos intermediários das recontagens representam combinações experimentais de regras.
+
+O [agregado dos três pares](short-factors.json) registra, por documento e coluna, frequências de padrões de mudança sem identificadores ou dados individuais. Cada chave numérica codifica cinco indicadores pelos pesos 1, 2, 4, 8 e 16 na ordem das cinco colunas de mudanças da tabela. O padrão 31 representa mudança nas cinco comparações. Na contagem por documento, cada indicador assinala mudança em pelo menos uma coluna. O [verificador](../../tools/validation/short_factors.py) compara as margens do efeito conjunto com as 29 etapas.
+
+```bash
+D=reports/validation
+T=tools/validation/short_factors.py
+python "$T" published "$D/short-texts.json" "$D/short-stages.json" \
+  "$D/short-factors.json"
+```
+
+Após refazer o percurso acima, reutilize os binários `only25` e `only26` produzidos por `snapshots.py` e os mesmos diretórios privados.
+
+```bash
+args=("$OUT/curtos" "$PAINEIS/ptbr.parquet" "$AM" "$BM" "$CLI_LX"
+      "$W/bin" "$OUT/pares-curtos" "$OUT/short-texts.json")
+python "$T" run "${args[@]}"
+python "$T" check "${args[@]}" "$OUT/etapas-curtos" \
+  "$OUT/short-stages.json" "$OUT/short-factors.json"
+```

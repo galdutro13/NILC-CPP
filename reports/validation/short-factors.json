@@ -1,0 +1,518 @@
+{
+  "flags": [
+    "first",
+    "second_after_first",
+    "second",
+    "first_after_second",
+    "joint"
+  ],
+  "isolates": {
+    "only25": "2ecd7d73c61fb0bb64879fbf1c2378bc5727f2c2de85545cf938595b4925d7d7",
+    "only26": "f77fe6ef46ccd8dc706dea40610320903c4373b04e0a46dde5204433b027c906"
+  },
+  "n": 145690,
+  "pairs": {
+    "25+26": {
+      "columns": {
+        "abstract_nouns_ratio": {
+          "22": 1,
+          "25": 2
+        },
+        "add_pos_conn_ratio": {
+          "25": 1
+        },
+        "adj_stem_ovl": {
+          "22": 1
+        },
+        "adjacent_refs": {
+          "22": 1
+        },
+        "adjective_diversity_ratio": {
+          "22": 1
+        },
+        "adjective_ratio": {
+          "22": 7,
+          "25": 2
+        },
+        "adjectives_ambiguity": {
+          "22": 2,
+          "25": 1
+        },
+        "adjectives_max": {
+          "22": 3,
+          "25": 2
+        },
+        "adjectives_min": {
+          "22": 1,
+          "25": 2
+        },
+        "adjectives_standard_deviation": {
+          "22": 3
+        },
+        "adverbs": {
+          "22": 2,
+          "25": 1
+        },
+        "adverbs_max": {
+          "22": 1,
+          "25": 1
+        },
+        "adverbs_min": {
+          "25": 1
+        },
+        "adverbs_standard_deviation": {
+          "22": 1
+        },
+        "anaphoric_refs": {
+          "22": 1
+        },
+        "brunet": {
+          "22": 1,
+          "25": 2
+        },
+        "cau_pos_conn_ratio": {
+          "25": 2
+        },
+        "concretude_25_4_ratio": {
+          "22": 21,
+          "25": 1
+        },
+        "concretude_4_55_ratio": {
+          "22": 21,
+          "25": 1
+        },
+        "concretude_55_7_ratio": {
+          "22": 6,
+          "25": 1
+        },
+        "concretude_mean": {
+          "22": 22,
+          "25": 1
+        },
+        "concretude_std": {
+          "22": 22,
+          "25": 1
+        },
+        "conn_ratio": {
+          "25": 2
+        },
+        "content_density": {
+          "22": 12,
+          "25": 2
+        },
+        "content_word_diversity": {
+          "22": 5,
+          "25": 1
+        },
+        "content_word_max": {
+          "22": 25,
+          "25": 2
+        },
+        "content_word_min": {
+          "22": 17,
+          "25": 2
+        },
+        "content_word_standard_deviation": {
+          "22": 36
+        },
+        "content_words": {
+          "22": 12,
+          "25": 2
+        },
+        "content_words_ambiguity": {
+          "22": 23,
+          "25": 1
+        },
+        "coreference_pronoun_ratio": {
+          "22": 1
+        },
+        "cross_entropy": {
+          "25": 2
+        },
+        "cw_freq": {
+          "22": 42,
+          "25": 2
+        },
+        "cw_freq_bra": {
+          "22": 42,
+          "25": 2
+        },
+        "cw_freq_brwac": {
+          "22": 44,
+          "25": 2
+        },
+        "dalechall_adapted": {
+          "22": 22,
+          "25": 2
+        },
+        "easy_conjunctions_ratio": {
+          "22": 1
+        },
+        "familiaridade_1_25_ratio": {
+          "22": 1
+        },
+        "familiaridade_25_4_ratio": {
+          "22": 7,
+          "25": 1
+        },
+        "familiaridade_4_55_ratio": {
+          "22": 22,
+          "25": 1
+        },
+        "familiaridade_55_7_ratio": {
+          "22": 21,
+          "25": 1
+        },
+        "familiaridade_mean": {
+          "22": 22,
+          "25": 1
+        },
+        "familiaridade_std": {
+          "22": 22,
+          "25": 1
+        },
+        "flesch": {
+          "22": 1,
+          "25": 2
+        },
+        "freq_bra": {
+          "22": 42,
+          "25": 2
+        },
+        "freq_brwac": {
+          "22": 43,
+          "25": 2
+        },
+        "function_word_diversity": {
+          "22": 4,
+          "25": 1
+        },
+        "function_words": {
+          "22": 12,
+          "25": 2
+        },
+        "gunning_fox": {
+          "22": 1,
+          "25": 2
+        },
+        "hard_conjunctions_ratio": {
+          "25": 1
+        },
+        "honore": {
+          "22": 1,
+          "25": 2
+        },
+        "hypernyms_verbs": {
+          "22": 4
+        },
+        "idade_aquisicao_1_25_ratio": {
+          "22": 16,
+          "25": 1
+        },
+        "idade_aquisicao_25_4_ratio": {
+          "22": 18,
+          "25": 1
+        },
+        "idade_aquisicao_4_55_ratio": {
+          "22": 18,
+          "25": 1
+        },
+        "idade_aquisicao_55_7_ratio": {
+          "22": 18,
+          "25": 1
+        },
+        "idade_aquisicao_mean": {
+          "22": 22,
+          "25": 1
+        },
+        "idade_aquisicao_std": {
+          "22": 22,
+          "25": 1
+        },
+        "imageabilidade_25_4_ratio": {
+          "22": 20,
+          "25": 1
+        },
+        "imageabilidade_4_55_ratio": {
+          "22": 20,
+          "25": 1
+        },
+        "imageabilidade_55_7_ratio": {
+          "22": 4
+        },
+        "imageabilidade_mean": {
+          "22": 22,
+          "25": 1
+        },
+        "imageabilidade_std": {
+          "22": 22,
+          "25": 1
+        },
+        "log_pos_conn_ratio": {
+          "25": 2
+        },
+        "long_sentence_ratio": {
+          "25": 1
+        },
+        "lsa_adj_mean": {
+          "22": 29
+        },
+        "lsa_adj_std": {
+          "22": 20
+        },
+        "lsa_all_mean": {
+          "22": 30
+        },
+        "lsa_all_std": {
+          "22": 19
+        },
+        "lsa_givenness_mean": {
+          "22": 30
+        },
+        "lsa_givenness_std": {
+          "22": 21
+        },
+        "lsa_paragraph_mean": {
+          "22": 2
+        },
+        "lsa_paragraph_std": {
+          "22": 1
+        },
+        "lsa_span_mean": {
+          "22": 30
+        },
+        "lsa_span_std": {
+          "22": 21
+        },
+        "medium_short_sentence_ratio": {
+          "25": 1
+        },
+        "min_cw_freq": {
+          "22": 27,
+          "25": 2
+        },
+        "min_cw_freq_bra": {
+          "22": 30,
+          "25": 2
+        },
+        "min_cw_freq_brwac": {
+          "22": 29,
+          "25": 2
+        },
+        "min_freq_bra": {
+          "22": 29,
+          "25": 2
+        },
+        "min_freq_brwac": {
+          "22": 28,
+          "25": 2
+        },
+        "negative_words": {
+          "22": 11,
+          "25": 2
+        },
+        "noun_diversity": {
+          "22": 7,
+          "25": 1
+        },
+        "noun_ratio": {
+          "22": 16,
+          "25": 2
+        },
+        "nouns_ambiguity": {
+          "22": 14,
+          "25": 1
+        },
+        "nouns_max": {
+          "22": 4,
+          "25": 2
+        },
+        "nouns_min": {
+          "22": 5,
+          "25": 2
+        },
+        "nouns_standard_deviation": {
+          "22": 5
+        },
+        "positive_words": {
+          "22": 11,
+          "25": 2
+        },
+        "pronoun_diversity": {
+          "22": 1
+        },
+        "pronoun_ratio": {
+          "22": 1,
+          "25": 1
+        },
+        "pronouns_max": {
+          "22": 1,
+          "25": 1
+        },
+        "pronouns_min": {
+          "25": 1
+        },
+        "pronouns_standard_deviation": {
+          "22": 1
+        },
+        "punctuation_diversity": {
+          "25": 1
+        },
+        "punctuation_ratio": {
+          "22": 44,
+          "25": 2
+        },
+        "ratio_function_to_content_words": {
+          "22": 12,
+          "25": 2
+        },
+        "sentence_length_max": {
+          "25": 2
+        },
+        "sentence_length_min": {
+          "25": 2
+        },
+        "sentence_length_standard_deviation": {
+          "22": 1
+        },
+        "simple_word_ratio": {
+          "22": 23,
+          "25": 2
+        },
+        "stem_ovl": {
+          "22": 1
+        },
+        "syllables_per_content_word": {
+          "22": 10,
+          "25": 2
+        },
+        "ttr": {
+          "22": 1,
+          "25": 2
+        },
+        "verb_diversity": {
+          "22": 3
+        },
+        "verbs": {
+          "22": 11,
+          "25": 2
+        },
+        "verbs_ambiguity": {
+          "22": 6
+        },
+        "verbs_max": {
+          "22": 3,
+          "25": 1
+        },
+        "verbs_min": {
+          "22": 3,
+          "25": 1
+        },
+        "verbs_standard_deviation": {
+          "22": 4
+        },
+        "words": {
+          "22": 1,
+          "25": 2
+        },
+        "words_per_sentence": {
+          "22": 1,
+          "25": 2
+        }
+      },
+      "documents": {
+        "22": 44,
+        "25": 2
+      }
+    },
+    "27+28": {
+      "columns": {
+        "punctuation_diversity": {
+          "22": 58,
+          "25": 2009,
+          "31": 14
+        },
+        "punctuation_ratio": {
+          "22": 1,
+          "25": 2243
+        }
+      },
+      "documents": {
+        "22": 58,
+        "25": 2229,
+        "31": 14
+      }
+    },
+    "5+6": {
+      "columns": {
+        "adjectives_max": {
+          "22": 5074
+        },
+        "adjectives_min": {
+          "22": 2434
+        },
+        "adjectives_standard_deviation": {
+          "22": 3074
+        },
+        "adverbs_max": {
+          "22": 4844
+        },
+        "adverbs_min": {
+          "22": 2369
+        },
+        "adverbs_standard_deviation": {
+          "22": 2972
+        },
+        "content_word_max": {
+          "25": 121439
+        },
+        "content_word_min": {
+          "22": 35,
+          "25": 119130,
+          "30": 6806
+        },
+        "content_word_standard_deviation": {
+          "15": 1,
+          "22": 3,
+          "23": 2976,
+          "25": 60574,
+          "31": 4091
+        },
+        "nouns_max": {
+          "22": 6893
+        },
+        "nouns_min": {
+          "22": 5023
+        },
+        "nouns_standard_deviation": {
+          "22": 3980
+        },
+        "pronouns_max": {
+          "22": 3876
+        },
+        "pronouns_min": {
+          "22": 1780
+        },
+        "pronouns_standard_deviation": {
+          "22": 2408
+        },
+        "verbs_max": {
+          "22": 6500
+        },
+        "verbs_min": {
+          "22": 4461
+        },
+        "verbs_standard_deviation": {
+          "22": 3839
+        }
+      },
+      "documents": {
+        "22": 5,
+        "25": 121745,
+        "31": 7068
+      }
+    }
+  },
+  "receipts": "b1032430ee333d34a96f92ca4d64f3274775531af44567a4905cdb2953279956",
+  "series": "7757e478ba24e378f355a52d0266018f467ef66a547b25513a0c74b2e6ef9dac"
+}
