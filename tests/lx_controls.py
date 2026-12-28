@@ -3,6 +3,7 @@
 import io
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
@@ -10,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation")
 from lx_census import groups, summarize
 from lx_domains import categories, tabulate
 from lx_inputs import group_label, measure
-from lx_reference import classify, diagnostic, order
+from lx_reference import classify, complete, diagnostic, order, reconcile
 from lx_shapes import counts as compare_trees
 from lx_spacing import EXTRA, inputs
 from panel import LX
@@ -18,6 +19,29 @@ from spacing_effects import examples, lx_cases
 
 
 class Exposure(unittest.TestCase):
+    def test_no_partial_call_as_complete(self):
+        group = Counter(calls=1, complete=1, reference_error=6)
+        data = {"changed": group, "unchanged": Counter()}
+        self.assertFalse(complete(data, 2))
+        self.assertTrue(complete(data, 1))
+        group["unavailable"] = 1
+        self.assertFalse(complete(data, 1))
+        group.update(complete=-1, unavailable=-1)
+        self.assertFalse(complete(data, 1))
+        self.assertFalse(complete({}, 0))
+
+    def test_reconcile(self):
+        first = {"yngve": "RuntimeError", "frazier": 1.23456}
+        second = {"frazier": 1.23456, "min_noun_phrase": 0}
+        self.assertEqual(reconcile(first, second), {**first, **second})
+        for repeated in (
+            {"frazier": 1.23455},
+            {"yngve": 0},
+            {"frazier": "RuntimeError"},
+        ):
+            with self.assertRaises(ValueError):
+                reconcile(first, repeated)
+
     def test_tree_comparison(self):
         a, b, c = "(ROOT(N))", "(ROOT(V))", "(ROOT(NP(N)))"
         result = compare_trees([a, b, c, c], [b, c, a, c], [b, b, b, c])

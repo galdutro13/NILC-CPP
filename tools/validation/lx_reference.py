@@ -10,6 +10,7 @@ import json
 import os
 import time
 from collections import Counter
+from copy import copy
 from pathlib import Path
 
 from lx_census import groups, save, selected, summarize
@@ -151,6 +152,39 @@ def classify(old, new, result):
     return counts
 
 
+def observe(a, identity, row, i, receipts):
+    file = a.run / f"doc-{i:04d}.json"
+    require(file.is_file() or not a.check, "missing receipt")
+    run(a, identity, row["uid"], row["text"], row["text_sha"], LX, i)
+    receipts.append(sha(file))
+    event = events(file.with_suffix(".log"), LX, {row["uid"]}).get(row["uid"])
+    result = event["values"] if event else {}
+    status = json.loads(file.read_text())
+    require(len(result) == status["n"], "inconsistent record")
+    require(
+        status["status"] != 0 or (event and event["done"] and result.keys() == LX),
+        "truncated",
+    )
+    return status["status"], result
+
+
+def reconcile(first, second):
+    for k in first.keys() & second.keys():
+        require(same(first[k], second[k]), "unstable output on retry")
+    return {**first, **second}
+
+
+def complete(groups_seen, target):
+    return (
+        target > 0
+        and sum(c["calls"] for c in groups_seen.values()) == target
+        and all(
+            c["complete"] == c["calls"] and c["unavailable"] == 0
+            for c in groups_seen.values()
+        )
+    )
+
+
 def main(a):
     rows, values = authenticated(a.work)
     identity = verify(a.reference)
@@ -168,7 +202,16 @@ def main(a):
         all(p.name in expected for p in a.run.glob("doc-*.json")), "out-of-panel call"
     )
     groups_seen = {"changed": Counter(), "unchanged": Counter()}
+    attempts = Counter()
     receipts = []
+    retried = set()
+    if a.retry_timeout is not None:
+        require(a.retry_timeout > a.timeout, "retry must increase time limit")
+        retry = copy(a)
+        retry.timeout = a.retry_timeout
+        retry.run = a.run / f"retry-{retry.timeout}"
+        if not a.check:
+            retry.run.mkdir(exist_ok=True, mode=0o700)
     for number, (i, changed) in enumerate(sequence):
         file = a.run / f"doc-{i:04d}.json"
         row = rows[i]
@@ -176,21 +219,35 @@ def main(a):
             a.check or number >= a.stop or time.monotonic() - start >= a.budget
         ):
             continue
-        run(a, identity, row["uid"], row["text"], row["text_sha"], LX, i)
-        receipts.append(sha(file))
-        log = file.with_suffix(".log")
-        event = events(log, LX, {row["uid"]}).get(row["uid"])
-        result = event["values"] if event else {}
-        status = json.loads(file.read_text())
-        require(len(result) == status["n"], "inconsistent record")
-        require(
-            status["status"] != 0 or (event["done"] and result.keys() == LX),
-            "truncated",
-        )
+        status, result = observe(a, identity, row, i, receipts)
+        attempts["initial"] += 1
+        if status == 124:
+            attempts["initial_timeout"] += 1
+            attempts["values_before_timeout"] += len(result)
+            if a.retry_timeout and (
+                (retry.run / file.name).is_file()
+                or (
+                    not a.check
+                    and number < a.stop
+                    and time.monotonic() - start < a.budget
+                )
+            ):
+                status, second = observe(retry, identity, row, i, receipts)
+                retried.add(file.name)
+                attempts["retry"] += 1
+                attempts["retry_complete"] += int(status == 0)
+                attempts["repeated"] += len(result.keys() & second.keys())
+                attempts["added"] += len(second.keys() - result.keys())
+                result = reconcile(result, second)
         c = groups_seen["changed" if changed else "unchanged"]
         c["calls"] += 1
-        c["complete"] += int(status["status"] == 0)
+        c["complete"] += int(status == 0)
         c.update(classify(*values[i], result))
+    if a.retry_timeout:
+        require(
+            retried == {p.name for p in retry.run.glob("doc-*.json")},
+            "unexpected retry receipt",
+        )
     require(identity == verify(a.reference), "reference changed")
     for c in groups_seen.values():
         require(
@@ -201,6 +258,8 @@ def main(a):
             "counts do not add up",
         )
     print(groups_seen)
+    if a.require_complete:
+        require(complete(groups_seen, len(sequence)), "incomplete reference panel")
     if a.output:
         require(a.check and len(receipts) > 0, "check prior calls before saving")
         save(
@@ -212,7 +271,10 @@ def main(a):
                 "receipts_digest": hashlib.sha256(
                     "".join(receipts).encode()
                 ).hexdigest(),
-                "calls": len(receipts),
+                "calls": attempts["initial"],
+                "attempts": attempts,
+                "timeout": a.timeout,
+                "retry_timeout": a.retry_timeout,
                 "target": len(sequence),
                 "diagnostic": a.diagnostic,
                 "groups": groups_seen,
@@ -228,6 +290,16 @@ if __name__ == "__main__":
     cli.add_argument("network")
     cli.add_argument("run", type=Path)
     cli.add_argument("--timeout", type=int, default=600)
+    cli.add_argument(
+        "--require-complete",
+        action="store_true",
+        help="reject a missing or incomplete call, even if its partial output was usable",
+    )
+    cli.add_argument(
+        "--retry-timeout",
+        type=int,
+        help="repeat only timed-out documents in a separate directory",
+    )
     cli.add_argument("--memory", default="1450m")
     cli.add_argument("--budget", type=int, default=3600)
     cli.add_argument("--stop", type=int, default=10000)

@@ -100,6 +100,23 @@ O [teste de estruturas](../../tools/validation/lx_shapes.py) comparou a hierarqu
 
 Das 751 sentenças expostas, 743 produziram árvores em R. A estrutura coincidiu em **256 de 743** com a entrada anterior e em **743 de 743** com a nova. Foram 487 ganhos de concordância e nenhuma perda. As oito linhas que ficaram sem tokens, verificadas separadamente, produziram `RuntimeError` em R. O [resumo da comparação](lx-shapes.json) identifica o JAR, a gramática e o binário. A estrutura coincidir com a de R demonstra fidelidade ao analisador de referência. A adequação linguística de uma análise individual ainda depende da comparação com uma árvore anotada.
 
+### Seis métricas do LX em 31 documentos completos
+
+O [painel dirigido](lx-direct-natural.json) inclui os maiores aumentos e quedas, casos de falha e controles sem mudanças. O NILC-Metrix calculou as seis métricas a partir de cada texto integral. Assim, a validação também alcança a agregação das árvores e o tratamento de uma sentença perdida no meio do documento.
+
+| Comparação das duas revisões do C++ | Documentos | Valores numéricos em R | Iguais em ccebc8b | Iguais em 6a15be2 | Erros em R |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Algum valor numérico mudou | 11 | 66 | 24 | 66 | 0 |
+| Sem mudança | 12 | 72 | 72 | 72 | 0 |
+| Seis escores passaram a ausentes | 8 | 0 | — | — | 48 |
+| **Total** | **31** | **138** | **96** | **138** | **48** |
+
+Para cada uma das cinco métricas com variação numérica, R confirmou o resultado novo tanto na maior queda quanto no maior aumento. Por exemplo, o comprimento máximo de um sintagma nominal caiu de 86 para 46 em um texto e subiu de 30 para 56 em outro. A seleção depende das saídas do C++ e não estima a frequência de acerto no corpus.
+
+Para os oito documentos com sentença vazia na entrada do LX, R registrou `RuntimeError` nas 48 posições em que 6a15be2 suprimiu o escore. Esses casos são evidência de falha de análise. O total de concordância numérica considera somente as 138 posições com valor em R.
+
+Uma chamada excedeu os 600 segundos depois do terceiro erro. Guardamos o registro parcial, repetimos só essa chamada com limite de 2.250 segundos e verificamos que todos os eventos em comum eram idênticos. A repetição terminou em cerca de 845 segundos, com os outros três erros. O verificador em modo estrito recusou o painel parcial e aceitou o painel completo. Cada par de documento e métrica entra na tabela uma única vez.
+
 ### Como reproduzir o censo
 
 Use `PAINEIS` do [sorteio do Carolina](../../docs/CAROLINA.md#reprodução-local) e `PARSER_LX` apontando para o executável de teste `parser` de 6a15be2, compilado com os testes habilitados. O alvo `parser` recebe tokens já preparados. A verificação das contagens na biblioteca integrada é separada da comparação das estruturas nessa ferramenta.
@@ -121,7 +138,9 @@ python "$V/lx_shapes.py" reference "$OUT/entradas" "$OUT/arvores" "$R" "$REDE"
 python "$V/lx_shapes.py" check "$OUT/entradas" "$OUT/arvores" "$R" "$OUT/lx-tokens.json" "$OUT/lx-shapes.json"
 python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx" --diagnostic
 python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx" --diagnostic \
-  --check --output "$OUT/referencia-lx.json"
+  --retry-timeout 2250
+python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx" --diagnostic \
+  --retry-timeout 2250 --require-complete --check --output "$OUT/referencia-lx.json"
 ```
 
-Os diretórios intermediários contêm corpos, metadados ou valores individuais. Apenas os resumos agregados podem ser compartilhados. O parâmetro `--budget` limita o início de novas consultas em cada execução. Ao repetir o comando com o mesmo diretório, os registros já completos passam por verificação de integridade. A opção `--check` não inicia consultas. Para refazer uma tentativa interrompida, usar outro destino.
+Os diretórios intermediários contêm corpos, metadados ou valores individuais. Apenas os resumos agregados podem ser compartilhados. O parâmetro `--budget` limita o início de novas consultas em cada execução. Ao repetir o comando com o mesmo diretório, os registros já completos passam por verificação de integridade. A opção `--retry-timeout` grava em uma subpasta apenas as repetições de chamadas com código 124. A opção `--check` não inicia consultas. Com `--require-complete`, a falta de uma resposta ou uma chamada interrompida impedem a publicação, mesmo se já houver valores parciais.

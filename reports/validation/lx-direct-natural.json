@@ -1,0 +1,49 @@
+{
+  "attempts": {
+    "added": 3,
+    "initial": 31,
+    "initial_timeout": 1,
+    "repeated": 3,
+    "retry": 1,
+    "retry_complete": 1,
+    "values_before_timeout": 3
+  },
+  "calls": 31,
+  "comparison": "316cc74759bb65e377374ba29ff6a0dc6837b8bbdf8f9c39f93b01bf372b8f5b",
+  "diagnostic": true,
+  "groups": {
+    "changed": {
+      "both_failed": 48,
+      "calls": 19,
+      "complete": 19,
+      "equal_after": 66,
+      "equal_before": 24,
+      "gained": 42,
+      "lost": 0,
+      "neither": 0,
+      "published": 66,
+      "reference_error": 48
+    },
+    "unchanged": {
+      "calls": 12,
+      "complete": 12,
+      "equal_after": 72,
+      "equal_before": 72,
+      "gained": 0,
+      "lost": 0,
+      "neither": 0,
+      "published": 72
+    }
+  },
+  "identity": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "population": 471,
+  "receipts_digest": "af700a0e43b58808b3b258a80bac43967dc4dbe08e7af81879a4718206ba370f",
+  "retry_timeout": 2250,
+  "target": 31,
+  "timeout": 600
+}
