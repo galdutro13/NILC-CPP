@@ -72,6 +72,17 @@ target_link_libraries(nilc-text PRIVATE nilc)
 
 include(CTest)
 if(BUILD_TESTING)
+  if(NOT NILC_CUDA)
+    # Compile host-side offload code even on machines without a CUDA toolkit.
+    # No device code or libraries are linked into the CPU build.
+    add_library(test-cuda-host OBJECT EXCLUDE_FROM_ALL src/engine.cpp)
+    target_compile_definitions(test-cuda-host PRIVATE NILC_CUDA=1)
+    target_compile_options(test-cuda-host PRIVATE ${nilc_arch} -ffp-contract=off -O0)
+    target_include_directories(test-cuda-host PRIVATE include ${pcre_include} ${json_include})
+    target_link_libraries(test-cuda-host PRIVATE OpenMP::OpenMP_CXX kenlm ${nilc_icu})
+    add_test(NAME cuda-host-compile COMMAND ${CMAKE_COMMAND} --build "${CMAKE_BINARY_DIR}" --target test-cuda-host --parallel 1)
+    set_tests_properties(cuda-host-compile PROPERTIES RUN_SERIAL TRUE)
+  endif()
   if(NILC_CUDA)
     # Manual, since a CUDA compiler can be installed on a CPU-only node.
     add_executable(bench-gpu-span tests/gpu_span.cpp)
