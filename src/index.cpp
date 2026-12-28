@@ -150,6 +150,9 @@ struct Data {
     words.reserve(4200000);
     strings.reserve(48000000);
     frequencies.reserve(660000);
+    // The model contains 26,874 score rows. Avoid repeated copies of the
+    // four doubles per row while keeping growth possible for larger exports.
+    scores.reserve(27000);
     lines(prefix + "bra.tsv", [&](auto s) {
       auto [w, v] = split(s);
       entry(w).bra = parse<double>(v);
