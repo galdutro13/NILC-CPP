@@ -1,10 +1,78 @@
 # Desempenho da revisão
 
+**O motor final aumentou a vazão em 38 das 40 configurações principais no Apple M5.** As duas comparações inicialmente inconclusivas também mostraram ganho na repetição. O pico de memória residente caiu nas 40 séries originais e permaneceu inconclusivo em uma das repetições. Não encontramos uma regressão estatisticamente demonstrada nessas medições. Os resultados são específicos do equipamento e das cargas testadas.
+
+## Motor final
+
+Comparamos [9982d77](https://github.com/galdutro13/NILC-CPP/commit/9982d77cf2c366c6fd95d9073779aee178b00011) e [6a15be2](https://github.com/galdutro13/NILC-CPP/commit/6a15be29ca78c7ed45408cf3d10ab47f9cb7164a) após os ajustes de U+180E e da entrada do LX. O [plano](performance/revalidacao-lx.json) foi publicado em [5ac2825](https://github.com/galdutro13/NILC-CPP/commit/5ac2825) antes da coleta. Ele substituiu o de `ccebc8b` antes que houvesse medições desse motor. Repetimos as 55 condições da [primeira campanha](#primeira-campanha), com os mesmos painéis, modelos de cada lado, critérios e número de pares. Não comparamos tempos absolutos de campanhas distintas para estimar o custo isolado de uma alteração.
+
+As [tabelas detalhadas](performance/REVALIDACAO.md) contêm as medições e os intervalos por configuração. A CLI inclui a inicialização e a escrita do Parquet. A API mede a chamada com o motor já carregado. As taxas das duas interfaces têm denominadores de tempo distintos. Usamos dez pares alternados e um par de aquecimento excluído por configuração. A variação de vazão é a mediana das razões pareadas menos um, expressa em porcentagem. O [protocolo](../../docs/BENCHMARK_CORRECOES.md) fixa 10.000 reamostragens dos pares, semente 2026, intervalos pontuais de 95% e nenhum desconto para perdas pequenas.
+
+### Vazão e memória com índice
+
+Resultados da CLI para os dois [painéis reservados](performance/workload.csv). As colunas de documentos por segundo são medianas de cada versão. A mediana das razões pode diferir da razão dessas medianas. A última coluna é a variação mediana do pico de RSS por processo.
+
+| Textos | Perfil | Threads | Antes, docs/s | Final, docs/s | Variação de vazão [IC 95%] | Pico de RSS |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 320 proporcionais | `core` | 1 | 79,72 | 108,36 | +38,44% [+33,20 a +45,66] | −39,08% |
+| 320 proporcionais | `core` | 4 | 107,30 | 161,26 | +52,37% [+50,39 a +63,74] | −37,85% |
+| 320 proporcionais | `core` | 10 | 110,57 | 167,99 | +51,56% [+50,42 a +52,32] | −37,58% |
+| 320 proporcionais | `full` | 1 | 6,46 | 6,94 | +7,52% [+6,70 a +9,36] | −4,50% |
+| 320 proporcionais | `full` | 4 | 13,78 | 15,17 | +8,75% [+5,73 a +12,72] | −3,41% |
+| 320 proporcionais | `full` | 10 | 16,45 | 18,98 | +15,34% [+12,01 a +21,73] | −4,42% |
+| 40 longos | `core` | 10 | 66,26 | 100,46 | +52,21% [+49,03 a +55,59] | −43,97% |
+| 40 longos | `full` | 10 | 15,70 | 19,82 | +26,29% [+23,87 a +27,68] | −22,37% |
+
+Em todas as 40 condições, as reduções medianas de pico por par variaram de 3,41% a 44,79%. Os maiores picos individuais foram 4.651,66 MiB antes e 3.346,03 MiB depois. Esses máximos abrangem condições diferentes. Use os pares de cada linha para comparar memória.
+
+### Escalabilidade do motor final
+
+A [curva completa](performance/revalidacao-principal/scaling.csv) cobre uma, duas, quatro, oito e dez threads. A tabela divide a mediana com dez pela mediana com uma, no mesmo painel, perfil e interface.
+
+| Interface | Perfil | 320 proporcionais | 40 longos |
+| --- | --- | ---: | ---: |
+| CLI | `core` | 1,55× | 2,35× |
+| API | `core` | 1,46× | 4,99× |
+| CLI | `full` | 2,73× | 3,61× |
+| API | `full` | 2,69× | 4,14× |
+
+Em `core` na CLI, passar de quatro para dez threads elevou a vazão de 161,26 para 167,99 docs/s nos 320 textos. Em `full`, de 15,17 para 18,98. Os 40 textos longos têm outro equilíbrio entre custo fixo e processamento paralelo. A estimativa de escala é interna à série original. Não trocamos sua base de uma thread por uma réplica mais favorável.
+
+### Condições que exigiram repetição
+
+A [série principal](performance/revalidacao-principal/session.json) teve 400 pares sob carga externa classificada como normal. Na API `full`, o ganho em uma thread na reserva proporcional foi de +4,59% [−4,10 a +7,52]. Em dez threads nos longos, foi de +2,86% [−1,08 a +4,16]. Os intervalos abrangem perdas e ganhos. Nas [repetições](performance/revalidacao-replica/results.csv), os ganhos foram de +4,88% [+3,26 a +8,64] e +9,90% [+3,04 a +14,51], respectivamente. As medianas das duas versões caíram na segunda execução com dez threads. Uma razão relativa maior nessa execução não implica maior produção em termos absolutos.
+
+Em uma thread, a variação de RSS passou de −4,37% [−4,41 a −0,68] na série inicial para −4,35% [−4,45 a +2,88] na réplica. Em três de dez pares da réplica o motor anterior consumiu de 2.724,9 a 2.747,1 MiB, abaixo dos 2.826,3 a 2.833,8 MiB do corrigido nesses mesmos pares. Mantivemos os [pares individuais](performance/revalidacao-replica/trials.csv). O intervalo da réplica não permite assegurar preservação do RSS nessa condição.
+
+Das [15 condições de sensibilidade](performance/revalidacao-sensibilidade/results.csv), 11 demonstraram redução de custo ou aumento de vazão de início. O tempo de construção do índice caiu 25,50% [−32,07 a −22,04]. Na CLI `full` sem índice, o ganho foi de 18,09% nos longos com os recursos próprios e de 17,60% com inventário compartilhado. A execução de `full` nos quatro textos mais longos do painel proporcional teve carga externa excessiva. Na repetição, sob carga normal, a variação da vazão foi de +20,68% [+19,81 a +22,19] e o pico caiu 12,24%.
+
+Três condições da API `full` com quatro threads permaneceram inconclusivas quanto à vazão nas duas séries. Em todas, usamos os mesmos 40 textos longos. O sinal da mediana mudou de uma rodada para a outra. A carga excessiva impede uma conclusão mesmo se a estimativa pontual parecer favorável.
+
+| Condição | Primeira medição [IC 95%] | Repetição [IC 95%] |
+| --- | ---: | ---: |
+| Sem índice | −3,91% [−13,35 a +10,58], carga alta | +4,27% [−0,67 a +11,14], carga alta |
+| Sem índice, inventário compartilhado | −0,05% [−3,61 a +1,88] | +10,62% [−5,67 a +19,55], carga alta |
+| Com índice, duas chamadas | −0,63% [−4,65 a +7,64] | +6,32% [−4,71 a +18,43] |
+
+Para essas três condições, registramos uma [verificação complementar](performance/confirmacao-lx.json) de duas séries, cada uma com dez pares por condição. A seleção abrange os casos em que a mesma medida ficou inconclusiva tanto na coleta inicial quanto na sua réplica. O protocolo inverte a ordem das três condições na segunda série. Os resultados serão mantidos separadamente.
+
+### Controle de execução
+
+As 55 configurações e seis réplicas totalizaram **610 pares**, 1.220 processos medidos e 122 de aquecimento, sem descarte. Verificamos 26.303.360 valores ao longo das chamadas medidas, contando repetições. Os 2.440 registros de alimentação e estado térmico, tomados antes e depois das passagens, indicaram tomada, modo de economia desligado e nenhum alerta térmico registrado. Isso não comprova frequência de CPU constante.
+
+A coleta principal e a sensibilidade decorreram entre 15h48 e 18h26 UTC de 28 de dezembro de 2026. As réplicas decorreram entre 18h26 e 18h58. Suspendemos exclusivamente os dois cálculos longos de referência do estudo durante cada janela e confirmamos a retomada ao fim de cada uma. A carga de outros processos da máquina permaneceu sujeita ao critério de interferência. Sinalizamos duas condições de sensibilidade e duas réplicas. Por exemplo, na API sem índice com recursos próprios, cinco das 20 leituras iniciais e 15 das 20 da réplica atingiram três núcleos de carga externa.
+
+Os [testes em Linux](PLATAFORMAS.md) avaliam compatibilidade. A virtualização ARM64, a emulação x86-64 e a compilação CUDA sem placa não dão uma taxa de processamento comparável à de máquinas Linux nativas. A validação de desempenho em CPU x86-64 física e em GPU NVIDIA continua pendente.
+
+## Primeira campanha
+
+Os resultados abaixo dizem respeito à versão intermediária, antes dos ajustes de U+180E e do LX.
+
 **A campanha principal não detectou regressão no Mac.** A vazão melhorou em 38 das 40 configurações na primeira rodada. A repetição da única configuração com interferência mostrou melhora. Na API `full` dos textos longos com dez threads, a estimativa de +3,14% admite uma perda de 0,29% ou um ganho de 4,09%. Essa comparação permanece inconclusiva. O pico de memória caiu em todas as configurações com leituras de carga adequadas. Os 15 ensaios de sensibilidade demonstraram redução do custo ou ganho de vazão e redução do pico.
 
 As [tabelas completas](performance/MEDICOES.md) separam cada perfil, painel, número de threads e tipo de chamada. A decisão vale para o Apple M5 de 32 GiB testado. Há quatro núcleos de desempenho e seis de eficiência. O macOS escolhe onde executar cada thread. Uma execução de dez threads pode envolver as duas classes. O [relatório das plataformas](PLATAFORMAS.md) distingue os resultados das execuções virtualizadas, da emulação em x86-64 e da compilação com CUDA. Faltam as medições em Linux nativo e em GPU NVIDIA.
 
-## Comparações
+### Comparações
 
 Comparamos [9982d77](https://github.com/galdutro13/NILC-CPP/commit/9982d77cf2c366c6fd95d9073779aee178b00011), A, e [6aff89b](https://github.com/galdutro13/NILC-CPP/commit/6aff89b1a5511c6986b7dd728c353f0b1b250914), B. Os [modelos de A](models-A.sha256) e os [modelos de B](models-B.sha256) preservam as escolhas próprias de cada revisão. As versões corretas podem publicar números diferentes e até segmentar de forma diferente o mesmo documento. O custo principal inclui essas diferenças reais.
 
@@ -15,7 +83,7 @@ Comparamos [9982d77](https://github.com/galdutro13/NILC-CPP/commit/9982d77cf2c36
 
 Se o intervalo de 95% admite piora e preservação, o resultado é inconclusivo. Avaliamos cada condição individualmente. Uma melhora em outra condição não anula uma perda. Os intervalos descrevem a variabilidade de execução nesta máquina e nestes lotes. Não corrigimos os intervalos pontuais para comparações múltiplas. Uma série curta pode ainda ser sensível à ordem, ao escalonamento e à carga externa.
 
-## Vazão e escalabilidade
+### Vazão e escalabilidade
 
 Na amostra proporcional, os ganhos medianos de vazão foram de 4,85% a 52,59%. Nos textos longos variaram de 2,51% a 46,18%. Esses limites são extremos das medianas por condição. Não representam um único intervalo de confiança. A tabela destaca a CLI com índice nos 320 documentos.
 
@@ -32,7 +100,7 @@ A comparação da API `full` com dez threads no painel longo é sensível a pequ
 
 Depois da primeira campanha, registramos uma [verificação adicional](performance/confirmacao.json) para cada condição de pressão normal com intervalo inconclusivo na medida primária ou na memória. Somente essa medida de vazão se enquadrou. O protocolo fixa três séries de dez pares, com os mesmos binários e controles, sem substituir a série original.
 
-## Memória, custo de carga e concentração
+### Memória, custo de carga e concentração
 
 A redução mediana do pico por condição foi de 3,56% a 39,26% na amostra proporcional e de 22,59% a 44,80% nos textos longos. Entre as 40 configurações, o maior pico individual foi de 4.653,84 MiB em A (`core`, CLI, dez threads) e de 3.308,69 MiB em B (`full`, API, dez threads). São máximos de configurações diferentes. Para comparação pareada, use as linhas correspondentes no [detalhamento](performance/MEDICOES.md). O RSS mede páginas residentes e inclui mapeamentos. A economia depende do conjunto de páginas tocadas pelo lote.
 
@@ -41,7 +109,7 @@ A redução mediana do pico por condição foi de 3,56% a 39,26% na amostra prop
 - **Reutilização.** Em duas chamadas por processo com índice no mesmo painel longo e quatro threads, a API apresentou ganhos de 9,40% em `core` e 3,39% em `full`. Para uma chamada foram 8,18% e 2,86% nas configurações principais correspondentes.
 - **Concentração.** Nos quatro documentos acima de 90.896 caracteres, a CLI em quatro threads levou 2,80 s em A e 1,84 s em B no perfil `core`. Nos outros 316, os tempos foram 0,66 e 0,49 s. Em `full`, só os quatro textos levaram 11,30 e 9,56 s, ante 10,88 e 10,25 s para os 316 restantes. Cada subpainel teve inicialização própria. Somar suas durações não reconstitui o lote conjunto.
 
-## Controles e interferência
+### Controles e interferência
 
 Os [400 pares principais](performance/principal/session.json) e os [150 de sensibilidade](performance/sensibilidade/session.json) correspondem a 1.100 processos medidos e 110 de aquecimento, sem descarte. Nos processos medidos conferimos 24.710.400 resultados de métricas ao longo das chamadas, contando repetições. Não houve documento excluído por falha nessas cargas. As 2.200 leituras de alimentação e estado térmico antes e depois das passagens medidas registraram tomada, modo de economia desligado e nenhum aviso térmico informado. Ausência de aviso não demonstra frequência constante.
 
@@ -51,7 +119,7 @@ Nas configurações principais, a maior distância entre as medianas por ordem f
 
 Os [tempos por componente](performance/etapas/principal/components.csv) da CLI somam o trabalho de threads e tarefas que podem se sobrepor. Servem para localizar custos. A soma não estima tempo de parede. Os [testes de sensibilidade](performance/etapas/sensibilidade/components.csv) ajudam a separar a preparação dos modelos do processamento dos documentos.
 
-## Como os custos foram localizados
+### Como os custos foram localizados
 
 Mantivemos os ensaios de desenvolvimento separados. Cada linha se refere à comparação entre A e a candidata indicada. O piloto fixou o tamanho das séries seguintes. Os demais custos foram medidos antes de decidir sobre a otimização subsequente. Nenhum par da tabela entrou no resultado de `6aff89b`.
 
@@ -73,7 +141,7 @@ Na [construção do índice](INDICE.md), o primeiro custo consistente apareceu n
 O [reprodutor](../../tools/validation/check_performance.py) recompõe os indicadores a partir das repetições de cada configuração. Os arquivos `session.json` incluem as revisões dos motores, os hashes dos executáveis, o ambiente de execução e a contagem de comparações. Os arquivos `manifest.json` vinculam as tabelas a seus recibos. Os textos, modelos, identificadores de documentos, saídas individuais e logs privados ficam fora da publicação.
 
 ```bash
-for lote in piloto diagnostico pares trigramas leitor blocos principal sensibilidade replica; do
+for lote in piloto diagnostico pares trigramas leitor blocos principal sensibilidade replica revalidacao-principal revalidacao-sensibilidade revalidacao-replica; do
   python tools/validation/check_performance.py "reports/validation/performance/$lote"
 done
 ```

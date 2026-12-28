@@ -1,0 +1,111 @@
+{
+  "comparison": [
+    "9982d77",
+    "6a15be2"
+  ],
+  "reason": "Depois da coleta principal e das seis réplicas. Incluir toda condição em que a medida primária ou o RSS continuou inconclusivo nas duas verificações. A série anterior mantém seu veredito.",
+  "selection": [
+    [
+      "cost10-04-api-full-t4",
+      "cost10r-04-api-full-t4"
+    ],
+    [
+      "cost10-08-api-full-t4",
+      "cost10r-08-api-full-t4"
+    ],
+    [
+      "cost10-10-api-full-t4",
+      "cost10r-10-api-full-t4"
+    ]
+  ],
+  "evidence": {
+    "principal": "b46af387fba83be39276bb9ac8264efb491bb3a2c7ed1e53f916cd4e194875d8",
+    "sensibilidade": "510fe76c002aeee1795a156224bdadda6d51e634131b93292624c42d9862d2fa",
+    "replica": "01cb8ed0ea9a4802b937e846800603dcf7534c169f437fe3f73bf5790fbb2eda"
+  },
+  "primary": "loaded_rate",
+  "secondary": "rss_mib",
+  "program": "Em cada série, dez pares alternados e um aquecimento por condição da API full em quatro threads. Inverter a ordem das condições entre as duas séries. Preservar todos os resultados e separar as séries. Não combinar com as medições de seleção. Mesmos controles, limiares de carga e critérios de intervalo.",
+  "stop": "Duas séries, sem interrupção por resultado. Somente falha de integridade, indisponibilidade ou limite de tempo do estudo podem encerrar a coleta antes. Registrar eventuais lacunas.",
+  "batches": [
+    {
+      "prefix": "confirm10a",
+      "plan": "47dd54c25b3642ec9f2490cd6ac5bb1d989d94ed9a23d1586602d20d76d52672",
+      "jobs": [
+        [
+          "confirm10a-04-api-full-t4",
+          "bench-long",
+          "api",
+          "full",
+          "10",
+          "4",
+          "confirm",
+          "plain",
+          "1"
+        ],
+        [
+          "confirm10a-08-api-full-t4",
+          "shared-bench-long",
+          "api",
+          "full",
+          "10",
+          "4",
+          "confirm",
+          "plain",
+          "1"
+        ],
+        [
+          "confirm10a-10-api-full-t4",
+          "bench-long",
+          "api",
+          "full",
+          "10",
+          "4",
+          "confirm",
+          "index",
+          "2"
+        ]
+      ]
+    },
+    {
+      "prefix": "confirm10b",
+      "plan": "062e09838f2f6f69448f4b15350b269427e42f558fb39f99b5bc487e09f81b62",
+      "jobs": [
+        [
+          "confirm10b-10-api-full-t4",
+          "bench-long",
+          "api",
+          "full",
+          "10",
+          "4",
+          "confirm",
+          "index",
+          "2"
+        ],
+        [
+          "confirm10b-08-api-full-t4",
+          "shared-bench-long",
+          "api",
+          "full",
+          "10",
+          "4",
+          "confirm",
+          "plain",
+          "1"
+        ],
+        [
+          "confirm10b-04-api-full-t4",
+          "bench-long",
+          "api",
+          "full",
+          "10",
+          "4",
+          "confirm",
+          "plain",
+          "1"
+        ]
+      ]
+    }
+  ],
+  "sealed_utc": "2026-12-28T19:01:12+00:00"
+}
