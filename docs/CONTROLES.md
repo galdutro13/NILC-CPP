@@ -44,6 +44,8 @@ O ensaio de Linux `bash tools/verify.sh` também exige o repositório R em `$S/n
 
 ## Pares e projeções de LSA
 
+A [recontagem independente no Corpus Carolina](../reports/validation/LSA.md) abrange as oito métricas de sentença, com comparação de dados de entrada, cálculo por momentos, projeção por SVD e diagnóstico de diferenças de precisão.
+
 - **#10.** Média e desvio populacional consideram todos os pares de sentenças. Para os vetores e₁, e₁, e₂ a resposta é 1/3 e √2/3, independentemente das fronteiras de parágrafo. A enumeração escalar controla as reduções em blocos, a identidade de Gram e a interface de dispositivos. O código não cria uma tabela de todos os pares na memória.
 - **#11.** Com 300 vetores anteriores a coluna inicial permanece na base. Acima desse limite ela é substituída pela média das palavras do prefixo de tamanho i−300, preservando as demais colunas. A escolha para históricos maiores reproduz a referência. Ela não estabelece um modelo teórico ideal da memória discursiva.
 - **#12.** A reconstrução do vetor projetado e o cosseno mantêm precisão dupla. O corte de posto na solução direta é ε × máx(300, i) × σₘₐₓ. Os caminhos incrementais usam verificações de condicionamento e repetem cálculos perto das fronteiras de arredondamento. Os vetores anteriores à projeção mantêm a precisão do agrupamento original. Vetor nulo e falha de convergência são tratados separadamente.

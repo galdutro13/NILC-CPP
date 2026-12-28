@@ -157,7 +157,7 @@ if(BUILD_TESTING)
   set(NILC_TEST_ROOT "${CMAKE_BINARY_DIR}/.." CACHE PATH "Scratch directory with reference folds and models")
   add_test(NAME missing-tree COMMAND parser --missing-tree ${NILC_TEST_ROOT}/models)
   foreach(suite syntax_regression metrics_regression frequencies lexical_regression lemmas obliques lsa_regression
-                artifacts survey study paired_study lexical_check)
+                artifacts survey study paired_study lexical_check lsa_check)
     if(APPLE)
       add_test(NAME ${suite} COMMAND "${Python3_EXECUTABLE}" tests/${suite}.py)
     else()
