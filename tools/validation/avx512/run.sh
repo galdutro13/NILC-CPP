@@ -6,9 +6,13 @@ test "$#" = 1
 test -n "$COMPILER" && test -n "$EMULATOR" || exit 2
 case $1 in /*) work=$1;; *) echo 'Supply an absolute output path.' >&2; exit 2;; esac
 setup=$PWD/tools/validation/avx512
+candidate=${NILC_AVX_REVISION:-96b2be6bb7e4dba94a945152cf5938bf66cfe719}
+[[ $candidate =~ ^[0-9a-f]{40}$ ]] || { echo 'Supply a full commit ID.' >&2; exit 2; }
+git rev-parse --verify "$candidate^{commit}" >/dev/null
 mkdir "$work"
 mkdir "$work"/{guest,results,sources}
-for rev in 9982d77cf2c366c6fd95d9073779aee178b00011 96b2be6bb7e4dba94a945152cf5938bf66cfe719; do
+echo "$candidate" >"$work/revision"
+for rev in 9982d77cf2c366c6fd95d9073779aee178b00011 "$candidate"; do
   dest="$work/sources/$(git rev-parse --short=7 "$rev" | cut -c1-7)"
   mkdir "$dest"
   git archive "$rev" -- src tests include | tar xf - -C "$dest"
@@ -26,13 +30,14 @@ if "check_grid" in control:
 Path(sys.argv[1]).write_text(prefix + control)
 PY
 docker run --rm --platform linux/amd64 --network none --cpus=1 --memory=1200m --memory-swap=1200m \
+  -e CANDIDATE="${candidate:0:7}" \
   -v "$work/sources:/src:ro" -v "$setup:/setup:ro" -v "$work/guest:/out" \
   "$COMPILER" bash -ec '
   set -eu
   g++ --version
   gcc -O2 -static /setup/init.c -o /out/init
   for job in new old cholesky householder pairs; do
-    rev=96b2be6
+    rev=$CANDIDATE
     if [[ $job = old ]]; then rev=9982d77; fi
     cd "/src/$rev"
     case "$job" in new|old) f=/src/repeat.cpp;; *) f=tests/$job.cpp;; esac
