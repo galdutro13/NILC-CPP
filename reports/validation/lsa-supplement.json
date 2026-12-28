@@ -18,6 +18,13 @@
       "documents": 1,
       "skipped": 31546,
       "slots": 2237489426
+    },
+    "span": {
+      "B": 2,
+      "R": 0,
+      "documents": 1,
+      "skipped": 12646,
+      "slots": 702828799
     }
   },
   "complete_enumeration": true,
@@ -41,6 +48,13 @@
         "documents": 1,
         "skipped": 31546,
         "slots": 2237489426
+      },
+      "span": {
+        "B": 2,
+        "R": 0,
+        "documents": 1,
+        "skipped": 12646,
+        "slots": 702828799
       }
     },
     "main-large": {
@@ -126,6 +140,12 @@
       10
     ],
     [
+      "main-extreme",
+      "span",
+      7,
+      8
+    ],
+    [
       "main-large",
       "all",
       0,
@@ -165,6 +185,7 @@
     "7fe248fc10d5aa903b8447dd7c201e7f7267f9cf21922a75e6abea4d8965518c",
     "55d0235a59bdb290ae93863be6106fafeb746859696955f4a72880543fd09f76",
     "f60013f2fc7b40693af6c7e13097d1aaff6bbc33feeb8851c9c918f0c77f0399",
+    "59592dbcba9da7929fb85140c6e08f1233fce70ab111b8ee2d50f80c8453d6c4",
     "eb5c20aad60cc33aedb4cc30f4898909451b10e78a879d445afd8edcb78038f7"
   ],
   "reference": {

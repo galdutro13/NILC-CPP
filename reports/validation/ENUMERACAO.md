@@ -34,7 +34,8 @@ O [segundo experimento](../../tools/validation/lsa_cache.py) mantém as funçõe
 
 - Em 12 textos oficiais, comparamos as duas políticas para as quatro métricas. Todos os 48 resultados coincidiram. Nos controles oficiais nenhuma chave de projeção ultrapassou o limite.
 - Nos [quatro controles adicionais](../../tools/validation/cache_cases.py), comparamos as duas políticas em 355 sentenças numeradas, 364 sentenças repetidas, um trecho com sentença longa e uma entrada só com pontuação. Os 16 resultados foram iguais. Houve 1.298 inserções evitadas na medida do histórico acumulado e 49 nas projeções. Esses números contam solicitações, inclusive recomputações da mesma chave.
-- No Carolina, o controle de histórico acumulado reproduziu os 2 valores de B em um texto longo. Evitou 31.546 inserções.
+- No Carolina, o controle de histórico acumulado reproduziu os dois valores de B em um texto com 15.833 sentenças. A política de cache evitou 31.546 inserções, cujas chaves somariam 2.237.489.426 posições de tokens.
+- No Carolina, o controle de projeção reproduziu os dois valores de B em um texto com 13.123 sentenças. A política de cache evitou 12.646 inserções, cujas chaves somariam 702.828.799 posições de tokens.
 
 A seleção desses casos priorizou o custo das chamadas e a falta de resultados diretos. Não se trata de uma amostra probabilística.
 
@@ -57,6 +58,7 @@ python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" all main-extrem
 python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" all main-extreme --first 16 --stop 23 --memory 2500m
 python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" all main-extreme --first 23 --stop 24 --memory 2500m
 python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" given main-extreme --first 9 --stop 10 --memory 2500m
+python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" span main-extreme --first 7 --stop 8 --memory 2500m
 python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" all main-large --first 0 --stop 42 --memory 2500m
 python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" all main-standard --first 0 --stop 1134 --memory 2500m
 python "$V/lsa_supplement.py" "$W" "$R" "$REDE" "$MATRIX" "$SUP" all official --first 0 --stop 12 --memory 2500m
