@@ -256,3 +256,63 @@ Cada par de números mostra a variação percentual mediana da medida principal.
 | Identificador | AB / BA | Início / fim | Carga externa | Pico de RSS A → B (MiB) |
 | --- | ---: | ---: | ---: | ---: |
 | `pri8r-04-cli-core-t1` | +38,27 / +38,03 | +38,27 / +38,05 | 0,21 | 4.453,1 → 2.713,4 |
+
+## Verificação adicional A
+
+[Medições](confirmacao-a/trials.csv) · [Resultados](confirmacao-a/results.csv) · [Manifesto](confirmacao-a/manifest.json)
+
+Configurações medidas · 1  /  Pares válidos após aquecimento · 10  /  Tentativas descartadas · 0
+
+### Reserva de textos longos com índice
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 10t | 10 | 22,405 → 23,584 | +6,77 [+4,22 a +10,28] | pres. | 2.881,3 → 2.229,2 | −22,60 [−22,89 a −22,18] | pres. |
+
+### Dependência da ordem e do período de execução
+
+Cada par de números mostra a variação percentual mediana da medida principal. A primeira dupla separa as ordens e a segunda, a metade inicial e final da série. São diagnósticos descritivos. Carga externa é a mediana estimada de outros núcleos ocupados.
+
+| Identificador | AB / BA | Início / fim | Carga externa | Pico de RSS A → B (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| `repl8a-19-api-full-t10` | +5,81 / +6,78 | +4,22 / +9,47 | 1,28 | 2.893,0 → 2.240,0 |
+
+## Verificação adicional B
+
+[Medições](confirmacao-b/trials.csv) · [Resultados](confirmacao-b/results.csv) · [Manifesto](confirmacao-b/manifest.json)
+
+Configurações medidas · 1  /  Pares válidos após aquecimento · 10  /  Tentativas descartadas · 0
+
+### Reserva de textos longos com índice
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 10t | 10 | 21,776 → 22,530 | +3,52 [−0,48 a +6,17] | inc. | 2.877,4 → 2.226,6 | −22,60 [−22,80 a −22,36] | pres. |
+
+### Dependência da ordem e do período de execução
+
+Cada par de números mostra a variação percentual mediana da medida principal. A primeira dupla separa as ordens e a segunda, a metade inicial e final da série. São diagnósticos descritivos. Carga externa é a mediana estimada de outros núcleos ocupados.
+
+| Identificador | AB / BA | Início / fim | Carga externa | Pico de RSS A → B (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| `repl8b-19-api-full-t10` | +3,79 / +3,24 | +6,08 / +0,45 | 1,43 | 2.881,7 → 2.228,9 |
+
+## Verificação adicional C
+
+[Medições](confirmacao-c/trials.csv) · [Resultados](confirmacao-c/results.csv) · [Manifesto](confirmacao-c/manifest.json)
+
+Configurações medidas · 1  /  Pares válidos após aquecimento · 10  /  Tentativas descartadas · 0
+
+### Reserva de textos longos com índice
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 10t | 10 | 18,618 → 18,048 | −2,74 [−9,12 a +9,39] | inc. | 2.880,9 → 2.222,2 | −22,86 [−23,04 a −22,77] | pres. |
+
+### Dependência da ordem e do período de execução
+
+Cada par de números mostra a variação percentual mediana da medida principal. A primeira dupla separa as ordens e a segunda, a metade inicial e final da série. São diagnósticos descritivos. Carga externa é a mediana estimada de outros núcleos ocupados.
+
+| Identificador | AB / BA | Início / fim | Carga externa | Pico de RSS A → B (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| `repl8c-19-api-full-t10` | −3,16 / +9,39 | −2,32 / −3,96 | 1,86 | 2.892,9 → 2.229,8 |

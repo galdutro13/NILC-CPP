@@ -1,6 +1,6 @@
 # Desempenho da revisão
 
-**O motor final aumentou a vazão em 38 das 40 configurações principais no Apple M5.** As duas comparações inicialmente inconclusivas também mostraram ganho na repetição. O pico de memória residente caiu nas 40 séries originais e permaneceu inconclusivo em uma das repetições. Não encontramos uma regressão estatisticamente demonstrada nessas medições. Os resultados são específicos do equipamento e das cargas testadas.
+**O motor final aumentou a vazão em 38 das 40 configurações principais no Apple M5.** As duas comparações inicialmente inconclusivas também mostraram ganho na repetição. O pico de memória residente caiu nas 40 séries originais e permaneceu inconclusivo em uma das repetições. Não encontramos uma regressão estatisticamente demonstrada nessas medições. A [análise de sensibilidade](#condições-que-exigiram-repetição) identificou risco de perda na API `full` sem índice com quatro threads. Os resultados são específicos do equipamento e das cargas testadas.
 
 ## Motor final
 
@@ -54,11 +54,28 @@ Três condições da API `full` com quatro threads permaneceram inconclusivas qu
 | Sem índice, inventário compartilhado | −0,05% [−3,61 a +1,88] | +10,62% [−5,67 a +19,55], carga alta |
 | Com índice, duas chamadas | −0,63% [−4,65 a +7,64] | +6,32% [−4,71 a +18,43] |
 
-Para essas três condições, registramos uma [verificação complementar](performance/confirmacao-lx.json) de duas séries, cada uma com dez pares por condição. A seleção abrange os casos em que a mesma medida ficou inconclusiva tanto na coleta inicial quanto na sua réplica. O protocolo inverte a ordem das três condições na segunda série. Os resultados serão mantidos separadamente.
+Para essas três condições, registramos uma [verificação complementar](performance/confirmacao-lx.json) de duas séries, cada uma com dez pares por condição. A seleção abrange os casos em que a mesma medida ficou inconclusiva tanto na coleta inicial quanto na sua réplica. O protocolo inverte a ordem das três condições na segunda série. Mantivemos os resultados separados dos que motivaram a seleção. As séries A e B abaixo identificam a ordem de execução das condições. Em ambas, a porcentagem compara o motor final com o anterior. Valores positivos de vazão e negativos de RSS favorecem o motor final.
+
+| Série | Condição | Variação de vazão [IC 95%] | Variação de RSS [IC 95%] | Carga |
+| --- | --- | ---: | ---: | --- |
+| A | Sem índice | −5,94% [−11,63 a +6,78] | −23,55% [−23,59 a −23,41] | Normal |
+| A | Sem índice, inventário compartilhado | +1,57% [−8,19 a +14,50] | −23,60% [−23,70 a −23,48] | Normal |
+| A | Duas chamadas com índice | +7,05% [−0,01 a +14,87] | −23,57% [−23,60 a −23,48] | Normal |
+| B | Sem índice | −3,49% [−9,28 a +6,72] | −23,59% [−23,64 a −23,53] | Normal |
+| B | Sem índice, inventário compartilhado | +2,10% [−10,09 a +14,04] | −23,54% [−23,61 a −23,39] | Normal |
+| B | Duas chamadas com índice | +0,01% [−5,24 a +22,62] | −23,51% [−23,62 a −23,37] | Normal |
+
+**Nas seis repetições, a vazão continuou inconclusiva e houve redução de RSS.** As medições ocorreram entre 20h00 e 20h14 UTC, sem as consultas simultâneas ao Python e sob carga classificada como normal. Mesmo na condição com duas chamadas e mediana de +7,05%, o limite inferior foi negativo antes do arredondamento.
+
+O maior sinal de risco veio da **API sem índice com os recursos de cada versão**. O motor final teve vazão menor em sete dos dez pares da [série A](performance/confirmacao-lx-a/trials.csv) e em seis dos dez da [série B](performance/confirmacao-lx-b/trials.csv). As medianas foram negativas nas duas ordens dentro de cada série. Quando a versão anterior executou primeiro, as variações foram −7,70% e −4,65%. Na ordem inversa, −4,18% e −2,72%. O tempo de CPU das chamadas variou +5,14% e +2,96%, também sem direção conclusiva pelos intervalos. A inicialização ficou mais rápida nos dez pares de cada série. Ela não entra na taxa da API carregada.
+
+Há risco de perda nessa condição. Os intervalos comportam também ganho. A inversão da ordem de execução não eliminou o sinal, e o ensaio com recursos compartilhados tampouco permite atribuí-lo ao inventário. Mantivemos cada série separada. A recomendação para quem usa essa configuração é repetir o [protocolo](../../docs/BENCHMARK_CORRECOES.md) com a carga habitual antes de dimensionar o serviço.
 
 ### Controle de execução
 
-As 55 configurações e seis réplicas totalizaram **610 pares**, 1.220 processos medidos e 122 de aquecimento, sem descarte. Verificamos 26.303.360 valores ao longo das chamadas medidas, contando repetições. Os 2.440 registros de alimentação e estado térmico, tomados antes e depois das passagens, indicaram tomada, modo de economia desligado e nenhum alerta térmico registrado. Isso não comprova frequência de CPU constante.
+Antes da confirmação adicional, as 55 configurações e seis réplicas totalizaram **610 pares**, 1.220 processos medidos e 122 de aquecimento, sem descarte. Verificamos 26.303.360 valores ao longo das chamadas medidas, contando repetições. Os 2.440 registros de alimentação e estado térmico, tomados antes e depois das passagens, indicaram tomada, modo de economia desligado e nenhum alerta térmico registrado. Isso não comprova frequência de CPU constante.
+
+As duas séries de confirmação somaram 60 pares, 120 processos medidos, 12 de aquecimento e 972.800 verificações de valores. Com elas, a campanha do motor final teve **670 pares**, 1.340 processos medidos, 134 de aquecimento e 27.276.160 verificações, contando todas as chamadas. As contagens de valores incluem os mesmos textos em muitas repetições.
 
 A coleta principal e a sensibilidade decorreram entre 15h48 e 18h26 UTC de 28 de dezembro de 2026. As réplicas decorreram entre 18h26 e 18h58. Suspendemos exclusivamente os dois cálculos longos de referência do estudo durante cada janela e confirmamos a retomada ao fim de cada uma. A carga de outros processos da máquina permaneceu sujeita ao critério de interferência. Sinalizamos duas condições de sensibilidade e duas réplicas. Por exemplo, na API sem índice com recursos próprios, cinco das 20 leituras iniciais e 15 das 20 da réplica atingiram três núcleos de carga externa.
 
@@ -100,6 +117,16 @@ A comparação da API `full` com dez threads no painel longo é sensível a pequ
 
 Depois da primeira campanha, registramos uma [verificação adicional](performance/confirmacao.json) para cada condição de pressão normal com intervalo inconclusivo na medida primária ou na memória. Somente essa medida de vazão se enquadrou. O protocolo fixa três séries de dez pares, com os mesmos binários e controles, sem substituir a série original.
 
+As três séries acrescentaram 30 pares à primeira campanha, totalizando **590 pares** com `6aff89b`. O primeiro resultado continua no seu painel original.
+
+| Série | Condição | Variação de vazão [IC 95%] | Variação de RSS [IC 95%] | Carga |
+| --- | --- | ---: | ---: | --- |
+| A | Índice, dez threads | +6,77% [+4,22 a +10,28] | −22,60% [−22,89 a −22,18] | Normal |
+| B | Índice, dez threads | +3,52% [−0,48 a +6,17] | −22,60% [−22,80 a −22,36] | Normal |
+| C | Índice, dez threads | −2,74% [−9,12 a +9,39] | −22,86% [−23,04 a −22,77] | Normal |
+
+Só a primeira repetição demonstrou ganho de vazão. As duas seguintes admitem perda ou ganho. O pico de memória caiu nas três. A confirmação ocorreu entre 19h56 e 19h59 UTC com o motor intermediário. Ela não altera o resultado da campanha do motor final.
+
 ### Memória, custo de carga e concentração
 
 A redução mediana do pico por condição foi de 3,56% a 39,26% na amostra proporcional e de 22,59% a 44,80% nos textos longos. Entre as 40 configurações, o maior pico individual foi de 4.653,84 MiB em A (`core`, CLI, dez threads) e de 3.308,69 MiB em B (`full`, API, dez threads). São máximos de configurações diferentes. Para comparação pareada, use as linhas correspondentes no [detalhamento](performance/MEDICOES.md). O RSS mede páginas residentes e inclui mapeamentos. A economia depende do conjunto de páginas tocadas pelo lote.
@@ -140,8 +167,11 @@ Na [construção do índice](INDICE.md), o primeiro custo consistente apareceu n
 
 O [reprodutor](../../tools/validation/check_performance.py) recompõe os indicadores a partir das repetições de cada configuração. Os arquivos `session.json` incluem as revisões dos motores, os hashes dos executáveis, o ambiente de execução e a contagem de comparações. Os arquivos `manifest.json` vinculam as tabelas a seus recibos. Os textos, modelos, identificadores de documentos, saídas individuais e logs privados ficam fora da publicação.
 
+O [verificador das duas campanhas](../../tools/validation/check_campaigns.py) refaz a seleção das repetições e compara a ordem de execução com os planos publicados em [e668bb5](https://github.com/galdutro13/NILC-CPP/commit/e668bb5) e [a0a57d2](https://github.com/galdutro13/NILC-CPP/commit/a0a57d2). Confere a mesma base de comparação, o programa de medição, a plataforma, as opções de compilação e as 55 condições comuns às duas revisões. Os 2.520 processos medidos nos 1.260 pares não se sobrepuseram pelos horários e durações registrados. Essa verificação não cobre atividades externas ao estudo. Os aquecimentos e os ensaios de diagnóstico ficam fora dessa soma.
+
 ```bash
-for lote in piloto diagnostico pares trigramas leitor blocos principal sensibilidade replica revalidacao-principal revalidacao-sensibilidade revalidacao-replica; do
+for lote in piloto diagnostico pares trigramas leitor blocos principal sensibilidade replica revalidacao-principal revalidacao-sensibilidade revalidacao-replica confirmacao-a confirmacao-b confirmacao-c confirmacao-lx-a confirmacao-lx-b; do
   python tools/validation/check_performance.py "reports/validation/performance/$lote"
 done
+python tools/validation/check_campaigns.py reports/validation/performance
 ```

@@ -1,0 +1,73 @@
+{
+  "configurations": 3,
+  "discarded": {},
+  "environment": {
+    "BLIS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OMP_DYNAMIC": "FALSE",
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "files": {
+    "A/bench-api": "9326e8cffa3e11f013ec53570d8321d86a4812dd41497aa5d610489114e0d8f2",
+    "A/nilc-cpp": "9b7bb6263c7aca4f1788a412328c24505347d21e404c1b225687b1e8e7df17ec",
+    "B/bench-api": "533d9143cc79ac48b90e74c67b1b0310ca12ac53f22f7326f28b2526a64057b3",
+    "B/nilc-cpp": "5c1cf06d0775de847eadb70fbd401c2b41c67d69da5baaccaff56215f7d0f382",
+    "api.cmake": "887d6939986fa5b024d7ba771ae8e3edc9d179d6bb89c2f6031ebbd8d9b93a43",
+    "api.cpp": "32cd54e4267fdadd52619854d5f5cc1eb4e264a50bc5d07b7f96592d9db475d9",
+    "bench.py": "d5ef3a9249e1a5fd3173d249f3c85eed2f74db69c9ec2167248353803db6b1fd",
+    "resources.py": "4c547d32a428969b842ba89dea5917256336c91e6ecfef998056a830910925b8",
+    "signature.py": "8d46decfe3bb334bb5b9b1ce021d5a97cda4d65ad7ba02c9ecbec3b4225a1e89",
+    "timing.py": "1f1db03bf76b89fa421dcf7d9500bfc870385927ba5f37985cd83b5e52f75ef3"
+  },
+  "first": "2026-12-28T20:00:05.368000+00:00",
+  "flags": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_OSX_ARCHITECTURES": "arm64",
+    "NILC_CUDA": "OFF",
+    "NILC_IPO": "OFF",
+    "NILC_ORDERED_BLAS": "ON",
+    "NILC_PGO": "off"
+  },
+  "last": "2026-12-28T20:07:05.911000+00:00",
+  "linguistic_cells_across_calls": 486400,
+  "manifest": "45fcafe6632e0b7b1603c830ec4a20327cd66183959636d7a3bb20d9bb6701e7",
+  "measurements": 60,
+  "pairs": 30,
+  "platform": {
+    "cpus": 10,
+    "hw.logicalcpu": "10",
+    "hw.memsize": "34359738368",
+    "hw.perflevel0.physicalcpu": "4",
+    "hw.perflevel1.physicalcpu": "6",
+    "hw.physicalcpu": "10",
+    "machdep.cpu.brand_string": "Apple M5",
+    "machine": "arm64",
+    "macos": "27.3",
+    "python": "3.13.13",
+    "release": "27.3.0",
+    "rss_unit": "bytes",
+    "system": "Darwin"
+  },
+  "pressure": {
+    "normal": 3
+  },
+  "readings": {
+    "low_power": {
+      "0": 120
+    },
+    "supply": {
+      "AC": 120
+    },
+    "thermals": {
+      "no_warning_recorded": 120
+    }
+  },
+  "runner": "4333bf8f3b5bb6d8a7c9ea6abfa3f7918614a82e",
+  "scaling": 0,
+  "source_A": "9982d77cf2c366c6fd95d9073779aee178b00011",
+  "source_B": "6a15be29ca78c7ed45408cf3d10ab47f9cb7164a",
+  "warm_ups": 6
+}

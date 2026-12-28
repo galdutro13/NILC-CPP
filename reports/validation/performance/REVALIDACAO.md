@@ -293,3 +293,75 @@ Cada par de números mostra a variação percentual mediana da medida principal.
 | `long10r-19-api-full-t10` | +10,45 / +9,34 | +4,72 / +10,45 | 0,66 | 2.881,9 → 2.231,6 |
 | `pri10r-06-api-full-t1` | +4,86 / +4,90 | +4,83 / +4,90 | 0,74 | 2.961,4 → 2.833,8 |
 | `tail10r-03-cli-full-t4` | +20,48 / +20,88 | +20,32 / +21,40 | 0,76 | 2.920,6 → 2.561,9 |
+
+## Confirmação da API com quatro threads
+
+As [duas séries adicionais](confirmacao-lx.json) repetem as três condições em ordem inversa entre as séries. A vazão é a taxa da API já carregada no perfil `full`. Mantivemos os 40 textos longos e quatro threads em cada execução. Os 60 pares foram medidos separadamente dos que motivaram a verificação.
+
+### Série A
+
+[Medições](confirmacao-lx-a/trials.csv) · [Resultados](confirmacao-lx-a/results.csv) · [Manifesto](confirmacao-lx-a/manifest.json)
+
+Configurações medidas · 3  /  Pares válidos após aquecimento · 30  /  Tentativas descartadas · 0
+
+#### Reserva de textos longos sem índice
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 4t | 10 | 11,013 → 10,728 | −5,94 [−11,63 a +6,78] | inc. | 2.775,1 → 2.122,5 | −23,55 [−23,59 a −23,41] | pres. |
+
+#### Reserva de textos longos sem índice e com inventário compartilhado
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 4t | 10 | 10,572 → 10,964 | +1,57 [−8,19 a +14,50] | inc. | 2.776,9 → 2.120,8 | −23,60 [−23,70 a −23,48] | pres. |
+
+#### Reserva de textos longos com índice e motor reutilizado
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 4t · 2 chamadas | 10 | 9,936 → 10,247 | +7,05 [−0,01 a +14,87] | inc. | 2.783,9 → 2.127,8 | −23,57 [−23,60 a −23,48] | pres. |
+
+#### Dependência da ordem e do período de execução
+
+Cada par de números mostra a variação percentual mediana da medida principal. A primeira dupla separa as ordens e a segunda, a metade inicial e final da série. São diagnósticos descritivos. Carga externa é a mediana estimada de outros núcleos ocupados.
+
+| Identificador | AB / BA | Início / fim | Carga externa | Pico de RSS A → B (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| `confirm10a-04-api-full-t4` | −7,70 / −4,18 | −8,81 / +6,78 | 1,66 | 2.780,1 → 2.128,7 |
+| `confirm10a-08-api-full-t4` | −8,19 / +10,35 | +2,24 / +0,90 | 1,35 | 2.781,1 → 2.130,1 |
+| `confirm10a-10-api-full-t4` | +6,31 / +7,80 | +7,80 / +6,31 | 1,44 | 2.785,5 → 2.130,2 |
+
+### Série B
+
+[Medições](confirmacao-lx-b/trials.csv) · [Resultados](confirmacao-lx-b/results.csv) · [Manifesto](confirmacao-lx-b/manifest.json)
+
+Configurações medidas · 3  /  Pares válidos após aquecimento · 30  /  Tentativas descartadas · 0
+
+#### Reserva de textos longos sem índice
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 4t | 10 | 11,665 → 11,354 | −3,49 [−9,28 a +6,72] | inc. | 2.775,9 → 2.120,9 | −23,59 [−23,64 a −23,53] | pres. |
+
+#### Reserva de textos longos sem índice e com inventário compartilhado
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 4t | 10 | 10,118 → 9,854 | +2,10 [−10,09 a +14,04] | inc. | 2.775,9 → 2.123,2 | −23,54 [−23,61 a −23,39] | pres. |
+
+#### Reserva de textos longos com índice e motor reutilizado
+
+| Configuração | Pares | Docs/s A → B | Δ % [IC 95%] | Decisão | RSS A → B (MiB) | Δ RSS % [IC 95%] | Decisão |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| API full · 4t · 2 chamadas | 10 | 10,081 → 10,295 | +0,01 [−5,24 a +22,62] | inc. | 2.781,8 → 2.128,0 | −23,51 [−23,62 a −23,37] | pres. |
+
+#### Dependência da ordem e do período de execução
+
+Cada par de números mostra a variação percentual mediana da medida principal. A primeira dupla separa as ordens e a segunda, a metade inicial e final da série. São diagnósticos descritivos. Carga externa é a mediana estimada de outros núcleos ocupados.
+
+| Identificador | AB / BA | Início / fim | Carga externa | Pico de RSS A → B (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| `confirm10b-04-api-full-t4` | −4,65 / −2,72 | −2,72 / −4,65 | 1,21 | 2.778,9 → 2.128,7 |
+| `confirm10b-08-api-full-t4` | +2,20 / −6,53 | +2,20 / −6,53 | 1,80 | 2.779,2 → 2.129,6 |
+| `confirm10b-10-api-full-t4` | +2,62 / −4,46 | +9,64 / −4,46 | 1,72 | 2.787,5 → 2.134,5 |

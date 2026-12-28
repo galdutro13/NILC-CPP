@@ -79,7 +79,7 @@ O [estudo de equivalência](PYTHON.md) preserva as discordâncias brutas e os ca
 
 ## Desempenho e ambientes
 
-No Apple M5, a [comparação do motor final com 9982d77](DESEMPENHO.md#motor-final) encontrou ganho de vazão em 38 das 40 configurações principais e redução do pico de memória nas 40. As duas comparações de vazão inicialmente inconclusivas mostraram ganho nas repetições. Na repetição da API `full` em uma thread, o intervalo do pico de memória ainda inclui aumento de 2,88%. Nenhum veredito demonstrou regressão.
+No Apple M5, a [comparação do motor final com 9982d77](DESEMPENHO.md#motor-final) encontrou ganho de vazão em 38 das 40 configurações principais e redução do pico de memória nas 40. As duas comparações de vazão inicialmente inconclusivas mostraram ganho nas repetições. Na repetição da API `full` em uma thread, o intervalo do pico de memória ainda inclui aumento de 2,88%. Os 670 pares do motor final não demonstraram regressão. Algumas condições permanecem inconclusivas.
 
 | CLI com dez threads | Vazão anterior → final, em documentos/s | Variação da vazão [IC 95%] | Variação do pico de RSS | Aceleração do motor final de uma para dez threads |
 | --- | ---: | ---: | ---: | ---: |
@@ -88,7 +88,7 @@ No Apple M5, a [comparação do motor final com 9982d77](DESEMPENHO.md#motor-fin
 | `core`, 40 textos longos | 66,26 → 100,46 | +52,21% [+49,03 a +55,59] | −43,97% | 2,35× |
 | `full`, 40 textos longos | 15,70 → 19,82 | +26,29% [+23,87 a +27,68] | −22,37% | 3,61× |
 
-As medições da CLI incluem leitura, inicialização e escrita e as da API medem a biblioteca carregada. A variação é a mediana das razões pareadas. As [tabelas com todas as condições](performance/REVALIDACAO.md) separam séries originais e repetições. Três ensaios adicionais da API `full` com quatro threads ficaram inconclusivos nas duas primeiras medições.
+As medições da CLI incluem leitura, inicialização e escrita e as da API medem a biblioteca carregada. A variação é a mediana das razões pareadas. As [tabelas com todas as condições](performance/REVALIDACAO.md) separam séries originais e repetições. As três condições de sensibilidade da API `full` com quatro threads continuaram inconclusivas em vazão nas [duas séries de confirmação](DESEMPENHO.md#condições-que-exigiram-repetição). Sem índice, com os recursos de cada versão, a vazão variou **−5,94% [−11,63 a +6,78]** e **−3,49% [−9,28 a +6,72]**. Há risco de perda nessa configuração. O pico de memória caiu nas seis repetições.
 
 Na [comparação funcional](PLATAFORMAS.md#os-1200-textos-da-amostra-no-linux), o Mac, o Linux ARM64 virtualizado com BLAS ordenada e o Linux x86-64 emulado produziram os mesmos seis arquivos Parquet dos 1.200 textos. Foram 356.400 posições e 3.600 campos de diagnóstico conferidos por ambiente Linux. O desempenho em x86-64 nativo e em placas NVIDIA ainda requer medição no hardware correspondente.
 
@@ -113,7 +113,8 @@ python3 tools/validation/census_incidence.py reports/validation/short-texts.json
 python3 tools/validation/census_moments.py published reports/validation
 python3 tools/validation/prefix_history.py published reports/validation/operator-prefix.json
 python3 tools/validation/census_ranks.py published reports/validation
-for serie in blocos diagnostico leitor pares piloto principal replica revalidacao-principal revalidacao-replica revalidacao-sensibilidade sensibilidade trigramas; do
+for serie in blocos confirmacao-a confirmacao-b confirmacao-c confirmacao-lx-a confirmacao-lx-b diagnostico leitor pares piloto principal replica revalidacao-principal revalidacao-replica revalidacao-sensibilidade sensibilidade trigramas; do
   python3 tools/validation/check_performance.py "reports/validation/performance/$serie"
 done
+python3 tools/validation/check_campaigns.py reports/validation/performance
 ```

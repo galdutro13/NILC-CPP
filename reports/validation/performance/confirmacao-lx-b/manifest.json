@@ -1,0 +1,11 @@
+{
+  "checksums": {
+    "confirm10b-04-api-full-t4": "3c1ff80e698c721707c8baaced9da9aaddf52d71eaf4b64210ece849967158a2",
+    "confirm10b-08-api-full-t4": "2653b660c47033b4aadd12e7309cf171a2a858129ba0b92ca72ed1481c3766ae",
+    "confirm10b-10-api-full-t4": "9b34b47d3a6bab985cacb56013b7d77bc135145ea8439d81a5f6c5d45d9462c6"
+  },
+  "reports": {
+    "results.csv": "f15ef2addfed9afa3905d6f68f856383912d36d98f71663e4dff9d3ef4f0f474",
+    "trials.csv": "c4db1c3b836bfeae4f5ff40f67b890c1633c7b5faee44a05ee046e460dadcdd7"
+  }
+}
