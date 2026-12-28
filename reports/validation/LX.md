@@ -50,3 +50,21 @@ python "$V/spacing_effects.py" native "$CLI_CCEBC8B" "$CLI_LX" \
   "$API_LX" "$BM" "$INDEX_B" "$OUT/efeito-lx" --lx
 python "$V/spacing_effects.py" direct "$OUT/efeito-lx" "$R" "$REDE" --memory 2950m
 ```
+
+## Avaliação dos documentos expostos no Carolina
+
+A amostra principal contém apenas um texto com U+200B. Por isso fazemos uma segunda análise em todos os corpos elegíveis que contêm uma ou mais marcas. Trata-se de uma enumeração adicional das ocorrências na edição congelada, separada das estimativas ponderadas dos 1.200 documentos. Os 554 arquivos passam pela mesma conferência de hashes, língua, extração de parágrafos e ordem do quadro original. Cada corpo entra uma única vez. Comparamos as duas revisões com os mesmos modelos e exigimos igualdade de todas as posições de `core`, da distância de dependência em `full` e das colunas comuns entre os perfis. Contamos alterações nas seis colunas do LX separadamente de mudanças nos diagnósticos técnicos. Uma árvore pode ter mais posições sem que isso altere um escore publicado.
+
+O [programa de comparação](../../tools/validation/lx_census.py) verifica a integridade de cada lote na retomada. O [controle direto](../../tools/validation/lx_reference.py) usa as seis funções de R com as entradas integrais. Começa pelos textos com alguma mudança na saída, alternando comprimentos curtos e longos dentro de cada grupo. Uma consulta parcial fornece apenas os escores realmente observados. O tempo e a memória de execução podem limitar a cobertura. A frequência das diferenças nesse grupo dirigido não deve ser generalizada aos demais textos. Os [testes de contagem](../../tests/lx_controls.py) distinguem presença de um caractere, mudança de escore, falha local, alteração de diagnóstico e ausência de resposta.
+
+```bash
+umask 077
+python tests/lx_controls.py
+python "$V/lx_census.py" extract "$CAROLINA" "$OUT/censo-lx"
+python "$V/lx_census.py" run "$OUT/censo-lx" "$CLI_CCEBC8B" "$CLI_LX" "$BM"
+python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx"
+python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx" \
+  --check --output "$OUT/referencia-lx.json"
+```
+
+Os diretórios intermediários contêm corpos, metadados ou valores individuais. Apenas os resumos agregados podem ser compartilhados. O parâmetro `--budget` limita o início de novas consultas em cada execução. Ao repetir o comando com o mesmo diretório, os registros já completos passam por verificação de integridade. A opção `--check` não inicia consultas. Para refazer uma tentativa interrompida, usar outro destino.

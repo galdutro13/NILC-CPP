@@ -15,7 +15,7 @@ EXTRAS = "\u00ad\u180e\u200b\u200c\u200d\u2060\ufeff"
 WATCH = {chr(i) for i in range(0x110000) if chr(i).isspace()} | set(EXTRAS)
 
 
-def scan(root):
+def scan(root, visit=None):
     manifest = Path(carolina.__file__).with_suffix(".sha256")
     counts = Counter()
     records = []
@@ -53,6 +53,8 @@ def scan(root):
                     "text_sha": hashlib.sha256(text.encode()).hexdigest(),
                 }
             )
+            if visit is not None:
+                visit(records[-1].copy(), text)
         if i % 40 == 0:
             print(i, len(records), counts["\u180e"], flush=True)
     if languages != {"pt": 1672007, "pt-BR": 436992}:
