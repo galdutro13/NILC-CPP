@@ -4,6 +4,26 @@ A [avaliação principal](../../docs/PRONOMES.md) mantém “se” na regra padr
 
 **A mesóclise ainda não tem benefício consistente entre os painéis brasileiros.** No PortJur, a extensão identifica um objeto adicional, mas a direção do efeito depende de 26 expletivos. Em *O Alienista*, recupera um objeto e há ganho em todos os cenários examinados. No PetroGold, a remoção de sujeitos de infinitivo elimina um falso positivo, sem perder positivos conhecidos. Esse único acerto brasileiro não basta para estimar o desempenho do filtro em textos com outras construções.
 
+## Efeito de cada extensão no conjunto principal
+
+Cada célula mostra a variação de **precisão / revocação / F1**, em pontos percentuais, em relação ao padrão da #17. Recalculamos as diferenças a partir das contagens de verdadeiros positivos, falsos positivos e falsos negativos de cada painel antes de arredondar. Mantivemos as etiquetas automáticas do motor. O filtro exclui prováveis sujeitos de infinitivo. As colunas comparam cada extensão isolada e a combinação com o mesmo padrão.
+
+| Painel | Mesóclise | Filtro | Combinação |
+| --- | --- | --- | --- |
+| Porttinari | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Bosque CF | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Bosque CP | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| PetroGold | 0 / 0 / 0 | +0,5061 / 0 / +0,1834 | +0,5061 / 0 / +0,1834 |
+| PortJur | +0,0646 / +0,3623 / +0,2625 | 0 / 0 / 0 | +0,0646 / +0,3623 / +0,2625 |
+| Alienista | +0,0192 / +0,2381 / +0,1596 | 0 / 0 / 0 | +0,0192 / +0,2381 / +0,1596 |
+| PPrincipe | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| DANTEStocks | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 |
+| CINTIL | −0,0317 / +0,7166 / +0,2714 | +0,0478 / 0 / +0,0288 | +0,0157 / +0,7166 / +0,3001 |
+
+No PetroGold, o filtro retirou um falso positivo. No PortJur e em *O Alienista*, a mesóclise recuperou um verdadeiro positivo por painel. No CINTIL, a mesóclise acrescentou 18 verdadeiros positivos e oito falsos positivos, enquanto o filtro retirou dois falsos positivos. A combinação acrescentou 18 verdadeiros positivos e seis falsos positivos. As taxas dependem de denominadores diferentes, portanto a variação de F1 da combinação precisa ser calculada diretamente.
+
+Um zero indica que a taxa coincidiu no conjunto de posições pontuadas. Pode haver mudanças nas posições sem classificação, como os 11 expletivos do Bosque CP e os dois do PPrincipe. Preservamos os painéis separados porque as variedades linguísticas e os critérios de anotação diferem.
+
 ## O que varia
 
 Mantivemos os [painéis anotados e os critérios de alinhamento](DOMINIOS.md). Porttinari inclui apenas o teste. As duas fontes de Bosque permanecem separadas. GSD e PUD ficam fora da classificação pela cobertura da anotação de pronomes pessoais. Os resultados de CINTIL continuam separados dos brasileiros. Não se deve interpretar a ausência de “se” com rótulo expletivo em CINTIL como evidência da inexistência dessa função.
