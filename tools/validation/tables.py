@@ -7,6 +7,7 @@ Writes to a fresh directory. Never copies a manifest or a document row.
 import argparse
 import csv
 import json
+from collections import Counter
 from pathlib import Path
 
 from boundaries import sha
@@ -174,6 +175,36 @@ def attributed(folder, metrics):
     steps = index(load(folder, "issues"), "issue")
     paths = load(folder, "paths")
     effects = load(folder, "transitions")
+    sequences = load(folder, "sequences")
+    all_steps = Counter()
+    final = Counter()
+    lengths = Counter()
+    for r in sequences:
+        order = r["sequence"].split(">")
+        name = r["metric"]
+        n = int(r["cells"])
+        require(
+            name in metrics and n > 0 and 0 < float(r["proportion"]) <= 1 + 1e-12,
+            "sequence",
+        )
+        require(len(set(order)) == len(order) and set(order) <= steps.keys(), "steps")
+        require(r["changed"] in {"True", "False"}, "outcome")
+        lengths[len(order), r["changed"]] += n
+        if r["changed"] == "True":
+            final[name] += n
+        for issue in order:
+            all_steps[issue, name] += n
+    require(
+        lengths == {(int(r["steps"]), r["changed"]): int(r["cells"]) for r in paths},
+        "step counts",
+    )
+    require(
+        all_steps == {(r["issue"], r["metric"]): int(r["events"]) for r in effects},
+        "path events",
+    )
+    require(
+        all(final[k] == int(r["n_changed"]) for k, r in metrics.items()), "path totals"
+    )
     require(set(steps) == {str(i) for i in range(1, 32)}, "uncovered issue")
     require(
         sum(int(r["cells"]) for r in paths if r["changed"] == "True")
@@ -199,6 +230,7 @@ def attributed(folder, metrics):
     yield "issues/issues", list(steps.values())
     yield "issues/transitions", effects
     yield "issues/paths", paths
+    yield "issues/sequences", sequences
     yield "issues/order", load(folder, "order")
     for name in ("issue-domains", "issue-contrasts"):
         rows = load(folder, name)

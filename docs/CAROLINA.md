@@ -193,3 +193,7 @@ python "$V/revalidate.py" "$W" "$CLI_F1C08B9" "$BM" "$W/analysis/revalidate-f1c0
 python "$V/revalidate.py" "$W" "$CLI_96B2BE6" "$BM" "$W/analysis/revalidate-96b2be6" \
   "$(git rev-parse 96b2be6)"
 ```
+
+### Percurso de uma célula
+
+Em [`sequences.csv`](../reports/validation/carolina/issues/sequences.csv), `15>3>4` indica que a célula teve mudanças observadas nas etapas #15, #3 e #4, nessa ordem e somente nessas etapas. `changed` compara os extremos A e B. `cells` conta documentos da amostra e `proportion` estima a fração correspondente na população, usando o conjunto dos documentos como denominador de cada métrica. Sequências diferentes para a mesma métrica são mutuamente exclusivas. A [análise por issue](../reports/validation/ATRIBUICAO.md) explica como as transições se relacionam com a estimativa global.

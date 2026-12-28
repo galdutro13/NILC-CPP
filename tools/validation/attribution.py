@@ -287,6 +287,30 @@ def read(data, matrix, trajectory):
     return meta, cells, chain, factors
 
 
+def sequences(meta, cells, chain):
+    """Partition touched cells by metric and the entire ordered list of steps."""
+    weights = {row["uid"]: row["weight"] for row in meta}
+    population = sum(weights.values())
+    counts = Counter()
+    mass = Counter()
+    for key, path in chain.items():
+        uid, name = key
+        order = ">".join(e["issue"] for e in path)
+        group = name, order, cells[key]["changed"]
+        counts[group] += 1
+        mass[group] += weights[uid]
+    return [
+        {
+            "metric": name,
+            "sequence": order,
+            "changed": changed,
+            "cells": counts[name, order, changed],
+            "proportion": mass[name, order, changed] / population,
+        }
+        for name, order, changed in sorted(counts)
+    ]
+
+
 def main(args):
     meta, cells, chain, factors = read(args.data, args.matrix, args.trajectory)
     issues, metrics, order = aggregate(meta, cells, chain, factors)
@@ -306,6 +330,7 @@ def main(args):
         ("transitions", metrics),
         ("order", order),
         ("paths", records),
+        ("sequences", sequences(meta, cells, chain)),
         ("issue-domains", groups),
         ("issue-contrasts", differences),
     ]:

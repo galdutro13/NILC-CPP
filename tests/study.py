@@ -418,6 +418,18 @@ class Study(unittest.TestCase):
         issues, metrics, order = attribution.aggregate(meta, cells, chain, marginal)
         self.assertEqual(len(issues), 31)
         self.assertEqual(sum(x["cancelled"] for x in issues), 2)
+        self.assertEqual(
+            attribution.sequences(meta, cells, chain),
+            [
+                {
+                    "metric": "x",
+                    "sequence": "25>26",
+                    "changed": False,
+                    "cells": 1,
+                    "proportion": 1.0,
+                }
+            ],
+        )
         self.assertEqual(sum(x["conditional_delta"] for x in metrics), 0)
         self.assertEqual(sum(x["events"] for x in order), 2)
         for bad in (events[:1], events[::-1], events + events):
