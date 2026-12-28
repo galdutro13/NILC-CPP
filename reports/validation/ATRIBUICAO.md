@@ -86,3 +86,73 @@ Sob as restrições de suporte descritas na [avaliação do impacto](IMPACTO.md)
 ## Conferência e reprodução
 
 O [protocolo de reconstrução](../../docs/CAROLINA.md) preserva os executáveis, entradas e recursos de cada etapa. A [trajetória](../../tools/validation/trajectory.py) controla o conteúdo de cada extremidade. A [atribuição](../../tools/validation/attribution.py) rejeita eventos fora de ordem, saltos de valor, células finais sem explicação ou controles fatoriais incompletos. O [montador](../../tools/validation/tables.py) cruza as somas por métrica, issue, tamanho do percurso e resultado final. Os agregados podem ser explorados nas tabelas de [transições por métrica](carolina/issues/transitions.csv), [sequências](carolina/issues/sequences.csv), [número de etapas](carolina/issues/paths.csv), [inversão de ordem](carolina/issues/order.csv), [domínios](carolina/issues/issue-domains.csv) e [contrastes](carolina/issues/issue-contrasts.csv).
+
+## O percurso em todos os textos de até 213 caracteres
+
+Há uma diferença entre **quanto cada correção modifica no momento da aplicação** e **o que permanece diferente ao final**. Repetimos a trajetória em todos os 145.690 documentos da primeira faixa do Carolina. Foram 29 passos de `core` com os executáveis históricos. A última etapa coincidiu com o [motor final](https://github.com/galdutro13/NILC-CPP/commit/6a15be29ca78c7ed45408cf3d10ab47f9cb7164a) nas 21.125.050 posições. A mesma trajetória permite [separar as contribuições das #1 e #2 nas resenhas](CONTRASTES.md#conferência-nas-140652-resenhas-curtas).
+
+| Mudanças até a última etapa | Posições |
+| ---: | ---: |
+| Nenhuma | 19.272.458 |
+| Uma | 1.713.254 |
+| Duas | 139.010 |
+| Três | 328 |
+
+As 1.992.258 mudanças intermediárias deixaram 1.847.245 posições diferentes das de A. Das que mudaram duas ou três vezes, **5.347 voltaram ao valor original**, incluindo 2.883 em `dalechall_adapted`, 822 em `idade_aquisicao_55_7_ratio` e 755 em `hypernyms_verbs`. Uma segunda leitura das 261 saídas intermediárias conferiu 612.626.450 posições, incluindo estados de ausência, e reproduziu as contagens por etapa e as somas das razões lexicais por fonte.
+
+| Etapa na ordem observada | Documentos com mudança | Colunas | Mudanças | Dessas, chegaram ao valor final |
+| --- | ---: | ---: | ---: | ---: |
+| #25 e #26 | 46 | 112 | 1.477 | 1.138 |
+| #27 e #28 | 2.301 | 2 | 4.325 | 4.325 |
+| #30 | 0 | 0 | 0 | 0 |
+| #31 | 0 | 0 | 0 | 0 |
+| #14 | 0 | 0 | 0 | 0 |
+| #29 | 27.488 | 4 | 87.030 | 87.030 |
+| #1 | 136.485 | 2 | 235.562 | 189.414 |
+| #2 | 52.942 | 2 | 55.717 | 55.717 |
+| #15 | 77.335 | 34 | 739.476 | 647.261 |
+| #3 | 114.926 | 1 | 114.926 | 113.973 |
+| #4 | 1.106 | 2 | 1.255 | 1.255 |
+| #5 e #6 | 128.818 | 18 | 374.581 | 374.581 |
+| #7 | 50.078 | 6 | 150.336 | 150.336 |
+| #16 | 107.541 | 5 | 163.684 | 163.684 |
+| #21 | 40.117 | 1 | 40.117 | 40.117 |
+| #20 | 72 | 4 | 138 | 138 |
+| #8 | 793 | 2 | 1.586 | 1.586 |
+| #22 | 1.463 | 1 | 1.463 | 1.463 |
+| #9 | 1.201 | 1 | 1.201 | 1.201 |
+| #13 | 0 | 0 | 0 | 0 |
+| #17 | 7.543 | 1 | 7.543 | 7.543 |
+| Controle da #17 | 0 | 0 | 0 | 0 |
+| #18 | 27 | 1 | 27 | 27 |
+| #19 | 171 | 1 | 171 | 171 |
+| #23 | 8.390 | 2 | 8.412 | 8.401 |
+| #24 | 129 | 2 | 130 | 130 |
+| #10 | 1.597 | 1 | 1.597 | 1.597 |
+| #11 | 0 | 0 | 0 | 0 |
+| #12 | 1.481 | 2 | 1.504 | 1.504 |
+
+Usamos blocos conjuntos quando a mesma revisão introduziu mais de uma correção. Esta série conserva os blocos #25 com #26, #27 com #28 e #5 com #6. A [separação por componente](#componentes-corrigidos-juntos) usa controles distintos no painel de 1.200 textos. O passo de configuração da #17 com os experimentos desligados é um controle. As #30 e #31 tratam de sintaxe, fora das colunas de `core`. Ausência de mudanças nesta faixa não exclui efeitos em outros domínios ou perfis.
+
+A [comparação direta com o Python em oito colunas](IMPACTO.md#oito-métricas-em-toda-a-primeira-faixa) permite interpretar as etapas correspondentes com um referencial adicional. Na #23 mudaram 8.179 razões de conjunções fáceis e 233 de difíceis. Em onze das primeiras ainda faltava a #24 para coincidir com o resultado final. As 130 alterações da #24 incluíram 96 razões de fáceis e 34 de difíceis. As contagens dependem da ordem de aplicação. O efeito de uma correção isolada sobre A pode ser diferente.
+
+### Como conferir o percurso no censo
+
+O [agregado](short-stages.json) identifica as revisões, as assinaturas dos binários e os recibos. `changes` em cada passo conta os eventos por coluna. `reached` conta os que passaram a coincidir com o valor final e `left` os que deixaram de coincidir. Uma posição pode passar pelo valor de chegada e voltar a mudar. `histogram` registra o número de mudanças por posição e `cancelled` registra as que voltaram ao valor inicial. `sums` preserva as somas das duas razões lexicais nas resenhas de B2W e Olist, nessa ordem, em unidades de 10⁻⁵. O [verificador](../../tools/validation/short_stages.py) confere as transições possíveis, a conservação das contagens e as margens da [primeira faixa](short-texts.json).
+
+```bash
+python tests/short_stages.py
+python tools/validation/short_stages.py published \
+  reports/validation/short-texts.json reports/validation/short-stages.json
+```
+
+Para executar a série com os textos, use os caminhos absolutos do [censo de textos curtos](IMPACTO.md#como-refazer-o-censo) e os [controles de desempenho](../../docs/BENCHMARK_CORRECOES.md) gerados com os mesmos binários. O executável de cada etapa é conferido com o recibo de `bench-long`. Cada uma usa a combinação de recursos da respectiva revisão. A primeira chamada coleta e confere os arquivos. A segunda relê os resultados e grava o agregado.
+
+```bash
+T=tools/validation/short_stages.py
+args=("$OUT/curtos" "$PAINEIS/ptbr.parquet" "$A_BIN" "$AM" "$CLI_LX" "$BM"
+      "$OUT/short-texts.json" "$W/bin" "$P/bench-long"
+      "$(cat "$P/seals/bench-long.sha")" "$OUT/etapas-curtos")
+python "$T" run "${args[@]}"
+python "$T" run "${args[@]}" --check "$OUT/short-stages.json"
+```

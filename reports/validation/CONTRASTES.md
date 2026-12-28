@@ -28,6 +28,10 @@ No censo da primeira faixa, a inversão observada no sorteio **não se repetiu**
 
 O deslocamento censitário de **+0,07207** está dentro do intervalo amostral de +0,05024 a +0,20621. Os dois contrastes censitários também estão dentro dos respectivos intervalos. O sinal da estimativa pontual corrigida, isoladamente, sugeria uma ordenação diferente da observada no conjunto inteiro.
 
+A [reconstituição das 29 etapas](ATRIBUICAO.md#o-percurso-em-todos-os-textos-de-até-213-caracteres) mostra de onde vieram as mudanças. Para `positive_words`, o bloco de limpeza e segmentação deslocou o contraste em −0,00000059. A correção da unidade de contagem na #1 contribuiu com +0,06812746 e o tratamento de caixa e acentos na #2, com +0,00393975. A contribuição da #2 no censo foi menor do que os +0,02097 estimados na amostra.
+
+Em `negative_words` aconteceu o inverso quanto à detecção do sinal. A amostra indicou +0,02342 em A e +0,00102 depois. No censo o contraste passou de +0,00549 para −0,00007. Após a #1 já era −0,00113 e a #2 o aproximou de zero. Tanto a média corrigida de B2W quanto a de Olist foram calculadas com valores individuais confirmados por R. A inversão é exata para os valores publicados nessa edição. O contraste final é pequeno demais para sustentar, por si só, uma conclusão sobre diferenças de avaliação dos consumidores.
+
 ## Cobertura dos contrastes
 
 Cada linha considera as mesmas 152 métricas. A direção é a média do segundo grupo menos a do primeiro. As diferenças usam a precisão disponível antes de formatar a tabela. Um empate exato entra em categoria própria.

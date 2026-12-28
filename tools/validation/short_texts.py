@@ -120,17 +120,34 @@ def verified(work, population):
 FINAL = "6a15be29ca78c7ed45408cf3d10ab47f9cb7164a"
 
 
-def evaluate(src, ids, dest, side, exe, profile, models, trusted, check):
+def evaluate(
+    src,
+    ids,
+    dest,
+    side,
+    exe,
+    profile,
+    models,
+    trusted,
+    check,
+    *,
+    threads=2,
+    batch_size=512,
+    snapshot=None,
+):
     """Bind both the command and all artifacts to a single private receipt."""
     path = dest / f"{side}-{profile}.parquet"
     record, log = path.with_suffix(".json"), path.with_suffix(".log")
     options = command(exe, models, src, path, profile, False)
-    for key, value in (("--threads", "2"), ("--batch-size", "512")):
+    for key, value in (("--threads", str(threads)), ("--batch-size", str(batch_size))):
         options[options.index(key) + 1] = value
+    if snapshot is None:
+        require(side in ("A", "B"), "unknown endpoint")
+        snapshot = (REV["A"] if side == "A" else FINAL, inventory(side))
     expected = {
-        "revision": REV["A"] if side == "A" else FINAL,
+        "revision": snapshot[0],
         "binary": trusted,
-        "models": inventory(side),
+        "models": snapshot[1],
         "source": sha(src),
         "rows": len(ids),
         "command": options,
@@ -285,8 +302,8 @@ def tables(name):
         return [r for r in csv.DictReader(f) if r["level"] == "band"]
 
 
-def checked_band(k, totals):
-    n = EXPECTED[k]
+def checked_band(k, totals, *, size=None, upper=None):
+    n = EXPECTED[k] if size is None else size
     require(abs(totals["weights"] - n) < 1e-6, "incorrect survey mass")
     metrics = {
         r["metric"]: r for r in tables("group-metrics.csv") if int(r["band"]) == k
@@ -353,7 +370,7 @@ def checked_band(k, totals):
             "n_metrics": sum(totals["columns"][m]["changes"] > 0 for m in keys),
         }
         print(k, profile, n, "unchanged", hist[0], "mean", round(total / n, 5))
-    return {"upper": LIMITS[k], "n": n, **totals}
+    return {"upper": LIMITS[k] if upper is None else upper, "n": n, **totals}
 
 
 def published_report(data):

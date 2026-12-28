@@ -1,0 +1,1214 @@
+{
+  "N": [
+    106901,
+    33751
+  ],
+  "cancelled": {
+    "adjectives_ambiguity": 1,
+    "concretude_25_4_ratio": 1,
+    "concretude_4_55_ratio": 1,
+    "concretude_55_7_ratio": 3,
+    "concretude_mean": 1,
+    "concretude_std": 1,
+    "content_words_ambiguity": 117,
+    "dalechall_adapted": 2883,
+    "familiaridade_1_25_ratio": 1,
+    "familiaridade_4_55_ratio": 1,
+    "familiaridade_55_7_ratio": 1,
+    "familiaridade_mean": 1,
+    "familiaridade_std": 1,
+    "hypernyms_verbs": 755,
+    "idade_aquisicao_1_25_ratio": 1,
+    "idade_aquisicao_25_4_ratio": 1,
+    "idade_aquisicao_4_55_ratio": 2,
+    "idade_aquisicao_55_7_ratio": 822,
+    "imageabilidade_25_4_ratio": 1,
+    "imageabilidade_4_55_ratio": 1,
+    "imageabilidade_mean": 1,
+    "imageabilidade_std": 1,
+    "negative_words": 35,
+    "nouns_ambiguity": 1,
+    "positive_words": 696,
+    "simple_word_ratio": 10,
+    "verbs_ambiguity": 7
+  },
+  "changes": {
+    "abstract_nouns_ratio": 1466,
+    "add_pos_conn_ratio": 1,
+    "adj_stem_ovl": 2555,
+    "adjacent_refs": 34,
+    "adjective_diversity_ratio": 1,
+    "adjective_ratio": 9,
+    "adjectives_ambiguity": 10763,
+    "adjectives_max": 5079,
+    "adjectives_min": 2437,
+    "adjectives_standard_deviation": 3077,
+    "adverbs": 3,
+    "adverbs_ambiguity": 3529,
+    "adverbs_max": 4846,
+    "adverbs_min": 2370,
+    "adverbs_standard_deviation": 2973,
+    "anaphoric_refs": 46,
+    "brunet": 3,
+    "cau_pos_conn_ratio": 2,
+    "concretude_1_25_ratio": 219,
+    "concretude_25_4_ratio": 30828,
+    "concretude_4_55_ratio": 30963,
+    "concretude_55_7_ratio": 7559,
+    "concretude_mean": 39804,
+    "concretude_std": 39745,
+    "conn_ratio": 2,
+    "content_density": 14,
+    "content_word_diversity": 6,
+    "content_word_max": 121441,
+    "content_word_min": 125973,
+    "content_word_standard_deviation": 67644,
+    "content_words": 14,
+    "content_words_ambiguity": 91162,
+    "coreference_pronoun_ratio": 31,
+    "cross_entropy": 2,
+    "cw_freq": 44,
+    "cw_freq_bra": 44,
+    "cw_freq_brwac": 27514,
+    "dalechall_adapted": 116184,
+    "demonstrative_pronoun_ratio": 228,
+    "easy_conjunctions_ratio": 8265,
+    "familiaridade_1_25_ratio": 360,
+    "familiaridade_25_4_ratio": 10781,
+    "familiaridade_4_55_ratio": 24411,
+    "familiaridade_55_7_ratio": 20446,
+    "familiaridade_mean": 39317,
+    "familiaridade_std": 39259,
+    "flesch": 3,
+    "freq_bra": 44,
+    "freq_brwac": 27513,
+    "function_word_diversity": 5,
+    "function_words": 14,
+    "gunning_fox": 3,
+    "hard_conjunctions_ratio": 268,
+    "honore": 3,
+    "hypernyms_verbs": 53828,
+    "idade_aquisicao_1_25_ratio": 25205,
+    "idade_aquisicao_25_4_ratio": 28033,
+    "idade_aquisicao_4_55_ratio": 21796,
+    "idade_aquisicao_55_7_ratio": 60100,
+    "idade_aquisicao_mean": 75001,
+    "idade_aquisicao_std": 74787,
+    "imageabilidade_1_25_ratio": 8,
+    "imageabilidade_25_4_ratio": 29865,
+    "imageabilidade_4_55_ratio": 30293,
+    "imageabilidade_55_7_ratio": 5728,
+    "imageabilidade_mean": 39318,
+    "imageabilidade_std": 39262,
+    "log_pos_conn_ratio": 2,
+    "logic_operators": 1201,
+    "long_sentence_ratio": 1,
+    "lsa_adj_mean": 29,
+    "lsa_adj_std": 20,
+    "lsa_all_mean": 30,
+    "lsa_all_std": 1616,
+    "lsa_givenness_mean": 30,
+    "lsa_givenness_std": 21,
+    "lsa_paragraph_mean": 2,
+    "lsa_paragraph_std": 1,
+    "lsa_span_mean": 1183,
+    "lsa_span_std": 371,
+    "medium_short_sentence_ratio": 1,
+    "min_cw_freq": 29,
+    "min_cw_freq_bra": 32,
+    "min_cw_freq_brwac": 16367,
+    "min_freq_bra": 31,
+    "min_freq_brwac": 15740,
+    "negative_words": 107671,
+    "noun_diversity": 8,
+    "noun_ratio": 18,
+    "nouns_ambiguity": 53147,
+    "nouns_max": 6899,
+    "nouns_min": 5030,
+    "nouns_standard_deviation": 3985,
+    "oblique_pronouns_ratio": 7543,
+    "positive_words": 136729,
+    "pronoun_diversity": 1,
+    "pronoun_ratio": 2,
+    "pronouns_max": 3878,
+    "pronouns_min": 1781,
+    "pronouns_standard_deviation": 2409,
+    "punctuation_diversity": 2082,
+    "punctuation_ratio": 2288,
+    "ratio_function_to_content_words": 14,
+    "second_person_pronouns": 793,
+    "sentence_length_max": 2,
+    "sentence_length_min": 2,
+    "sentence_length_standard_deviation": 1,
+    "simple_word_ratio": 35540,
+    "stem_ovl": 3036,
+    "syllables_per_content_word": 12,
+    "third_person_pronouns": 793,
+    "ttr": 3,
+    "verb_diversity": 3,
+    "verbs": 13,
+    "verbs_ambiguity": 29506,
+    "verbs_max": 6504,
+    "verbs_min": 4465,
+    "verbs_standard_deviation": 3843,
+    "words": 3,
+    "words_per_sentence": 3
+  },
+  "controls": "6cc107eeb9bce604f11da0c132718d13b7063f7048d97b69d0d8331cb56075cb",
+  "histogram": {
+    "0": 19272458,
+    "1": 1713254,
+    "2": 139010,
+    "3": 328
+  },
+  "metrics": [
+    "positive_words",
+    "negative_words"
+  ],
+  "receipts": "552a857c6318761ccbb8c16e8f61d2370f0eabe65ce9463fa702a0cbba59ccf1",
+  "report": "b7f16e94a4af956bef7d0d3fead5d38875a14470f488bdf9144eda93e0d5f8bd",
+  "revisions": {
+    "04f57f5469712a28deda4bd36649d326128b8ca7": "9238a942006e353e57998f4f0f03b19d99bae0bec07ca80ef6ac704b230039a4",
+    "055616f3689ba3251e599dd89fc4e8260d6edc11": "eb547f1a75a7db6e085818dec30fc951b887b7efc64b2d9532bcff4409910b72",
+    "17b498f728da1945ce3043cb2fdf722e65234e37": "a21264be50559bdefc8f2c988b22ae336fcd52712bbdfb7128ca4f7b3dd8eb6c",
+    "1aa60e30ccc156d1818064d42ed765f3e7116dec": "36b119cb02b47e9e8493c862880509a9eeda10f0a6a6ed40e8f8439da8b52bb2",
+    "22a170475348d84d36b5819f07a0b7c60b4e4b46": "5c30b4365e4a803873c174037d137ee58a1f974bcd8b9ea92fb7018f76fca920",
+    "2c18ac85f1e5bae3d8ba932c9ee048cef5a041ad": "f7d4219d4385ba1d9873abe3532ab14f3f2f42b51e9a496ee32842bc443a6ab9",
+    "3f9a9b51720153abedcee587ce2e024e447709cf": "7043f432b736933a0d689f07e222fc3959c8c2e9113cff7dbc74812afa156977",
+    "3fe19e6d05ce9dbf5018fc74d643c300ce1fdea7": "0987bf287c41d969742ab5a534585cf67732f4b80061b21123aa1058ce6bc3fa",
+    "477292980739a5c75d7fb206abb51c4adadf93cf": "f83d79115df4c2b36a4013d40bb69c45abcbbb756496653de817630b2503573f",
+    "4fc826c5730659e09c439fa12e08c6643a50b487": "520e0b7da9f04de5f21fe79b69b3be89ed99c16e4e76dd434d6ada8a6e700d40",
+    "5a045082bbc3367aba87e4272f761527fe648692": "3ed5a1e4f689aaba4d375b4fd0907c3ff7d88d05a326b5413a1c2dc2917addf3",
+    "5d7b0a188acc3a28c9b60faa755fb08f68ced1cb": "b81459b4c9a214dd07bacb7073a308a5efcc5826a65d9426df6dd6fca2e56f61",
+    "6319e699b18989e38652766871c936b3c2b7882b": "89469aecfc896bb0980e0f60b57212a5dd95edeae1d5147c3b8a3224b7f5e1f5",
+    "6e49f81ea1d4f9a2d21b1b291ab84d6abe21ef57": "0742b08a7f59edf19b943a528da8cac551d9c7770b2d9cc53ce067c4aceb4a62",
+    "7363667101cf78103b987a8461e3a9632ef5fb95": "3165aa4e53c538e8309b2e2d662f507b316aa5cf3583543c703171ee68877260",
+    "738c77c2d24b8503d900c7c63086c148cb501ecb": "1d47743f8fa2ba5f9287c91bb3a5885aa8e2440a5467bb28553dd573acb5bf91",
+    "75e967ed41993fce29682b7efcc4a360b7a943aa": "5c0cc46fb4f26d37150e34fe5a59a0c57871cd203523979c829799506ac395e6",
+    "7be8878e4bd234426376533014990d9f4ab69ff6": "9844e6444233ce810766011f678cd9255be3a884e5ee3d2ce1cbc031c67ae71f",
+    "85725ad548f0a5c9be85105ee3c277b18ae482b8": "7cabb1fa152374e08509da3dd86c6552fbd56dd67351c66d4b58694424248312",
+    "8ee1095b1551d8bb4719804c04772fa0abefd9da": "7dc544a64c81f8b2c96f2c44595600de4155a795abb7c2c9e14024fe56004a59",
+    "9320276f67913c741956151752b3056684135833": "12718a0b37a5a829e7db3dd0159ff5f61f9145f35abdaf1d21de3388fada7f2c",
+    "96c76b89e1eee05704e01b77b86241bc6c50ae89": "5af09a5ecad69af1a0ab9fb973f87a1e35eb5330ede196569e576693aedda1f9",
+    "afd60d5d93a94cf3fd93d44dbf905e28da638c1e": "775d5d35d8f37f1ee0b0a1dd567f5d5118e0f3dc722dd3c4e9b8564c1677bd3c",
+    "b40fe79c922cea861e68cbb2f72e5e0995391cc3": "3165aa4e53c538e8309b2e2d662f507b316aa5cf3583543c703171ee68877260",
+    "cdea5f3026dd9fbb249959e590b3af04d5c52996": "f39c92abc384d1948ff04926cf663eda40a19acf9c44291b9361a4066562ae5c",
+    "d64210b2eb0a282477d09be8720a309521ea701b": "ecf177f95f28fccabca23a016dae93ef815f2a11bd038ca764a1a93ce7f70ead",
+    "d8523bea651ce27de9e98e9696b996789e937f65": "06ec2570705a5f04a31ec2fc4cab9dac6953a7bec4f34b49d202d92b6b7ce6d2",
+    "f21826ebc486626569504a2c117da802f59c0723": "831b65646b4dc2d5744c41299d184afeabf84378433c909263934e362ba55830",
+    "f9b821eb64c200f0b38523ca5bd57b35a06f2e8e": "0e0571806c291e6509ce9aa6d0affb2db29d4b8093f536127aa359702ef14410"
+  },
+  "sequence": [
+    "25+26",
+    "27+28",
+    "30",
+    "31",
+    "14",
+    "29",
+    "1",
+    "2",
+    "15",
+    "3",
+    "4",
+    "5+6",
+    "7",
+    "16",
+    "21",
+    "20",
+    "8",
+    "22",
+    "9",
+    "13",
+    "17",
+    "17-default",
+    "18",
+    "19",
+    "23",
+    "24",
+    "10",
+    "11",
+    "12"
+  ],
+  "sources": [
+    "github.com/b2wdigital/b2w-reviews01",
+    "kaggle.com/olistbr/brazilian-ecommerce"
+  ],
+  "steps": {
+    "1": {
+      "affected": 136485,
+      "changes": {
+        "negative_words": 105138,
+        "positive_words": 130424
+      },
+      "left": {
+        "negative_words": 35,
+        "positive_words": 696
+      },
+      "reached": {
+        "negative_words": 99524,
+        "positive_words": 89890
+      }
+    },
+    "10": {
+      "affected": 1597,
+      "changes": {
+        "lsa_all_std": 1597
+      },
+      "left": {},
+      "reached": {
+        "lsa_all_std": 1597
+      }
+    },
+    "11": {
+      "affected": 0,
+      "changes": {},
+      "left": {},
+      "reached": {}
+    },
+    "12": {
+      "affected": 1481,
+      "changes": {
+        "lsa_span_mean": 1154,
+        "lsa_span_std": 350
+      },
+      "left": {},
+      "reached": {
+        "lsa_span_mean": 1154,
+        "lsa_span_std": 350
+      }
+    },
+    "13": {
+      "affected": 0,
+      "changes": {},
+      "left": {},
+      "reached": {}
+    },
+    "14": {
+      "affected": 0,
+      "changes": {},
+      "left": {},
+      "reached": {}
+    },
+    "15": {
+      "affected": 77335,
+      "changes": {
+        "adj_stem_ovl": 2554,
+        "adjectives_ambiguity": 5,
+        "adverbs_ambiguity": 27,
+        "concretude_1_25_ratio": 219,
+        "concretude_25_4_ratio": 30812,
+        "concretude_4_55_ratio": 30947,
+        "concretude_55_7_ratio": 6906,
+        "concretude_mean": 39303,
+        "concretude_std": 39244,
+        "content_words_ambiguity": 18562,
+        "dalechall_adapted": 43699,
+        "familiaridade_1_25_ratio": 361,
+        "familiaridade_25_4_ratio": 10773,
+        "familiaridade_4_55_ratio": 24393,
+        "familiaridade_55_7_ratio": 20428,
+        "familiaridade_mean": 39302,
+        "familiaridade_std": 39244,
+        "hypernyms_verbs": 19979,
+        "idade_aquisicao_1_25_ratio": 25194,
+        "idade_aquisicao_25_4_ratio": 28021,
+        "idade_aquisicao_4_55_ratio": 21783,
+        "idade_aquisicao_55_7_ratio": 17762,
+        "idade_aquisicao_mean": 39303,
+        "idade_aquisicao_std": 39250,
+        "imageabilidade_1_25_ratio": 8,
+        "imageabilidade_25_4_ratio": 29849,
+        "imageabilidade_4_55_ratio": 30277,
+        "imageabilidade_55_7_ratio": 5724,
+        "imageabilidade_mean": 39303,
+        "imageabilidade_std": 39247,
+        "nouns_ambiguity": 46,
+        "simple_word_ratio": 35422,
+        "stem_ovl": 3035,
+        "verbs_ambiguity": 18494
+      },
+      "left": {
+        "adjectives_ambiguity": 1,
+        "concretude_55_7_ratio": 2,
+        "content_words_ambiguity": 117,
+        "dalechall_adapted": 2878,
+        "hypernyms_verbs": 755,
+        "idade_aquisicao_55_7_ratio": 820,
+        "simple_word_ratio": 6,
+        "verbs_ambiguity": 7
+      },
+      "reached": {
+        "adj_stem_ovl": 2554,
+        "adjectives_ambiguity": 3,
+        "adverbs_ambiguity": 24,
+        "concretude_1_25_ratio": 219,
+        "concretude_25_4_ratio": 30812,
+        "concretude_4_55_ratio": 30947,
+        "concretude_55_7_ratio": 6850,
+        "concretude_mean": 39083,
+        "concretude_std": 39024,
+        "content_words_ambiguity": 7652,
+        "dalechall_adapted": 3984,
+        "familiaridade_1_25_ratio": 361,
+        "familiaridade_25_4_ratio": 10773,
+        "familiaridade_4_55_ratio": 24393,
+        "familiaridade_55_7_ratio": 20428,
+        "familiaridade_mean": 39302,
+        "familiaridade_std": 39244,
+        "hypernyms_verbs": 14464,
+        "idade_aquisicao_1_25_ratio": 25194,
+        "idade_aquisicao_25_4_ratio": 28021,
+        "idade_aquisicao_4_55_ratio": 21783,
+        "idade_aquisicao_55_7_ratio": 11724,
+        "idade_aquisicao_mean": 25389,
+        "idade_aquisicao_std": 25353,
+        "imageabilidade_1_25_ratio": 8,
+        "imageabilidade_25_4_ratio": 29849,
+        "imageabilidade_4_55_ratio": 30277,
+        "imageabilidade_55_7_ratio": 5724,
+        "imageabilidade_mean": 39303,
+        "imageabilidade_std": 39247,
+        "nouns_ambiguity": 19,
+        "simple_word_ratio": 35383,
+        "stem_ovl": 3035,
+        "verbs_ambiguity": 16835
+      }
+    },
+    "16": {
+      "affected": 107541,
+      "changes": {
+        "adjectives_ambiguity": 10759,
+        "adverbs_ambiguity": 3505,
+        "content_words_ambiguity": 83620,
+        "nouns_ambiguity": 53126,
+        "verbs_ambiguity": 12674
+      },
+      "left": {},
+      "reached": {
+        "adjectives_ambiguity": 10759,
+        "adverbs_ambiguity": 3505,
+        "content_words_ambiguity": 83620,
+        "nouns_ambiguity": 53126,
+        "verbs_ambiguity": 12674
+      }
+    },
+    "17": {
+      "affected": 7543,
+      "changes": {
+        "oblique_pronouns_ratio": 7543
+      },
+      "left": {},
+      "reached": {
+        "oblique_pronouns_ratio": 7543
+      }
+    },
+    "17-default": {
+      "affected": 0,
+      "changes": {},
+      "left": {},
+      "reached": {}
+    },
+    "18": {
+      "affected": 27,
+      "changes": {
+        "demonstrative_pronoun_ratio": 27
+      },
+      "left": {},
+      "reached": {
+        "demonstrative_pronoun_ratio": 27
+      }
+    },
+    "19": {
+      "affected": 171,
+      "changes": {
+        "demonstrative_pronoun_ratio": 171
+      },
+      "left": {},
+      "reached": {
+        "demonstrative_pronoun_ratio": 171
+      }
+    },
+    "2": {
+      "affected": 52942,
+      "changes": {
+        "negative_words": 8182,
+        "positive_words": 47535
+      },
+      "left": {},
+      "reached": {
+        "negative_words": 8182,
+        "positive_words": 47535
+      }
+    },
+    "20": {
+      "affected": 72,
+      "changes": {
+        "adjacent_refs": 33,
+        "anaphoric_refs": 45,
+        "coreference_pronoun_ratio": 30,
+        "demonstrative_pronoun_ratio": 30
+      },
+      "left": {},
+      "reached": {
+        "adjacent_refs": 33,
+        "anaphoric_refs": 45,
+        "coreference_pronoun_ratio": 30,
+        "demonstrative_pronoun_ratio": 30
+      }
+    },
+    "21": {
+      "affected": 40117,
+      "changes": {
+        "hypernyms_verbs": 40117
+      },
+      "left": {},
+      "reached": {
+        "hypernyms_verbs": 40117
+      }
+    },
+    "22": {
+      "affected": 1463,
+      "changes": {
+        "abstract_nouns_ratio": 1463
+      },
+      "left": {},
+      "reached": {
+        "abstract_nouns_ratio": 1463
+      }
+    },
+    "23": {
+      "affected": 8390,
+      "changes": {
+        "easy_conjunctions_ratio": 8179,
+        "hard_conjunctions_ratio": 233
+      },
+      "left": {},
+      "reached": {
+        "easy_conjunctions_ratio": 8168,
+        "hard_conjunctions_ratio": 233
+      }
+    },
+    "24": {
+      "affected": 129,
+      "changes": {
+        "easy_conjunctions_ratio": 96,
+        "hard_conjunctions_ratio": 34
+      },
+      "left": {},
+      "reached": {
+        "easy_conjunctions_ratio": 96,
+        "hard_conjunctions_ratio": 34
+      }
+    },
+    "25+26": {
+      "affected": 46,
+      "changes": {
+        "abstract_nouns_ratio": 3,
+        "add_pos_conn_ratio": 1,
+        "adj_stem_ovl": 1,
+        "adjacent_refs": 1,
+        "adjective_diversity_ratio": 1,
+        "adjective_ratio": 9,
+        "adjectives_ambiguity": 3,
+        "adjectives_max": 5,
+        "adjectives_min": 3,
+        "adjectives_standard_deviation": 3,
+        "adverbs": 3,
+        "adverbs_max": 2,
+        "adverbs_min": 1,
+        "adverbs_standard_deviation": 1,
+        "anaphoric_refs": 1,
+        "brunet": 3,
+        "cau_pos_conn_ratio": 2,
+        "concretude_25_4_ratio": 22,
+        "concretude_4_55_ratio": 22,
+        "concretude_55_7_ratio": 7,
+        "concretude_mean": 23,
+        "concretude_std": 23,
+        "conn_ratio": 2,
+        "content_density": 14,
+        "content_word_diversity": 6,
+        "content_word_max": 27,
+        "content_word_min": 19,
+        "content_word_standard_deviation": 36,
+        "content_words": 14,
+        "content_words_ambiguity": 24,
+        "coreference_pronoun_ratio": 1,
+        "cross_entropy": 2,
+        "cw_freq": 44,
+        "cw_freq_bra": 44,
+        "cw_freq_brwac": 46,
+        "dalechall_adapted": 24,
+        "easy_conjunctions_ratio": 1,
+        "familiaridade_1_25_ratio": 1,
+        "familiaridade_25_4_ratio": 8,
+        "familiaridade_4_55_ratio": 23,
+        "familiaridade_55_7_ratio": 22,
+        "familiaridade_mean": 23,
+        "familiaridade_std": 23,
+        "flesch": 3,
+        "freq_bra": 44,
+        "freq_brwac": 45,
+        "function_word_diversity": 5,
+        "function_words": 14,
+        "gunning_fox": 3,
+        "hard_conjunctions_ratio": 1,
+        "honore": 3,
+        "hypernyms_verbs": 4,
+        "idade_aquisicao_1_25_ratio": 17,
+        "idade_aquisicao_25_4_ratio": 19,
+        "idade_aquisicao_4_55_ratio": 19,
+        "idade_aquisicao_55_7_ratio": 19,
+        "idade_aquisicao_mean": 23,
+        "idade_aquisicao_std": 23,
+        "imageabilidade_25_4_ratio": 21,
+        "imageabilidade_4_55_ratio": 21,
+        "imageabilidade_55_7_ratio": 4,
+        "imageabilidade_mean": 23,
+        "imageabilidade_std": 23,
+        "log_pos_conn_ratio": 2,
+        "long_sentence_ratio": 1,
+        "lsa_adj_mean": 29,
+        "lsa_adj_std": 20,
+        "lsa_all_mean": 30,
+        "lsa_all_std": 19,
+        "lsa_givenness_mean": 30,
+        "lsa_givenness_std": 21,
+        "lsa_paragraph_mean": 2,
+        "lsa_paragraph_std": 1,
+        "lsa_span_mean": 30,
+        "lsa_span_std": 21,
+        "medium_short_sentence_ratio": 1,
+        "min_cw_freq": 29,
+        "min_cw_freq_bra": 32,
+        "min_cw_freq_brwac": 31,
+        "min_freq_bra": 31,
+        "min_freq_brwac": 30,
+        "negative_words": 13,
+        "noun_diversity": 8,
+        "noun_ratio": 18,
+        "nouns_ambiguity": 15,
+        "nouns_max": 6,
+        "nouns_min": 7,
+        "nouns_standard_deviation": 5,
+        "positive_words": 13,
+        "pronoun_diversity": 1,
+        "pronoun_ratio": 2,
+        "pronouns_max": 2,
+        "pronouns_min": 1,
+        "pronouns_standard_deviation": 1,
+        "punctuation_diversity": 1,
+        "punctuation_ratio": 46,
+        "ratio_function_to_content_words": 14,
+        "sentence_length_max": 2,
+        "sentence_length_min": 2,
+        "sentence_length_standard_deviation": 1,
+        "simple_word_ratio": 25,
+        "stem_ovl": 1,
+        "syllables_per_content_word": 12,
+        "ttr": 3,
+        "verb_diversity": 3,
+        "verbs": 13,
+        "verbs_ambiguity": 6,
+        "verbs_max": 4,
+        "verbs_min": 4,
+        "verbs_standard_deviation": 4,
+        "words": 3,
+        "words_per_sentence": 3
+      },
+      "left": {
+        "concretude_25_4_ratio": 1,
+        "concretude_4_55_ratio": 1,
+        "concretude_55_7_ratio": 1,
+        "concretude_mean": 1,
+        "concretude_std": 1,
+        "dalechall_adapted": 5,
+        "familiaridade_1_25_ratio": 1,
+        "familiaridade_4_55_ratio": 1,
+        "familiaridade_55_7_ratio": 1,
+        "familiaridade_mean": 1,
+        "familiaridade_std": 1,
+        "idade_aquisicao_1_25_ratio": 1,
+        "idade_aquisicao_25_4_ratio": 1,
+        "idade_aquisicao_4_55_ratio": 2,
+        "idade_aquisicao_55_7_ratio": 2,
+        "imageabilidade_25_4_ratio": 1,
+        "imageabilidade_4_55_ratio": 1,
+        "imageabilidade_mean": 1,
+        "imageabilidade_std": 1,
+        "nouns_ambiguity": 1,
+        "simple_word_ratio": 4
+      },
+      "reached": {
+        "abstract_nouns_ratio": 3,
+        "add_pos_conn_ratio": 1,
+        "adj_stem_ovl": 1,
+        "adjacent_refs": 1,
+        "adjective_diversity_ratio": 1,
+        "adjective_ratio": 9,
+        "adjectives_ambiguity": 2,
+        "adjectives_max": 5,
+        "adjectives_min": 3,
+        "adjectives_standard_deviation": 3,
+        "adverbs": 3,
+        "adverbs_max": 2,
+        "adverbs_min": 1,
+        "adverbs_standard_deviation": 1,
+        "anaphoric_refs": 1,
+        "brunet": 3,
+        "cau_pos_conn_ratio": 2,
+        "concretude_25_4_ratio": 17,
+        "concretude_4_55_ratio": 17,
+        "concretude_55_7_ratio": 6,
+        "concretude_mean": 16,
+        "concretude_std": 16,
+        "conn_ratio": 2,
+        "content_density": 14,
+        "content_word_diversity": 6,
+        "content_word_max": 2,
+        "content_word_min": 2,
+        "content_words": 14,
+        "content_words_ambiguity": 7,
+        "coreference_pronoun_ratio": 1,
+        "cross_entropy": 2,
+        "cw_freq": 44,
+        "cw_freq_bra": 44,
+        "cw_freq_brwac": 26,
+        "dalechall_adapted": 4,
+        "easy_conjunctions_ratio": 1,
+        "familiaridade_25_4_ratio": 8,
+        "familiaridade_4_55_ratio": 19,
+        "familiaridade_55_7_ratio": 19,
+        "familiaridade_mean": 16,
+        "familiaridade_std": 16,
+        "flesch": 3,
+        "freq_bra": 44,
+        "freq_brwac": 25,
+        "function_word_diversity": 5,
+        "function_words": 14,
+        "gunning_fox": 3,
+        "hard_conjunctions_ratio": 1,
+        "honore": 3,
+        "hypernyms_verbs": 2,
+        "idade_aquisicao_1_25_ratio": 12,
+        "idade_aquisicao_25_4_ratio": 13,
+        "idade_aquisicao_4_55_ratio": 15,
+        "idade_aquisicao_55_7_ratio": 8,
+        "idade_aquisicao_mean": 9,
+        "idade_aquisicao_std": 9,
+        "imageabilidade_25_4_ratio": 17,
+        "imageabilidade_4_55_ratio": 17,
+        "imageabilidade_55_7_ratio": 4,
+        "imageabilidade_mean": 16,
+        "imageabilidade_std": 16,
+        "log_pos_conn_ratio": 2,
+        "long_sentence_ratio": 1,
+        "lsa_adj_mean": 29,
+        "lsa_adj_std": 20,
+        "lsa_all_mean": 30,
+        "lsa_all_std": 19,
+        "lsa_givenness_mean": 30,
+        "lsa_givenness_std": 21,
+        "lsa_paragraph_mean": 2,
+        "lsa_paragraph_std": 1,
+        "lsa_span_mean": 29,
+        "lsa_span_std": 21,
+        "medium_short_sentence_ratio": 1,
+        "min_cw_freq": 29,
+        "min_cw_freq_bra": 32,
+        "min_cw_freq_brwac": 27,
+        "min_freq_bra": 31,
+        "min_freq_brwac": 26,
+        "noun_diversity": 8,
+        "noun_ratio": 18,
+        "nouns_ambiguity": 3,
+        "nouns_max": 6,
+        "nouns_min": 7,
+        "nouns_standard_deviation": 5,
+        "pronoun_diversity": 1,
+        "pronoun_ratio": 2,
+        "pronouns_max": 2,
+        "pronouns_min": 1,
+        "pronouns_standard_deviation": 1,
+        "punctuation_diversity": 1,
+        "punctuation_ratio": 44,
+        "ratio_function_to_content_words": 14,
+        "sentence_length_max": 2,
+        "sentence_length_min": 2,
+        "sentence_length_standard_deviation": 1,
+        "simple_word_ratio": 18,
+        "stem_ovl": 1,
+        "syllables_per_content_word": 12,
+        "ttr": 3,
+        "verb_diversity": 3,
+        "verbs": 13,
+        "verbs_ambiguity": 4,
+        "verbs_max": 4,
+        "verbs_min": 4,
+        "verbs_standard_deviation": 4,
+        "words": 3,
+        "words_per_sentence": 3
+      }
+    },
+    "27+28": {
+      "affected": 2301,
+      "changes": {
+        "punctuation_diversity": 2081,
+        "punctuation_ratio": 2244
+      },
+      "left": {},
+      "reached": {
+        "punctuation_diversity": 2081,
+        "punctuation_ratio": 2244
+      }
+    },
+    "29": {
+      "affected": 27488,
+      "changes": {
+        "cw_freq_brwac": 27488,
+        "freq_brwac": 27488,
+        "min_cw_freq_brwac": 16340,
+        "min_freq_brwac": 15714
+      },
+      "left": {},
+      "reached": {
+        "cw_freq_brwac": 27488,
+        "freq_brwac": 27488,
+        "min_cw_freq_brwac": 16340,
+        "min_freq_brwac": 15714
+      }
+    },
+    "3": {
+      "affected": 114926,
+      "changes": {
+        "dalechall_adapted": 114926
+      },
+      "left": {},
+      "reached": {
+        "dalechall_adapted": 113973
+      }
+    },
+    "30": {
+      "affected": 0,
+      "changes": {},
+      "left": {},
+      "reached": {}
+    },
+    "31": {
+      "affected": 0,
+      "changes": {},
+      "left": {},
+      "reached": {}
+    },
+    "4": {
+      "affected": 1106,
+      "changes": {
+        "dalechall_adapted": 1106,
+        "simple_word_ratio": 149
+      },
+      "left": {},
+      "reached": {
+        "dalechall_adapted": 1106,
+        "simple_word_ratio": 149
+      }
+    },
+    "5+6": {
+      "affected": 128818,
+      "changes": {
+        "adjectives_max": 5074,
+        "adjectives_min": 2434,
+        "adjectives_standard_deviation": 3074,
+        "adverbs_max": 4844,
+        "adverbs_min": 2369,
+        "adverbs_standard_deviation": 2972,
+        "content_word_max": 121439,
+        "content_word_min": 125971,
+        "content_word_standard_deviation": 67644,
+        "nouns_max": 6893,
+        "nouns_min": 5023,
+        "nouns_standard_deviation": 3980,
+        "pronouns_max": 3876,
+        "pronouns_min": 1780,
+        "pronouns_standard_deviation": 2408,
+        "verbs_max": 6500,
+        "verbs_min": 4461,
+        "verbs_standard_deviation": 3839
+      },
+      "left": {},
+      "reached": {
+        "adjectives_max": 5074,
+        "adjectives_min": 2434,
+        "adjectives_standard_deviation": 3074,
+        "adverbs_max": 4844,
+        "adverbs_min": 2369,
+        "adverbs_standard_deviation": 2972,
+        "content_word_max": 121439,
+        "content_word_min": 125971,
+        "content_word_standard_deviation": 67644,
+        "nouns_max": 6893,
+        "nouns_min": 5023,
+        "nouns_standard_deviation": 3980,
+        "pronouns_max": 3876,
+        "pronouns_min": 1780,
+        "pronouns_standard_deviation": 2408,
+        "verbs_max": 6500,
+        "verbs_min": 4461,
+        "verbs_standard_deviation": 3839
+      }
+    },
+    "7": {
+      "affected": 50078,
+      "changes": {
+        "concretude_55_7_ratio": 706,
+        "concretude_mean": 706,
+        "concretude_std": 706,
+        "idade_aquisicao_55_7_ratio": 49190,
+        "idade_aquisicao_mean": 49603,
+        "idade_aquisicao_std": 49425
+      },
+      "left": {},
+      "reached": {
+        "concretude_55_7_ratio": 706,
+        "concretude_mean": 706,
+        "concretude_std": 706,
+        "idade_aquisicao_55_7_ratio": 49190,
+        "idade_aquisicao_mean": 49603,
+        "idade_aquisicao_std": 49425
+      }
+    },
+    "8": {
+      "affected": 793,
+      "changes": {
+        "second_person_pronouns": 793,
+        "third_person_pronouns": 793
+      },
+      "left": {},
+      "reached": {
+        "second_person_pronouns": 793,
+        "third_person_pronouns": 793
+      }
+    },
+    "9": {
+      "affected": 1201,
+      "changes": {
+        "logic_operators": 1201
+      },
+      "left": {},
+      "reached": {
+        "logic_operators": 1201
+      }
+    }
+  },
+  "sums": {
+    "1": [
+      [
+        1646750269,
+        278367948
+      ],
+      [
+        442216566,
+        84081831
+      ]
+    ],
+    "10": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "11": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "12": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "13": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "14": [
+      [
+        5474945354,
+        2081606950
+      ],
+      [
+        1420925076,
+        675709724
+      ]
+    ],
+    "15": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "16": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "17": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "17-default": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "18": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "19": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "2": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "20": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "21": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "22": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "23": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "24": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "25+26": [
+      [
+        5474945354,
+        2081606950
+      ],
+      [
+        1420925076,
+        675709724
+      ]
+    ],
+    "27+28": [
+      [
+        5474945354,
+        2081606950
+      ],
+      [
+        1420925076,
+        675709724
+      ]
+    ],
+    "29": [
+      [
+        5474945354,
+        2081606950
+      ],
+      [
+        1420925076,
+        675709724
+      ]
+    ],
+    "3": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "30": [
+      [
+        5474945354,
+        2081606950
+      ],
+      [
+        1420925076,
+        675709724
+      ]
+    ],
+    "31": [
+      [
+        5474945354,
+        2081606950
+      ],
+      [
+        1420925076,
+        675709724
+      ]
+    ],
+    "4": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "5+6": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "7": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "8": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "9": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ],
+    "A": [
+      [
+        5474947163,
+        2081586569
+      ],
+      [
+        1420927640,
+        675730878
+      ]
+    ],
+    "final": [
+      [
+        2021039875,
+        316799379
+      ],
+      [
+        573685078,
+        99792173
+      ]
+    ]
+  }
+}
