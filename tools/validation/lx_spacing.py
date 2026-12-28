@@ -14,7 +14,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 from collect import command, model_hashes
-from panel import LX, inventory, published, require, sha
+from panel import LX, inventory, published, require, sha, syntax
 from reference import events
 from run_python import verify
 from spacing_cases import METRICS, cases, reference
@@ -94,6 +94,11 @@ def compare(a):
         sha(exe) == binary and model_hashes(models) == inventory("B"), "build changed"
     )
     rows = pq.read_table(dst).to_pylist()
+    failures = syntax(rows, out / "run.log")
+    require(
+        all(flags == dict.fromkeys(LX, "lx_incomplete") for flags in failures.values()),
+        "unexpected syntax diagnostics",
+    )
     metrics = {}
     by_input = {}
     for key, row in zip(docs, rows, strict=True):
@@ -116,7 +121,13 @@ def compare(a):
                 diff.append(k)
         if diff:
             by_input[key] = diff
-    result = {**proof, "binary": binary, "results": metrics, "disagreements": by_input}
+    result = {
+        **proof,
+        "binary": binary,
+        "results": metrics,
+        "disagreements": by_input,
+        "incomplete": sorted(failures),
+    }
     with (out / "summary.json").open("x") as f:
         json.dump(result, f, sort_keys=True, indent=2, allow_nan=False)
         f.write("\n")

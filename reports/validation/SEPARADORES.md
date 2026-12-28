@@ -2,6 +2,8 @@
 
 **O motor [ccebc8b](https://github.com/galdutro13/NILC-CPP/commit/ccebc8bde6175b71f1147f861be804eab9db1765) coincidiu com o NILC-Metrix corrigido nas 1.460 comparações dirigidas.** As correções [#27](https://github.com/galdutro13/NILC-CPP/issues/27) e [#28](https://github.com/galdutro13/NILC-CPP/issues/28) haviam reduzido as discordâncias de 67 para 22. Todas as 22 envolviam U+180E e já ocorriam antes dessas duas intervenções. Nenhum dos 436.992 corpos elegíveis do Carolina contém esse caractere.
 
+A [verificação das 152 métricas e da entrada do LX](LX.md) encontrou e corrigiu uma segunda divergência na construção das árvores. Os resultados abaixo isolam a mudança anterior, que afeta a segmentação geral.
+
 ## Experimento
 
 Comparamos o C++ de [9982d77](https://github.com/galdutro13/NILC-CPP/tree/9982d77) (A) e de [6aff89b](https://github.com/galdutro13/NILC-CPP/tree/6aff89b) (B intermediário) com uma consulta direta a [a0d1f26](https://github.com/galdutro13/nilcmetrix/tree/a0d1f26) (R). Cada implementação recebeu as mesmas 365 entradas, sem normalização adicional. Exigimos igualdade dos valores publicados a cinco casas. No [registro das divergências anteriores](spacing-cases-6aff89b.json), cada par mostra R primeiro e o C++ depois.

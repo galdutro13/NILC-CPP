@@ -14,7 +14,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 from collect import command, model_hashes
-from panel import FULL, inventory, published, require, sha
+from panel import FULL, LX, inventory, published, require, sha
 from perf.signature import PROFILES, api, parquet, source
 from reference import events
 from run_python import verify
@@ -38,6 +38,13 @@ def examples():
         "unexpected controls",
     )
     return docs, pairs
+
+
+def lx_cases(docs):
+    marks = "\u180e\u200b\u2060"
+    keys = {k for k, text in docs.items() if any(c in text for c in marks)}
+    require(len(keys) == 30, "LX panel size")
+    return keys
 
 
 def native(a):
@@ -91,8 +98,14 @@ def native(a):
             "API differs from CLI",
         )
         delta = sides["prior"].delta(expected)
+        if a.lx:
+            affected = lx_cases(docs) if profile == "full" else set()
+            columns = set(sides["prior"].cross(expected)["columns"])
+            require(columns <= LX, "other metrics changed")
+        else:
+            affected = set(pairs)
         require(
-            {k for k, row in zip(ids, delta, strict=True) if row.any()} == set(pairs),
+            {k for k, row in zip(ids, delta, strict=True) if row.any()} == affected,
             "unexpected changed texts",
         )
         # Compare the bit mask and numbers (including pairs of NaNs) separately.
@@ -131,7 +144,9 @@ def native(a):
 
 def direct(a):
     docs, pairs = examples()
-    inputs = {k: docs[k] for k in pairs}
+    keys = lx_cases(docs) if a.lx else set(pairs)
+    inputs = {k: text for k, text in docs.items() if k in keys}
+    positions = len(inputs) * len(FULL)
     p = a.output
     src = p / "cases.parquet"
     state = json.loads((p / "native.json").read_text())
@@ -185,8 +200,15 @@ def direct(a):
             "unavailable": [[k, v, n] for (k, v), n in sorted(failed.items())],
         }
         print(side, same, sum(mismatch.values()), sum(failed.values()))
-        require(same + sum(mismatch.values()) + sum(failed.values()) == 1520, "total")
-    save(p / "direct.json", {"reference": proof, "results": summary, "positions": 1520})
+        require(
+            same + sum(mismatch.values()) + sum(failed.values()) == positions, "total"
+        )
+    save(
+        p / "direct.json",
+        {"reference": proof, "results": summary, "positions": positions},
+    )
+    if a.lx:
+        require(summary["current"]["equal"] == positions, "different LX results")
 
 
 if __name__ == "__main__":
@@ -200,6 +222,8 @@ if __name__ == "__main__":
     ref.add_argument("reference", type=Path)
     ref.add_argument("network")
     ref.add_argument("--memory", default="2800m")
+    for sub in (host, ref):
+        sub.add_argument("--lx", action="store_true", help="audit the LX-only split")
     args = parser.parse_args()
     if args.mode == "native":
         native(args)
