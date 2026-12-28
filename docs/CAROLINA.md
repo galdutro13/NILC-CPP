@@ -177,7 +177,7 @@ Os intervalos de `ar`, `br` e `net` são os percentis 2,5 e 97,5 de 2.000 répli
 
 Em `reference-groups.csv`, repetimos o cálculo nos grupos de gênero, fonte, faixa e combinações com ao menos cinco documentos. As três taxas `ar`, `br` e `net` usam todas as células triplamente válidas, ponderadas por documento. As correspondentes colunas `complete_*` restringem a comparação aos documentos com todas as métricas do perfil válidas nas três versões. Suprimimos taxas com menos de cinco documentos contribuintes. `cell_coverage` é a proporção ponderada de células comparáveis no grupo e `p_complete` a de documentos integralmente válidos. Um documento com respostas parciais pode entrar só no primeiro conjunto. Não reatribuímos os pesos de grupos sem cobertura.
 
-### Reexecução após ajustes de fronteiras numéricas e otimizações
+### Reexecução após os ajustes numéricos, as otimizações e a classificação de U+180E
 
 Os arquivos principais de B permanecem os de `22a1704`. As mudanças de [arredondamento nas #5, #6](CONTROLES.md#fronteiras-de-publicação-das-5-e-6) e [#7](CONTROLES.md#fronteiras-nas-predições-psicolinguísticas-da-7) exigiram uma nova execução dos dois perfis sobre os mesmos 1.200 documentos. Em cada revisão, os 174.000 valores em `core` e 182.400 em `full` conservaram o resultado e o estado de cada célula. Os 3.600 campos `lx_max_tokens`, `lx_omitted` e `lx_trees` e os diagnósticos de falha também coincidiram. Todos os seis arquivos Parquet de cada repetição foram idênticos aos respectivos originais, inclusive os arquivos de textos extremos.
 
@@ -186,8 +186,9 @@ Os arquivos principais de B permanecem os de `22a1704`. As mudanças de [arredon
 | [f1c08b9](https://github.com/galdutro13/NILC-CPP/commit/f1c08b9dd7bf8649d5d80ad5416d4909ae4a9caa) | Tipo numérico usado para publicar as estatísticas morfossintáticas | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-f1c08b9.json) |
 | [96b2be6](https://github.com/galdutro13/NILC-CPP/commit/96b2be6bb7e4dba94a945152cf5938bf66cfe719) | Publicação das médias e desvios psicolinguísticos | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-96b2be6.json) |
 | [6aff89b](https://github.com/galdutro13/NILC-CPP/commit/6aff89b1a5511c6986b7dd728c353f0b1b250914) | [Momentos dos pares](../reports/validation/MOMENTOS.md), mapeamento do KenLM e [carga do índice](../reports/validation/INDICE.md) | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-6aff89b.json) |
+| [ccebc8b](https://github.com/galdutro13/NILC-CPP/commit/ccebc8bde6175b71f1147f861be804eab9db1765) | [Classificação de U+180E](../reports/validation/SEPARADORES.md) | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-ccebc8b.json) |
 
-Por isso, as tabelas de impacto referentes a B também descrevem o resultado de `6aff89b` neste painel. Fora da amostra há diferenças reproduzidas nos controles dirigidos das fronteiras de arredondamento. A identidade de arquivos depende também do ambiente de gravação. O [verificador](../tools/validation/revalidate.py) compara esquema, ordem, IDs, valores e estados mesmo se a codificação física do Parquet variar.
+Por isso, as tabelas de impacto referentes a B também descrevem os resultados de `6aff89b` e `ccebc8b` neste painel. A [API indexada de ccebc8b](../reports/validation/api-sample-ccebc8b.json) processou os textos em ordem inversa e publicou os mesmos valores e estados nos dois perfis. Há diferenças reproduzidas nos controles dirigidos das fronteiras de arredondamento e de U+180E. A identidade de arquivos depende também do ambiente de gravação. O [verificador](../tools/validation/revalidate.py) compara esquema, ordem, IDs, valores e estados mesmo se a codificação física do Parquet variar.
 
 ```bash
 # Um executável por revisão e um diretório novo para cada conferência.
@@ -197,6 +198,8 @@ python "$V/revalidate.py" "$W" "$CLI_96B2BE6" "$BM" "$W/analysis/revalidate-96b2
   "$(git rev-parse 96b2be6)"
 python "$V/revalidate.py" "$W" "$CLI_6AFF89B" "$BM" "$W/analysis/revalidate-6aff89b" \
   "$(git rev-parse 6aff89b)"
+python "$V/revalidate.py" "$W" "$CLI_CCEBC8B" "$BM" "$W/analysis/revalidate-ccebc8b" \
+  "$(git rev-parse ccebc8b)"
 ```
 
 ### Percurso de uma célula

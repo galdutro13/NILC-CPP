@@ -1,6 +1,6 @@
 # Comparar desempenho entre duas versões com resultados distintos
 
-Este ensaio mede a versão anterior [9982d77](https://github.com/galdutro13/NILC-CPP/tree/9982d77) e a corrigida [6aff89b](https://github.com/galdutro13/NILC-CPP/tree/6aff89b1a5511c6986b7dd728c353f0b1b250914). Os valores esperados de B foram congelados em [22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a1704), antes dos dois ajustes de arredondamento. O painel principal foi [revalidado](CAROLINA.md) e cada aquecimento e repetição da CLI e da biblioteca precisa ainda reproduzir as saídas correspondentes nos painéis de desempenho. O [ensaio Linux para programas equivalentes](BENCHMARK_LINUX.md) continua disponível. Aqui os dois lados têm controles independentes e uma máscara verificada das diferenças entre eles.
+Este ensaio compara a versão anterior [9982d77](https://github.com/galdutro13/NILC-CPP/tree/9982d77) com duas revisões corrigidas. A primeira campanha usou [6aff89b](https://github.com/galdutro13/NILC-CPP/tree/6aff89b1a5511c6986b7dd728c353f0b1b250914). A [revalidação das 55 condições](../reports/validation/performance/revalidacao.json) usa [ccebc8b](https://github.com/galdutro13/NILC-CPP/commit/ccebc8bde6175b71f1147f861be804eab9db1765) após a mudança de U+180E. Os valores esperados de B foram congelados em [22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a1704), antes dos dois ajustes de arredondamento. O painel principal foi [revalidado](CAROLINA.md) e cada aquecimento e repetição da CLI e da biblioteca precisa ainda reproduzir as saídas correspondentes nos painéis de desempenho. O [ensaio Linux para programas equivalentes](BENCHMARK_LINUX.md) continua disponível. Aqui os dois lados têm controles independentes e uma máscara verificada das diferenças entre eles.
 
 A [análise das medições](../reports/validation/DESEMPENHO.md) separa os resultados da versão final dos ensaios de diagnóstico. Os registros de desenvolvimento estão identificados pelo código exato de cada candidata. Para reproduzir a calibração inicial, use [96b2be6](https://github.com/galdutro13/NILC-CPP/tree/96b2be6) em B e o coletor de [ecd31b5](https://github.com/galdutro13/NILC-CPP/commit/ecd31b5). A campanha final conserva o número de pares pré-fixado.
 
@@ -42,7 +42,8 @@ Mantenha os diretórios originais. Na raiz do repositório, exporte as duas árv
 
 ```bash
 for side in A B; do
-  if [[ $side = A ]]; then rev=9982d77; else rev=6aff89b; fi
+  # Para repetir a primeira campanha, use 6aff89b em vez de ccebc8b em B.
+  if [[ $side = A ]]; then rev=9982d77; else rev=ccebc8b; fi
   mkdir "$P/src-$side"
   git archive "$rev" | tar xf - -C "$P/src-$side"
   git rev-parse "$rev" > "$P/rev-$side"
