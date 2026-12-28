@@ -10,7 +10,7 @@ Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o relatór
 
 A [compilação nativa ARM64](docs/MACOS.md) usa Apple Clang, OpenMP e Netlib. Com modelos já exportados, a biblioteca e a CLI executam os perfis `core` e `full` sem Docker. Para analisar um texto diretamente pelo terminal, consulte o [exemplo da API](examples/text.cpp). As instruções de preparação e medição abaixo descrevem o ambiente Linux.
 
-O [protocolo de comparação no Linux](docs/BENCHMARK_LINUX.md) mede a versão anterior e a candidata separadamente em CPU x86-64 e GPU NVIDIA. Os resultados históricos a seguir antecedem o porte.
+Para comparar esta revisão e a anterior no Linux ou no Mac, use o [protocolo de medições pareadas](docs/BENCHMARK_CORRECOES.md). Ele verifica o resultado esperado de cada versão antes de aceitar os tempos. O [protocolo do porte](docs/BENCHMARK_LINUX.md) pressupõe saídas iguais. Os resultados históricos a seguir antecedem o porte.
 
 ## Resultado da fase 2
 
@@ -20,19 +20,15 @@ Para conferir as tabelas e os vínculos do relatório sem o corpus, execute `pyt
 
 ## Início rápido para core
 
-Com os recursos locais já preparados, execute na raiz do repositório. A compilação usa uma pasta separada da fase 1. O exemplo abaixo usa o **léxico da validação com o original**. Prepare a captura posterior à manutenção conforme a [seção 2 do guia](docs/CORE.md#2-escolher-os-recursos-e-preparar-o-índice). Para reproduzir medições históricas, use o léxico e o índice da fase 1 indicados no mesmo guia. As capturas produzem resultados diferentes em [34 métricas](reports/phase2/snapshot-million.csv).
+No Linux, faça a [preparação local](#preparação-local) e execute na raiz do repositório. Use `D` apontando para a pasta privada da revisão corrigida. O exemplo cria um índice novo e guarda o Parquet na mesma pasta de execução. No Mac, siga o [roteiro nativo](docs/MACOS.md#processar-parquet).
 
 ```bash
 source tools/env.sh
-export Q="$D/phase2"
-export MODELS="$Q/models-vacuum"
-Q="$Q/cpu" bash tools/phase2/build.sh -DNILC_CUDA=OFF
-if [[ ! -f "$MODELS/core.idx" ]]; then
-  "$Q/cpu/build/nilc-cpp" index --models "$MODELS" --output "$MODELS/core.idx"
-fi
-"$Q/cpu/build/nilc-cpp" extract --profile core --threads 8 \
-  --input "$D/data/official.parquet" --output "$Q/cpu/out/exemplo-core.parquet" \
-  --models "$MODELS" --index "$MODELS/core.idx"
+run=$(mktemp -d "$D/build/core-XXXXXXXX")
+"$D/build/nilc-cpp" index --models "$D/models" --output "$run/core.idx"
+"$D/build/nilc-cpp" extract --profile core --threads 8 \
+  --input "$D/data/official.parquet" --output "$run/exemplo-core.parquet" \
+  --models "$D/models" --index "$run/core.idx"
 ```
 
 Para CUDA, compile com `-DNILC_CUDA=ON -DNILC_GPU_ARCHS=89` no hardware local, ajustando a arquitetura para o destino. Acrescente, por exemplo, `--devices 0,1` à extração. O perfil core ativa os caminhos otimizados sem exigir variáveis experimentais. O parâmetro `--span-solver reference` força a resolução direta de todos os prefixos LSA para auditoria.
@@ -64,12 +60,13 @@ O arquivo `brwac.tsv` deve ser refeito por `tools/lexical.sh` a partir das conta
 
 Para esta revisão, gere os recursos em outro diretório e reconstrua o índice opcional. A [consulta de frequência](tools/frequencies.sql) escolhe o maior ID por grafia, preservando o resultado histórico da exportação em ordem crescente de ID. O NILC-Metrix corrigido escolhe o menor ID. Das 724.883 grafias, 36 têm valores conflitantes e a fonte não permite escolher a contagem mais representativa. A biblioteca recusa tabelas `freq.tsv` com duplicatas e índices da versão anterior.
 
-O ambiente usado é Linux x86-64, GCC 15, CMake, Ninja, OpenMP, ICU, PCRE2, json-c, JDK, Docker, unzip, curl e as bibliotecas nativas Arrow e Parquet 21 do PyArrow. Recompilar no destino devido a `-march=native`. O executável utiliza KenLM 0.3.0 e BLAS/LAPACK extraídos da imagem de referência. Não depende de Python, Java nem PostgreSQL em produção. O código foi desenvolvido com o checkout 5416e430747530e0054a45259329a306d37c8b69 do NILC-Metrix e seus recursos locais. Tratar os modelos como entrada de confiança.
+O roteiro de preparação para Linux x86-64 usa GCC com suporte a C++23, CMake, Ninja, OpenMP, ICU, PCRE2, json-c, JDK, Docker, unzip, curl e as bibliotecas nativas Arrow e Parquet 21 do PyArrow. Recompile no destino devido a `-march=native`. O executável utiliza KenLM 0.3.0 e BLAS/LAPACK extraídos da imagem de referência. Não depende de Python, Java nem PostgreSQL em produção. Para a revisão corrigida, use [NILC-Metrix a0d1f26](https://github.com/galdutro13/nilcmetrix/tree/a0d1f264e12a2d1ae668ac39283bf40702597a84) e os recursos correspondentes. O checkout `5416e43` e a [captura de léxico da fase 2](docs/CORE.md#2-escolher-os-recursos-e-preparar-o-índice) pertencem às campanhas históricas. Trate os modelos como entrada de confiança.
 
 Ajustar as variáveis de ambiente de [tools/env.sh](tools/env.sh). D aponta para um diretório privado, S para o diretório que contém nilc e bundle/tools e P para a PoC e seu ambiente virtual. Usar um D separado para uma nova campanha. Evitar iniciar outro banco se nilccppdb já estiver ativo.
 
 ```bash
 source tools/env.sh
+test "$(git -C "$N" rev-parse HEAD)" = a0d1f264e12a2d1ae668ac39283bf40702597a84
 bash tools/db.sh
 bash tools/resources.sh
 bash tools/lexical.sh
@@ -77,15 +74,19 @@ bash tools/semantic.sh
 bash tools/malt.sh
 bash tools/lx.sh
 bash tools/kenlm.sh
+"$PY" tools/validation/export_check.py "$D/models" "$D/state/export.sha256"
 bash tools/lapack.sh
 bash tools/build.sh -DNILC_CUDA=OFF
 "$PY" tools/sample.py
 "$PY" tools/sample.py --holdout
 bash tools/oracle.sh official
-bash tools/verify.sh
+(cd "$D/models" && sha256sum --check "$D/state/export.sha256")
+NILC_CLI="$D/build/nilc-cpp" "$PY" tests/integration.py
 ```
 
-A amostragem depende do corpus e dos caminhos em tools/sample.py. Para verificar a distribuição de dados e modelos desta campanha sem recriá-los, usar os hashes em reports/folds.txt e reports/models.sha256. A integração testa os dois perfis, permutação física das colunas, diferentes lotes e threads, prefetch, entradas inválidas e proteção contra sobrescrita. Encerrar o banco temporário com `docker stop nilccppdb` depois de terminar todos os oráculos.
+O [controle da nova exportação](docs/CONTROLES.md#reconstrução-dos-recursos-a-partir-da-referência-corrigida) verifica os 21 arquivos e registra os hashes locais. Guarde esse manifesto com os resultados. Para conferir o pacote B congelado e os nove arquivos de dados de `reports/folds.txt`, execute `bash tools/verify.sh`. O manifesto `reports/models.sha256` pertence à primeira fase.
+
+A amostragem depende do corpus e dos caminhos em `tools/sample.py`. A integração testa os dois perfis, permutação física das colunas, diferentes lotes e threads, prefetch, entradas inválidas e proteção contra sobrescrita. Encerre o banco temporário com `docker stop nilccppdb` depois de terminar todos os oráculos.
 
 ## CUDA e ensaios da primeira fase
 

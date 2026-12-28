@@ -128,6 +128,18 @@ Dos 21 arquivos, 19 coincidiram byte por byte. Nesse grupo estão as três tabel
 | `tep.tsv` | As 44.326 linhas coincidiram após ordenação integral, preservando multiplicidades. A consulta com `GROUP BY` não fixa a ordem física. |
 | `psy.tsv` | Em 26.874 palavras, os 107.496 escores coincidiram após aplicar `min(7, max(1, x))`. B mantém valores brutos, sendo 4 abaixo de 1 e 14.280 acima de 7. O exportador com R já produz os 14.284 valores limitados. Aplicar o limite duas vezes mantém o valor. |
 
+**Como conferir uma exportação nova sem possuir o pacote B.** Com Python 3.11 ou posterior, execute o [verificador de recursos](../tools/validation/export_check.py) depois de gerar os arquivos e antes de criar o índice. O programa exige os hashes dos 19 arquivos comuns e o de `psy.tsv` da exportação com R. Para `tep.tsv`, exige as mesmas linhas completas terminadas em LF, ordenadas por bytes apenas para calcular o hash de controle. Inserir, substituir ou remover uma ocorrência invalida a conferência. A verificação não reescreve nenhum recurso.
+
+```bash
+python3 tests/verify_export.py
+python3 tools/validation/export_check.py "$D/models" "$D/state/export.sha256"
+(cd "$D/models" && sha256sum -c "$D/state/export.sha256")
+```
+
+Use `shasum -a 256 -c` no macOS. O manifesto local contém o hash de cada arquivo **na ordem efetiva dos bytes**, inclusive o de `tep.tsv`. Um manifesto anterior no destino impede a publicação de outro. Os [testes](../tests/verify_export.py) verificam a preservação do manifesto anterior, variação da ordem do TeP, perda ou troca de linhas, truncamento e alterações em outros arquivos. A integração com os dados oficiais também passou com a nova exportação em `6aff89b`.
+
+**Como conferir a reprodução exata da campanha.** Use [models-B.sha256](../reports/validation/models-B.sha256) para o pacote experimental. O controle de nova exportação recusa `psy.tsv` bruto de B. Reciprocamente, a conferência estrita de B rejeitou `psy.tsv` e `tep.tsv` da nova exportação. Os procedimentos de validação e de desempenho conservam os hashes originais de A e B.
+
 Foram gerados dois índices. Nas duas direções, cruzar o índice de um pacote com o outro interrompeu a extração com `stale lexical index` antes de publicar o Parquet. Sempre gere um novo índice para uma exportação nova.
 
 Em 12 textos oficiais e 53 sintéticos, os resultados reexportados coincidiram com os controles de 22a1704 em todas as **38.610 comparações**, incluindo estados não numéricos. São 65 × (145 + 152) por modo de carregamento, sem índice com uma thread e com índice local com duas. O resultado descreve estes controles. As medições de desempenho usam os arquivos originais de cada lado, com verificação exata dos manifestos.
