@@ -98,3 +98,25 @@ Os dois valores de A violam o limite matemático antes da publicação. Estes ex
 python tools/validation/cholesky_lanes.py /caminho/para/9982d77
 python tools/validation/cholesky_lanes.py .
 ```
+
+## Controles aritméticos dos trechos CUDA das #10 e #11
+
+O [ensaio em CPU](../../tools/validation/device_arithmetic.py) extrai trechos de [similarity.cu](../../src/similarity.cu) e [span.cu](../../src/span.cu) de cada revisão. Usa uma cópia temporária, com as cargas e os produtos das posições da matriz em duas passagens sequenciais. A soma escalar substitui a redução entre threads. O controle de projeção recebe a base já transformada. Isso testa a matemática e os índices dos trechos isolados. Permanecem fora do ensaio a fatoração no dispositivo, as transferências, a sincronização, a redução em warp, o código de máquina NVIDIA e o tempo de GPU.
+
+- **Pares.** Em 23 tamanhos de 2 a 1.025, cada sentença está em seu próprio parágrafo. Cada vetor é um eixo coordenado com sinal e escala em potência de dois. Há 1.729.740 pares, com cossenos exatos −1, 0 ou 1. Em cada eixo, sejam `n` a contagem e `s` a soma dos sinais. A contribuição para a soma é `(s² − n)/2` e para a soma dos quadrados é `n(n − 1)/2`. Os 21 conjuntos que têm pares no mesmo eixo evidenciam a perda da segunda soma em A. Em 15 vetores, por exemplo, as somas esperadas são 6 e 30, e A produz 6 e 0.
+- **Histórico.** Em um lote de 301 posições, os 300 alvos são os 300 vetores unitários ortogonais. A primeira coluna do histórico, mantida em separado, assume cada um desses vetores por vez. O cosseno esperado é 1 na posição correspondente e 0 nas demais. Em A, com a primeira coluna igual ao último alvo, a posição de índice 300 produz 0 em vez de 1.
+
+| Revisão | Conjuntos de pares corretos | Projeções corretas |
+| --- | ---: | ---: |
+| 9982d77 e f9b821e | 2 / 23 | 89.999 / 90.000 |
+| [8ee1095](https://github.com/galdutro13/NILC-CPP/commit/8ee1095b1551d8bb4719804c04772fa0abefd9da), #10 | 23 / 23 | 89.999 / 90.000 |
+| [afd60d5](https://github.com/galdutro13/NILC-CPP/commit/afd60d5d93a94cf3fd93d44dbf905e28da638c1e), #11 e candidata 96b2be6 | 23 / 23 | 90.000 / 90.000 |
+
+No Mac, os códigos de saída com ASan e UBSan foram 3 nas duas primeiras revisões anteriores à #10, 2 na intermediária e 0 nas duas posteriores à #11. Cada bit assinala uma das duas falhas. Os extremos também foram verificados em compilação sem os sanitizadores.
+
+```bash
+# A raiz fornecida precisa conter src/ da revisão avaliada.
+python tools/validation/device_arithmetic.py /caminho/para/revisao --sanitize
+```
+
+Os [testes de pares](../../tests/gpu_pairs.cpp) e de [projeção no dispositivo](../../tests/gpu_span.cpp) permanecem necessários em uma GPU compatível. Consulte o [protocolo Linux](../../docs/BENCHMARK_CORRECOES.md).
