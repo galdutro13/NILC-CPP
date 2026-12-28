@@ -1,0 +1,71 @@
+{
+  "A": "9982d77cf2c366c6fd95d9073779aee178b00011",
+  "B": "6a15be29ca78c7ed45408cf3d10ab47f9cb7164a",
+  "checks": [
+    {
+      "arch": "arm",
+      "checksums": {
+        "virtual-arm-6a15be2-r1-api-core": "611a2c16988f3c7214c60e619b96d7e9709864347e54c01e8f954b7ea1b8cccc",
+        "virtual-arm-6a15be2-r1-api-full": "4d9511d8449dadbbb94f0904a7ba05b73c247a89b2b650892179ea0069c62385",
+        "virtual-arm-6a15be2-r1-cli-core": "5f2b29926df04a3c6820d0eb6ddb0400c278e200ea939f6829812a1be28f0901",
+        "virtual-arm-6a15be2-r1-cli-full": "3209af0e610d7b5db9828c988c4e9d0485b6536498207af776240f9288efbc29"
+      },
+      "differences": {
+        "core": {
+          "cells": 2316,
+          "documents": 40
+        },
+        "full": {
+          "cells": 2482,
+          "documents": 40
+        }
+      },
+      "executables": {
+        "A": "623204c29a0b50e78f9ca3b1b28638ee049f771abd3a2d12caab155d0797264f",
+        "B": "da262168cdaf367c7d7d3745500fe8b38ce56bf7f39085b147d5e9a5a6e0ff4b"
+      },
+      "host": "virtual",
+      "measured": 1,
+      "mode": "check",
+      "positions": 95040,
+      "rows": 40,
+      "threads": 2,
+      "warmup": 1
+    },
+    {
+      "arch": "x86",
+      "checksums": {
+        "virtual-x86-6a15be2-r2-api-core": "2c68de7b5da09cc22024ad80862d35e3709a49b60d418dbf7cc95f64a11163cd",
+        "virtual-x86-6a15be2-r2-api-full": "5d6fe001f8a483dd52f48439969f9ca04233e0165af5856b8ee3f7ae74e62dae",
+        "virtual-x86-6a15be2-r2-cli-core": "ea30264d59ce9f0c26a22315bb3034933168d7b404971f8ba61770a2500e070c",
+        "virtual-x86-6a15be2-r2-cli-full": "d63a311fad962d71aea09a57244af85d6f8ad315ba89db93548ca0cd9d3ca616"
+      },
+      "differences": {
+        "core": {
+          "cells": 2316,
+          "documents": 40
+        },
+        "full": {
+          "cells": 2482,
+          "documents": 40
+        }
+      },
+      "executables": {
+        "A": "c724157396e3b1aa0f6f7b0f7a46d5cd8a6d46cf53e02ece538e6d5bb96b321a",
+        "B": "66fb2568e13f3f1d19c13f542318611f6bf65a08bc4bba8368433667e217727a"
+      },
+      "host": "virtual",
+      "measured": 1,
+      "mode": "check",
+      "positions": 95040,
+      "rows": 40,
+      "threads": 2,
+      "warmup": 1
+    }
+  ],
+  "control_seals": {
+    "arm": "6cc107eeb9bce604f11da0c132718d13b7063f7048d97b69d0d8331cb56075cb",
+    "x86": "bb4a9f37d549c3e216e7001996a7a6359e37298461b85937ead0248106a93087"
+  },
+  "panel": "bench-long"
+}
