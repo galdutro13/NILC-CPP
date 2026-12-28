@@ -50,6 +50,7 @@ Nos [mesmos grupos da análise de contrastes](CONTRASTES.md#comparação-com-os-
 - A [análise das distribuições](IMPACTO.md) mostra a média ponderada de `positive_words` caindo de 0,40348 para 0,11023 e a de `negative_words` de 0,21241 para 0,03399. Em Dale–Chall a média passou de 10,21835 para 7,99119. As três métricas inverteram a ordem de 29,35%, 24,99% e 11,89% dos pares estimados, respectivamente.
 - Na amostra, a [comparação de grupos](CONTRASTES.md) encontrou inversões de sinal em 26 dos 760 contrastes observados. Nas resenhas curtas, a diferença Olist menos B2W em `positive_words` passou de −0,11488 a +0,01335. O intervalo corrigido inclui zero. Nas 140.652 resenhas curtas das duas fontes, a diferença passou de −0,09115 a −0,01908. A inversão ficou restrita à amostra. As diferenças marginais entre gêneros também refletem composição por fonte e comprimento.
 - A [reconstituição por issue](ATRIBUICAO.md) mostrou que, entre as 46.381 diferenças finais, 38.002 células mudaram uma vez e 8.379 mudaram mais de uma vez. Outras 43 voltaram ao valor inicial. Somar os impactos por issue contaria algumas células várias vezes.
+- Na [#13](ATRIBUICAO.md#operadores-incompletos-no-fim-da-sentença), as 15 expressões incompletas falharam no controle com classe gramatical fixada e passaram após o ajuste. Em 1.806.935 sentenças candidatas no corpus completo, nenhuma recebeu todas as etiquetas necessárias para acionar o erro.
 
 ## Comparação com o NILC-Metrix
 
@@ -110,6 +111,7 @@ python3 tools/validation/census_contrasts.py published reports/validation/short-
 python3 tools/validation/tail_columns.py published reports/validation/tail-columns.json
 python3 tools/validation/census_incidence.py reports/validation/short-texts.json reports/validation/census-support.json reports/validation/tail-columns.json reports/validation/census-incidence.csv --check
 python3 tools/validation/census_moments.py published reports/validation
+python3 tools/validation/prefix_history.py published reports/validation/operator-prefix.json
 python3 tools/validation/census_ranks.py published reports/validation
 for serie in blocos diagnostico leitor pares piloto principal replica revalidacao-principal revalidacao-replica revalidacao-sensibilidade sensibilidade trigramas; do
   python3 tools/validation/check_performance.py "reports/validation/performance/$serie"

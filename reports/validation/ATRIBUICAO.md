@@ -53,7 +53,7 @@ A tabela usa o conjunto de documentos com ao menos uma mudança na etapa indicad
 
 As incidências pequenas, em especial os dois textos da #31 e os quatro da #11, têm pouca sustentação amostral. O [arquivo de incidências](carolina/issues/issues.csv) omite intervalos quando o suporte é insuficiente. Um zero na tabela indica ausência de mudanças observadas nesse passo.
 
-- A #13 depende de um prefixo de operador incompleto com a etiqueta correspondente. O [controle dirigido](REVISAO.md) reproduziu o problema mesmo sem variação no painel.
+- A #13 depende de um prefixo de operador incompleto com a etiqueta correspondente. O [controle dirigido](REVISAO.md) reproduziu o problema. A [verificação dos 436.992 documentos](#operadores-incompletos-no-fim-da-sentença) não encontrou nenhuma ativação com as etiquetas previstas.
 - A #14 formalizou a escolha do maior ID na exportação do C++, preservando os resultados. O experimento que escolhe o menor ID para comparar com o Python responde a outra pergunta. Nenhum dos dois identifica a frequência verdadeira das entradas em conflito.
 - Na #15 os 1.019 textos cobrem a mudança completa, incluindo a classe gramatical. A incidência das [25 preferências aprendidas](../../docs/LEMAS.md) isoladamente é menor. O mesmo cuidado vale para as 109 mudanças da #19, que introduz as expressões com o filtro aprovado. A comparação do filtro com a versão que aceita todos os pares altera 197 documentos na [análise de variantes](../../docs/PRONOMES.md).
 - Em #17 houve 632 aumentos e 46 reduções na proporção de oblíquos. As extensões para mesóclises e sujeitos de infinitivo ficaram desativadas durante a comparação principal. As incidências de [48, 25 e 61 textos](variants.csv) referem-se às intervenções experimentais.
@@ -191,3 +191,41 @@ python "$T" run "${args[@]}"
 python "$T" check "${args[@]}" "$OUT/etapas-curtos" \
   "$OUT/short-stages.json" "$OUT/short-factors.json"
 ```
+
+## Operadores incompletos no fim da sentença
+
+**A #13 é um defeito confirmado sem efeito observado no Carolina.** O [contador anterior](https://github.com/galdutro13/NILC-CPP/blob/04f57f5469712a28deda4bd36649d326128b8ca7/src/extra.hpp#L31-L45) interrompia o teste no fim da sentença mesmo que faltassem palavras da expressão. Isso podia dar um acerto a um prefixo. Para disparar o defeito, o primeiro termo precisa exigir uma etiqueta gramatical. Nas onze expressões compostas do inventário que atendem a essa condição, todos os componentes exigem `KS`.
+
+No [teste com as etiquetas fixadas](../../tests/lexical_regression.py), mantivemos o inventário e atribuímos `KS` às formas sem pontuação. Os 15 prefixos próprios distintos deram contagem indevida em 04f57f5. O caso isolado “a” produziu dois acertos, por “a menos que” e “a não ser que”. Na [correção](https://github.com/galdutro13/NILC-CPP/commit/17b498f728da1945ce3043cb2fdf722e65234e37), todos deram zero. As onze expressões completas conservaram o resultado esperado, inclusive o operador simples “se” no interior de “salvo se” e “exceto se”. O [contador de R](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/utils.py#L158-L219) confirmou os 26 numeradores nessas condições.
+
+### Verificação com etiquetas previstas
+
+Nas duas revisões históricas, segmentamos novamente os 436.992 corpos integrais, somando 134.300.604 sentenças e 1.043.320.743 tokens. A condição necessária é que o fim da sentença coincida com um prefixo próprio de uma dessas expressões. Testamos os três últimos inícios possíveis, pois a expressão mais longa tem quatro componentes. Um sinal de pontuação posterior faz parte da sequência e impede a coincidência. Em cada sentença candidata usamos todos os seus tokens na predição das etiquetas e chamamos a função `Extra::sentence` da revisão correspondente. Uma segunda varredura com o código de 6a15be2, partindo do último token de cada prefixo, reproduziu por documento as contagens de sentenças, tokens, candidaturas e ativações.
+
+| Caracteres por documento | Documentos com candidatos | Sentenças candidatas | Prefixos, com multiplicidade | Ativações indevidas | Sentenças consultadas em R |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Até 213 | 54 | 54 | 70 | 0 | 54 |
+| 214 a 2.888 | 716 | 973 | 1.774 | 0 | 973 |
+| 2.889 a 90.896 | 55.846 | 403.936 | 723.059 | 0 | 1.024 |
+| Acima de 90.896 | 4.272 | 1.401.972 | 2.491.019 | 0 | 1.024 |
+| **Total** | **60.888** | **1.806.935** | **3.215.922** | **0** | **3.075** |
+
+Havia pelo menos um prefixo em 13,93% dos documentos. Nenhum reuniu as etiquetas necessárias. O total de operadores nas sentenças candidatas foi de 577.303 em cada versão, com diferença zero em cada documento. Essas contagens incluem operadores completos em outras posições da mesma sentença. As [39.937 diferenças em `logic_operators`](census-incidence.csv) entre os motores completos não podem ser atribuídas a esta etapa. A incidência pode ser diferente com outro etiquetador, inventário ou corpus.
+
+Na consulta a R, entregamos as sequências de tokens do C++ ao etiquetador e ao contador do NILC-Metrix corrigido. Para cada faixa com `n` sentenças candidatas, usamos `k = min(1.024, n)` posições igualmente espaçadas na ordem dos lotes, de índice `⌊(2i + 1)n/(2k)⌋` para `0 ≤ i < k`. R confirmou, sentença por sentença, a presença de 5.499 prefixos com multiplicidade, nenhuma ativação indevida e 1.005 ocorrências válidas. A conferência é condicional à tokenização. Esses resultados não entram na contagem de execuções das 152 métricas por documento.
+
+### Como reproduzir a verificação de prefixos
+
+O [programa de comparação](../../tools/validation/prefix_history.py) compila o [instrumento de contagem](../../tools/validation/prefix_probe.cpp) sobre cópias das duas revisões. São necessários os diretórios `curtos`, `contrastes` e `longos` do [censo](CENSO.md#como-verificar), o histórico Git, as fontes locais do KenLM, a ferramenta Ninja e o ambiente macOS do estudo. Use um diretório privado novo para `P`. Ele guarda contagens por documento e tokens da seleção. Apenas o [agregado](operator-prefix.json) é público.
+
+```bash
+umask 077
+T=tools/validation/prefix_history.py
+P="$OUT/operadores"
+python "$T" build "$P" "$KENLM"
+OMP_NUM_THREADS=4 python "$T" run "$P" "$OUT" "$PAINEIS/ptbr.parquet" "$AM" "$BM"
+python "$T" compare "$P" "$OUT" "$PAINEIS/ptbr.parquet" "$R" \
+  "$OUT/operator-prefix.json" "$REDE"
+```
+
+Para verificar os totais publicados sem o corpus, execute `python tools/validation/prefix_history.py published reports/validation/operator-prefix.json` e `python tests/operator_prefix.py`. Com o ambiente do Mac preparado, `python tests/lexical_regression.py Lexical.test_all_tagged_operator_prefixes` reproduz o controle de 26 entradas.

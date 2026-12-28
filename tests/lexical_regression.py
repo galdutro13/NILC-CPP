@@ -108,6 +108,26 @@ class Lexical(unittest.TestCase):
             [0, 0.5, 0, 0.33333, 0, 0, 0, 0.25, 0, 0, 1, 0.5],
         )
 
+    def test_all_tagged_operator_prefixes(self):
+        # Keep the real inventory. Only control the POS labels. The two
+        # expressions starting with "a" share one incomplete prefix.
+        config = json.loads((self.models / "config.json").read_text())
+        config["tags"] = ["PU" if t == "PU" else "KS" for t in config["tags"]]
+        self.replace("config.json", json.dumps(config))
+        entries = json.loads((self.models / "patterns.json").read_text())["patterns"]
+        rules = [p for p in entries["logic_operators"] if len(p) > 1]
+        self.assertTrue(all(tag == "KS" for rule in rules for _, tag in rule))
+        phrases = [tuple(w for w, _ in rule) for rule in rules]
+        prefixes = sorted({p[:i] for p in phrases for i in range(1, len(p))})
+        self.assertEqual((len(phrases), len(prefixes)), (11, 15))
+        rows = self.scores([" ".join(p) for p in prefixes + phrases])
+        for p, row in zip(prefixes + phrases, rows, strict=True):
+            # "salvo se" and "exceto se" also contain the single operator "se".
+            hits = int(p in phrases) + p.count("se")
+            with self.subTest(expression=p):
+                self.assertEqual(row["logic_operators"], round(hits / len(p), 5))
+                self.assertEqual(row["negation_ratio"], 0)
+
     def test_none_tag(self):
         patterns = json.loads((self.models / "patterns.json").read_text())["patterns"]
         for first in ("PROAJD", "PROADJ"):
