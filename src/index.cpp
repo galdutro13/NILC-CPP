@@ -1,4 +1,5 @@
 #include "index.hpp"
+#include "lexical_lines.hpp"
 #include "nilc/engine.hpp"
 #include <algorithm>
 #include <bit>
@@ -89,10 +90,7 @@ template <class F> void lines(const string &file, F process) {
   ifstream in(file);
   if (!in)
     throw runtime_error("cannot read " + file);
-  string s;
-  while (getline(in, s))
-    process(string_view(s));
-  if (!in.eof())
+  if (!read_lexical_lines(in, process))
     throw runtime_error("read error " + file);
 }
 Id checked(size_t n) {
