@@ -106,7 +106,10 @@ class Design:
         if y.ndim != 2 or (binary and not np.all((y == 0) | (y == 1))):
             raise ValueError("invalid matrix")
         se = np.sqrt(self.variance(y, w))
-        est = np.average(y, axis=0, weights=w)
+        if binary:
+            est = np.array([proportion(column, w) for column in y.T])
+        else:
+            est = np.average(y, axis=0, weights=w)
         lo, hi = est - 1.95996398454 * se, est + 1.95996398454 * se
         good = (se > 0) & (effective_size(w) >= 30)
         if binary:
@@ -127,6 +130,12 @@ class Design:
 
 def effective_size(w):
     return float(w.sum() ** 2 / (w @ w)) if w.size and w.sum() else 0.0
+
+
+def proportion(events, weights):
+    """Preserve exact endpoints even with fractional or zero domain weights."""
+    active = weights > 0
+    return float(weights[active & events.astype(bool)].sum() / weights[active].sum())
 
 
 def quantiles(x, w):

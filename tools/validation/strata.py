@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from impact import Study, prefixed, weighted, write
 from panel import FULL, require
-from survey import effective_size, group
+from survey import effective_size, group, proportion
 
 MINIMUM = 5
 
@@ -71,7 +71,6 @@ def summaries(study):
                 }
             )
         cells = study.changed[idx]
-        changed = weights @ cells
         valid = study.valid[idx]
         diff = study.ab[idx]
         numerical = np.where(valid, diff, 0.0)
@@ -87,7 +86,7 @@ def summaries(study):
                     **header,
                     "metric": k,
                     "n_changed": int(cells[:, j].sum()),
-                    "proportion": float(changed[j] / weights.sum()),
+                    "proportion": proportion(cells[:, j], weights),
                     "numeric_pairs": int(good[j]),
                     "numeric_mass": float(mass[j]),
                     **{
@@ -187,12 +186,13 @@ def standardized(study):
         for j, k in enumerate(FULL):
             change = study.changed[:, j]
             delta = study.ab[:, j]
+            a, b = proportion(change, x), proportion(change, y)
             rec = {
                 **header,
                 "outcome": k,
-                "a_value": float(x @ change),
-                "b_value": float(y @ change),
-                "difference": float((y - x) @ change),
+                "a_value": a,
+                "b_value": b,
+                "difference": b - a,
             }
             if study.valid[(x + y) > 0, j].all():
                 for label, v in (("delta", delta), ("absolute", abs(delta))):

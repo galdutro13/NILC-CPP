@@ -82,6 +82,19 @@ class FinitePopulation(unittest.TestCase):
         self.assertRaises(ValueError, d.intervals, np.arange(5)[:, None], binary=True)
         self.assertRaises(ValueError, d.variance, np.ones(5) * np.nan)
 
+    def test_proportion_endpoints(self):
+        design = Design(example((("a", 345, 5677), ("b", 21, 50), ("?", 8, 17))))
+        observed = np.zeros((374, 3), dtype=bool)
+        observed[:366, 0] = True
+        observed[366:, 1] = True
+        observed[0, 2] = True
+        a, b, c = design.intervals(
+            observed, binary=True, weights=design.genre_weights()
+        )
+        self.assertEqual(a["mean"], 1.0)
+        self.assertEqual(b["mean"], 0.0)
+        self.assertAlmostEqual(c["mean"], 1 / 690)
+
     def test_ties_and_direction(self):
         x = np.array([10.0, 0.0, 10.0, 1.0])
         w = np.array([1.0, 1.0, 2.0, 2.0])

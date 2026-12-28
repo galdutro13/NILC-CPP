@@ -11,6 +11,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 
 import attribution
+import availability
 import boundaries
 import language
 import matrix
@@ -21,6 +22,25 @@ import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_reference_bounds(self):
+        yes = np.array([[True, True], [True, True], [True, False]])
+        observed = np.array([[True, True], [True, False], [True, False]])
+        same = np.array([[True, True], [False, False], [True, False]])
+        w = np.array([2.0, 1.0, 3.0])
+        cells = availability.limits(yes, observed, same, w)
+        self.assertEqual(cells["eligible"], 9)
+        self.assertEqual(cells["paired"], 8)
+        self.assertEqual(cells["equal"], 7)
+        self.assertEqual(cells["lower"], 7 / 9)
+        self.assertEqual(cells["upper"], 8 / 9)
+        self.assertRaises(ValueError, availability.limits, yes, same, observed, w)
+        docs = availability.documents(yes, observed, same, w)
+        self.assertEqual(docs["complete_match"], 1)
+        self.assertEqual(docs["known_difference"], 1)
+        self.assertEqual(docs["undecided"], 1)
+        self.assertEqual(docs["difference_lower"], 1 / 6)
+        self.assertEqual(docs["difference_upper"], 4 / 6)
+
     def setUp(self):
         wd = tempfile.TemporaryDirectory()
         self.addCleanup(wd.cleanup)
