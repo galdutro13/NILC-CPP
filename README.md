@@ -1,6 +1,6 @@
 # NILC-CPP
 
-Esta branch inclui a revisão de correção das métricas. Consulte os [controles, versões e resultados nos 12 textos oficiais](docs/CONTROLES.md) antes de reutilizar os modelos ou os números de desempenho de campanhas anteriores. A preparação exige os recursos da revisão correspondente e um índice novo.
+**Esta revisão altera resultados linguísticos.** O [relatório de validação](reports/validation/README.md) reúne as [33 issues e seus testes](reports/validation/REVISAO.md), o [impacto no Corpus Carolina](reports/validation/CENSO.md), a [comparação com o NILC-Metrix](reports/validation/PYTHON.md) e as [medições de desempenho](reports/validation/DESEMPENHO.md). Para comparar textos, recalcule os escores com uma mesma versão do motor e dos recursos. Consulte os [controles e as instruções de exportação](docs/CONTROLES.md) e gere um índice novo.
 
 Biblioteca C++23 e CLI para extrair métricas linguísticas do português de documentos Parquet. O NILC-CPP reimplementa métricas do NILC-Metrix, sistema descrito por [Leal et al. (2024)](https://doi.org/10.1007/s10579-023-09693-w) e adotado como referência para a validação dos resultados. O perfil padrão `full` calcula as 152 métricas locais de `no_palavras_metrics`. O perfil `core` calcula 145, omitindo as sete que dependem do LX-Parser e do MaltParser. As listas estão em [tools/profile](tools/profile) e [tools/core](tools/core). O [catálogo](reports/catalog.csv) também identifica as 48 métricas externas dependentes de PALAVRAS.
 
@@ -13,6 +13,8 @@ A [compilação nativa ARM64](docs/MACOS.md) usa Apple Clang, OpenMP e Netlib. C
 Para comparar esta revisão e a anterior no Linux ou no Mac, use o [protocolo de medições pareadas](docs/BENCHMARK_CORRECOES.md). Ele verifica o resultado esperado de cada versão antes de aceitar os tempos. O [protocolo do porte](docs/BENCHMARK_LINUX.md) pressupõe saídas iguais. Os resultados históricos a seguir antecedem o porte.
 
 ## Resultado da fase 2
+
+Esses resultados antecedem a revisão das métricas. As ferramentas, os modelos e as escolhas de lemas, frequências e demonstrativos da comparação atual são descritos no [protocolo do Carolina](docs/CAROLINA.md).
 
 Na captura do léxico posterior à manutenção, as 145 métricas coincidiram com o NILC-Metrix em [60.139 textos reais](reports/phase2/extended.json) e [77 casos sintéticos](reports/phase2/synthetic-final.json). A correspondência é empírica e exige os mesmos recursos em ambas as implementações. Consulte as [contagens por métrica](reports/phase2/extended.csv) e os [tempos de ponta a ponta](reports/phase2/benchmarks.csv).
 
