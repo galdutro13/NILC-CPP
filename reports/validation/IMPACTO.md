@@ -133,9 +133,26 @@ O [verificador](../../tools/validation/short_texts.py) confere a ordem dos docum
 
 A [consulta direta ao Python corrigido](short-stable.json) reproduziu os 36.830 valores das duas versões de `core` nos 254 textos em que elas coincidiram. Em dois deles, `full` mudou mesmo assim. Nesses [dois documentos](short-syntax.json), a concordância com o Python passou de 297 para **304 de 304**. Yngve e Frazier mudaram nos dois. O mínimo, a média e o máximo do comprimento dos sintagmas nominais mudaram em um deles. A seleção depende da estabilidade de `core` e não estima a taxa de acertos das três versões no universo do Carolina.
 
+### Oito métricas em toda a primeira faixa
+
+Consultamos o [NILC-Metrix corrigido](https://github.com/galdutro13/nilcmetrix/tree/a0d1f264e12a2d1ae668ac39283bf40702597a84) para oito métricas nos **145.690 textos de até 213 caracteres**. A comparação por documento e métrica passou de 908.214 para **1.165.520 acertos em 1.165.520**. Toda mudança nessas oito colunas recuperou a resposta de R. As 908.214 posições restantes já coincidiam e foram preservadas. Uma segunda leitura comparou os registros originais de R com as saídas de `full` e reproduziu as contagens obtidas com `core`.
+
+| Métrica | Diferenças de A com R no censo | Dessas, quantas nos 341 sorteados | Diferenças de 6a15be2 com R no censo |
+| --- | ---: | ---: | ---: |
+| `positive_words` | 136.729 | 320 | 0 |
+| `negative_words` | 107.671 | 251 | 0 |
+| `easy_conjunctions_ratio` | 8.265 | 25 | 0 |
+| `hard_conjunctions_ratio` | 268 | 0 | 0 |
+| `punctuation_ratio` | 2.288 | 5 | 0 |
+| `punctuation_diversity` | 2.082 | 7 | 0 |
+| `words` | 3 | 0 | 0 |
+| `sentences` | 0 | 0 | 0 |
+
+O [resumo por métrica](short-reference.json) distingue ganho e perda de concordância, mudanças sem coincidência e posições estáveis com ou sem coincidência. As métricas foram escolhidas após a análise amostral e a inspeção das margens do censo. O piloto de 576 documentos está incluído no total, assim como os textos sorteados e os selecionados por estabilidade. O resultado cobre essas oito colunas e essa faixa de comprimento. A concordância com R testa a implementação das regras comuns. Ela não mede a adequação de um léxico de afeto para classificar opiniões.
+
 ### Como refazer o censo
 
-Para conferir os histogramas, as margens por métrica e a reprodução dos resultados amostrais publicados, basta executar `python3 tools/validation/short_texts.py published reports/validation/short-texts.json --controls reports/validation/short-stable.json reports/validation/short-syntax.json`. Os oito testes em `tests/short_texts.py` exercitam os limites, os valores ausentes, a diferença entre perfis e a verificação da amostra.
+Para conferir os histogramas, as margens por métrica e a reprodução dos resultados amostrais publicados, basta executar `python3 tools/validation/short_texts.py published reports/validation/short-texts.json --controls reports/validation/short-stable.json reports/validation/short-syntax.json`. Os nove testes em `tests/short_texts.py` exercitam os limites, os valores ausentes, a diferença entre perfis e a verificação da amostra.
 
 Para repetir os cálculos por documento, preparar os [painéis e as execuções principais](../../docs/CAROLINA.md) com o mesmo `W`, o executável `CLI_LX` de 6a15be2 e um diretório privado novo `OUT`. Conferir as compilações antes de registrar os hashes locais. Os lotes já concluídos podem ser reutilizados se as entradas, os modelos, os executáveis, os argumentos, as saídas e os registros continuarem íntegros.
 
@@ -167,4 +184,14 @@ for mode in core syntax; do
   python "$V/short_stable.py" "${args[@]}"
   python "$V/short_stable.py" "${args[@]}" --check --output "$OUT/controle-$mode.json"
 done
+```
+
+Para as oito métricas da primeira faixa, usar os mesmos arquivos privados e a mesma imagem de R. A primeira chamada abaixo executa as consultas que faltam. A segunda exige registros completos, confere as identidades dos modelos e das duas versões do C++, relê as respostas de R e produz o agregado.
+
+```bash
+args=("$OUT/curtos" "$PAINEIS/ptbr.parquet" "$OUT/short-texts.json"
+      "$R" "$OUT/oito-metricas" "$REDE")
+python "$V/short_reference.py" run "${args[@]}"
+python "$V/short_reference.py" run "${args[@]}" --check "$OUT/short-reference.json"
+python "$V/short_reference.py" published "$OUT/short-texts.json" "$OUT/short-reference.json"
 ```

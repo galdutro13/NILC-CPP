@@ -3,6 +3,7 @@
 import json
 import sys
 import unittest
+from collections import Counter
 from pathlib import Path
 from unittest.mock import patch
 
@@ -10,6 +11,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 from perf.signature import Outputs
+from short_reference import FIELDS, check_summary
+from short_reference import compare as compare_eight
 from short_stable import compare
 from short_texts import (
     CORE,
@@ -38,6 +41,30 @@ def sample():
 
 
 class ShortTexts(unittest.TestCase):
+    def test_all_reference_transitions(self):
+        rows = {k: Counter() for k in FIELDS}
+        for after, before in ((1, 1), (0, 0), (1, 0), (0, 1), (2, 3)):
+            compare_eight(
+                dict.fromkeys(FIELDS, 1),
+                dict.fromkeys(FIELDS, before),
+                dict.fromkeys(FIELDS, after),
+                rows,
+            )
+        source = {"columns": {k: {"changes": 3} for k in FIELDS}}
+        with patch("short_reference.EXPECTED", [5]):
+            check_summary(rows, source)
+            self.assertTrue(all(len(t) == 5 for t in rows.values()))
+            source["columns"]["words"]["changes"] = 4
+            with self.assertRaises(ValueError):
+                check_summary(rows, source)
+        with self.assertRaises(ValueError):
+            compare_eight(
+                dict.fromkeys(FIELDS, None),
+                dict.fromkeys(FIELDS, 0),
+                dict.fromkeys(FIELDS, 0),
+                rows,
+            )
+
     def test_conditioned_controls(self):
         path = REPORTS / "short-texts.json"
         report = json.loads(path.read_text())

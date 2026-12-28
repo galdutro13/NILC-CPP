@@ -16,6 +16,18 @@ Em resenhas com até 213 caracteres, a versão anterior indicava média menor de
 
 O deslocamento pareado da diferença foi de **+0,12823** (IC 95% de +0,05024 a +0,20621). Na [sequência de intervenções](ATRIBUICAO.md), +0,10726 veio da contagem por palavra e categoria na [#1](https://github.com/galdutro13/NILC-CPP/issues/1) e +0,02097 do tratamento de caixa e acentos na [#2](https://github.com/galdutro13/NILC-CPP/issues/2). A inferência vale para essa comparação específica do Carolina. O indicador mede correspondências com o léxico. Ele não determina a opinião global de quem escreveu a resenha.
 
+### Conferência nas 140.652 resenhas curtas
+
+No censo da primeira faixa, a inversão observada no sorteio **não se repetiu**. A diferença Olist menos B2W em `positive_words` ficou menos negativa após as correções. O NILC-Metrix reproduziu cada valor do [motor final nessas resenhas](IMPACTO.md#oito-métricas-em-toda-a-primeira-faixa). São médias das razões por documento, sem ponderação pelo número de palavras de cada resenha.
+
+| Versão | B2W, 106.901 textos | Olist, 33.751 textos | Olist menos B2W |
+| --- | ---: | ---: | ---: |
+| A | 0,51215 | 0,42100 | −0,09115 |
+| 6a15be2 | 0,18906 | 0,16998 | −0,01908 |
+| R | 0,18906 | 0,16998 | −0,01908 |
+
+O deslocamento censitário de **+0,07207** está dentro do intervalo amostral de +0,05024 a +0,20621. Os dois contrastes censitários também estão dentro dos respectivos intervalos. O sinal da estimativa pontual corrigida, isoladamente, sugeria uma ordenação diferente da observada no conjunto inteiro.
+
 ## Cobertura dos contrastes
 
 Cada linha considera as mesmas 152 métricas. A direção é a média do segundo grupo menos a do primeiro. As diferenças usam a precisão disponível antes de formatar a tabela. Um empate exato entra em categoria própria.
