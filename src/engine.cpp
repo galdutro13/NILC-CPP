@@ -17,6 +17,7 @@
 #include <python/score_sentence.hh>
 #include "nilc/engine.hpp"
 #include "index.hpp"
+#include "rounding.hpp"
 #include "standard.hpp"
 #include <json-c/json.h>
 #include <unicode/locid.h>
@@ -666,21 +667,9 @@ struct Model {
     if (late)
       *late = move(static_cast<SpanAnalysis &>(extra.lsa));
     lap.mark(Detail::ExtraPublish);
-    for (auto &[k, v] : m) {
-      if (is_missing(v))
-        continue;
-      if ((k.ends_with("_std") && k.starts_with("lsa_")) ||
-          k == "personal_pronouns" || k == "mean_noun_phrase" ||
-          k == "std_noun_phrase" || k == "lsa_span_mean" ||
-          k.contains("diversity") || k == "ttr" || k.ends_with("_min") ||
-          k.ends_with("_max") || k.ends_with("_standard_deviation")) {
-        v = nearbyint(v * 1e5) / 1e5;
-        continue;
-      }
-      char buf[64];
-      auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
-      from_chars(buf, r.ptr, v);
-    }
+    for (auto &[k, v] : m)
+      if (!is_missing(v))
+        v = publication::roundMetric(k, v);
     if (doc.hasNul)
       errors.publish(m, group.size());
     // Preserve the error payload across the decimal conversion above.

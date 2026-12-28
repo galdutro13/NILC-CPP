@@ -65,3 +65,18 @@ python tools/validation/precision.py "$A_CLI" "$AM" "$W/precision-A.json"
 O teste constrói um espaço temporário com 300 dimensões. Na CLI, 48 textos × 2 métricas × 2 soluções × 2 perfis dão 384 comparações. A versão 9982d77 divergiu em 108, sendo 27 em cada configuração. A versão 22a1704 acertou as 384. A repetição com [as classes de R](../tools/validation/precision_reference.py) fixa os tokens e vetores no lugar do carregamento do léxico. As 192 verificações da média e do desvio, incluindo armazenamento nas duas precisões, coincidiram. O script é executável dentro da imagem e com a montagem da referência de [run_python.py](../tools/validation/run_python.py), como `python3 /code/validation/precision_reference.py` com `tools` montado em `/code`.
 
 As 96 verificações da solução em dupla precisão com entradas representáveis em float32 e float64 tiveram posto 2. O maior número de condição foi 33.554.434 e o maior erro absoluto observado no segundo cosseno foi 2,23 × 10⁻¹⁶ ou menor. O diagnóstico de ortogonalidade do resíduo e de idempotência é limitado por 64 εκ, com ε da dupla precisão e κ estimado pela razão dos valores singulares. É uma verificação interna conservadora para esta família de duas colunas. Na saída publicada exigimos igualdade exata nas cinco casas.
+
+## Fronteiras de publicação das #5 e #6
+
+O [agregador do NILC-Metrix](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/guten.py#L3797-L3807) usa `min` e `max` sobre números `float` do Python e `np.std` para o desvio populacional. A [publicação](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/base.py#L350-L352) usa `round(x, 5)`. O tipo de `x` determina a operação. Em B congelada, os extremos seguiam a operação escalada do NumPy.
+
+Em uma sentença com um pronome entre 320 palavras, a representação binária de 1/320 está ligeiramente acima de 0,003125. O produto em dupla precisão por 100.000 cai exatamente em 312,5. A operação escalada produz 0,00312, enquanto o arredondamento direto do `float` produz 0,00313. Em 3/320 acontece a diferença inversa, de 0,00938 para 0,00937. Com duas sentenças de 160 palavras e proporções de 1/160 e 0, o desvio populacional é 1/320 e o NumPy publica 0,00312. Os métodos diferem na aritmética de publicação. As frações, a população e a definição do desvio permanecem iguais.
+
+O [controle de integração](../tests/metrics_regression.py) falhou nos 12 extremos das seis classes em `22a1704` e passou nas 176 verificações de cada perfil após a correção. O [teste de fronteira](../tests/rounding.cpp) percorre os 100.000 pontos médios de cinco casas no intervalo unitário, seus representantes em float32 e float64 e os vizinhos imediatos, com ambos os sinais. A referência calcula o sinal do resíduo com uma operação fundida. Foram 600.000 entradas por sinal, das quais 55.346 distinguiram os dois caminhos de arredondamento. Essa frequência em uma malha de fronteiras não estima a incidência em documentos.
+
+```bash
+python tests/metrics_regression.py 5 6
+ctest --test-dir "$D/mac" -R rounding-equivalence --output-on-failure
+```
+
+O caminho rápido dos extremos é preservado quando o produto não coincide com uma meia unidade. Nessa magnitude, se o produto exato e o arredondado estivessem em lados opostos de uma meia unidade, essa meia unidade representável estaria mais perto do produto exato. Quando o produto arredondado coincide com o ponto médio, a [rotina](../src/rounding.hpp) usa o valor original para a conversão decimal. Os desvios continuam seguindo a operação escalada.

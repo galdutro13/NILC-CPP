@@ -320,6 +320,12 @@ CASES = {
             for text in ("Saiu. O pai.", "Saiu. O pai?!")
         ],
         ("Ele. Pai.", fractions(content_word=(0, 1, 0.5))),
+        # Python min/max return a float. Multiplying by 1e5 before
+        # rounding can create an artificial tie for 3/320.
+        (
+            "casa " * 3 + "de " * 317 + ".",
+            fractions(content_word=(3 / 320, 3 / 320, 0)),
+        ),
     ],
     6: [
         ("Ele veio.\nPai feliz hoje.", LEXICAL),
@@ -337,6 +343,25 @@ CASES = {
             )
         ],
         *[(text, dict.fromkeys(LEXICAL)) for text in ("", "...", "!\n...")],
+        (
+            "Ele viu ontem uma casa bonita " + "de " * 314 + ".",
+            {
+                **fractions(
+                    **dict.fromkeys(
+                        ("adjectives", "verbs", "nouns", "adverbs", "pronouns"),
+                        (1 / 320, 1 / 320, 0),
+                    )
+                ),
+                "words": 320,
+                "sentences": 1,
+            },
+        ),
+        # NumPy std returns float64 and rounds the scaled product.
+        (
+            "Eu " + "casa " * 159 + ". " + "casa " * 160 + ".",
+            fractions(pronouns=(0, 1 / 160, 0.00312)),
+        ),
+        ("Eu " + "casa " * 63 + ".", fractions(pronouns=(1 / 64, 1 / 64, 0))),
     ],
     3: [
         *[
