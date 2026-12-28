@@ -3,7 +3,40 @@ struct Regex {
   shared_ptr<pcre2_code> re;
   uint32_t groups = 0;
   bool jit = false;
+  // PCRE2_UCP includes U+180E in \s via \h. Use the Unicode White_Space
+  // set for the tokenizer instead. The four extra Python separators are
+  // handled before segmentation and explicitly in the punctuation class.
+  // Expand only once, without modifying the text, offsets or capture groups.
+  static void expandWhitespace(string &pattern) {
+    constexpr string_view space = R"([\x09-\x0d\x85\p{Z}])";
+    constexpr string_view other = R"([\S\x{180e}])";
+    bool inClass = false;
+    for (size_t i = 0; i < pattern.size(); ++i) {
+      if (pattern[i] == '[')
+        inClass = true;
+      else if (pattern[i] == ']')
+        inClass = false;
+      else if (pattern[i] == '\\' && i + 1 < pattern.size()) {
+        char escape = pattern[++i];
+        if (escape == 'Q') {
+          auto end = pattern.find(R"(\E)", i + 1);
+          if (end == string::npos)
+            break;
+          i = end + 1;
+          continue;
+        }
+        if (escape != 's' && escape != 'S')
+          continue;
+        auto replacement = escape == 's' ? space : other;
+        if (inClass)
+          replacement = replacement.substr(1, replacement.size() - 2);
+        pattern.replace(i - 1, 2, replacement);
+        i += replacement.size() - 2;
+      }
+    }
+  }
   Regex(string p) {
+    expandWhitespace(p);
     int err;
     size_t pos;
     re.reset(pcre2_compile((PCRE2_SPTR)p.data(), p.size(),

@@ -8,14 +8,7 @@ struct Punctuation {
     return r;
   }
   static bool space(UChar32 x) {
-    if (x >= 0x1c && x <= 0x1f)
-      return true;
-    // PCRE2 also treats the Mongolian vowel separator as horizontal
-    // whitespace on the pinned runtime. Probe it for other builds.
-    if (x != 0x180e)
-      return u_isUWhiteSpace(x);
-    static const bool mvs = !Regex(R"(\s)").split("\u180e").empty();
-    return mvs;
+    return (x >= 0x1c && x <= 0x1f) || u_isUWhiteSpace(x);
   }
   static constexpr auto candidates = [] {
     nilc::ByteSet t;

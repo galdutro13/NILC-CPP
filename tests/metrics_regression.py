@@ -500,6 +500,28 @@ CASES = {
         ("! " * 99, dict(punctuation_diversity=1 / 99)),
         ("! " * 100, dict(punctuation_diversity=1 / 100)),
         ("! " * 100 + "?", dict(punctuation_diversity=0.015)),
+        ("Casa\u180e-escola.", dict(words=1, punctuation_ratio=1 / 2)),
+        ("Casa-\u180eescola.", dict(words=1, punctuation_ratio=1 / 2)),
+        (
+            "Casa\u180e-\u180e-\u180eescola.",
+            dict(words=1, punctuation_ratio=1 / 2, punctuation_diversity=1),
+        ),
+        ("Casa\u180e-escola\u180ecasa.", dict(words=1)),
+        ("Casa\u180eescola.", dict(words=1, punctuation_ratio=1 / 2)),
+        (
+            "Saí de casa.\u180eCheguei à escola.",
+            dict(sentences=1, words=5, punctuation_ratio=1 / 3),
+        ),
+        ("Casa!\u180eEscola?", dict(sentences=1)),
+        (
+            "De casa.\u180eaté a escola.",
+            dict(sentences=1, words=4, punctuation_ratio=2 / 5),
+        ),
+        (
+            "Saí de casa.\u180e\u180eCheguei à escola.",
+            dict(sentences=1, words=5, punctuation_ratio=1 / 3),
+        ),
+        ("Dois casos\u180e100,00.", dict(words=2, punctuation_ratio=1 / 3)),
     ],
 }
 
