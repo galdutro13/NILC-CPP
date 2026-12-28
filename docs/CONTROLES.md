@@ -121,7 +121,7 @@ Após o ajuste, as 5.544 verificações em R concordaram com o resultado nativo,
 
 ## Reconstrução dos recursos a partir da referência corrigida
 
-Verificamos as revisões [96b2be6](https://github.com/galdutro13/NILC-CPP/tree/96b2be6bb7e4dba94a945152cf5938bf66cfe719) e [6aff89b](https://github.com/galdutro13/NILC-CPP/tree/6aff89b1a5511c6986b7dd728c353f0b1b250914) com dois pacotes distintos. B conserva os bytes usados na campanha e a nova exportação usa o código de R, o mesmo banco e os mesmos modelos auxiliares. Repetimos a [verificação](../tools/validation/reexport.py) depois de otimizar o carregamento. Os registros de [96b2be6](../reports/validation/reexport.json) e [6aff89b](../reports/validation/reexport-6aff89b.json) coincidem quanto aos dois hashes dos índices, às rejeições, às contagens e às saídas verificadas.
+Verificamos três revisões com dois pacotes de modelos. B conserva os bytes usados na campanha. A nova exportação usa o código de R, o mesmo banco e os mesmos modelos auxiliares. Repetimos a [verificação](../tools/validation/reexport.py) depois de otimizar o carregamento e após o [ajuste de U+180E](../reports/validation/SEPARADORES.md). Os registros de [96b2be6](../reports/validation/reexport.json), [6aff89b](../reports/validation/reexport-6aff89b.json) e [ccebc8b](../reports/validation/reexport-ccebc8b.json) só diferem pelo hash do executável. As três revisões reproduziram os mesmos 38.610 valores e estados e recusaram os dois cruzamentos incompatíveis de modelos e índices.
 
 Dos 21 arquivos, 19 coincidiram byte por byte. Nesse grupo estão as três tabelas DELAF, `freq.tsv`, os pesos, a configuração, os recursos sintáticos, o modelo de linguagem e os seis arquivos produzidos pelos exportadores lexical e semântico. Estes últimos vieram de uma reexportação independente já conferida. Os arquivos Java foram exportados com Temurin 21. A extração de `symboltables.sym` do arquivo MCO foi feita com `unzip -p` no host porque a imagem de Java não incluía `unzip`.
 
@@ -148,13 +148,15 @@ Em 12 textos oficiais e 53 sintéticos, os resultados reexportados coincidiram c
 
 ```bash
 # Executar na raiz. D contém models de B, data/official.parquet e state.
-# REF e os dois destinos em OUT são diretórios novos. Use caminhos absolutos.
+# REF e os três destinos em OUT são diretórios novos. Use caminhos absolutos.
 D="$D" NILC_CLI="$CLI_22A1704" python tests/portability.py --freeze "$REF"
 mkdir -p "$OUT"
 python tools/validation/reexport.py "$CLI_96B2BE6" "$D/models" "$REEXPORTADOS" \
   "$D/data/official.parquet" "$REF" "$OUT/96b2be6"
 python tools/validation/reexport.py "$CLI_6AFF89B" "$D/models" "$REEXPORTADOS" \
   "$D/data/official.parquet" "$REF" "$OUT/6aff89b"
+python tools/validation/reexport.py "$CLI_CCEBC8B" "$D/models" "$REEXPORTADOS" \
+  "$D/data/official.parquet" "$REF" "$OUT/ccebc8b"
 ```
 
 A verificação interrompe se qualquer outro arquivo divergir, se a ordem das palavras ou o número de colunas em `psy.tsv` mudar, se surgir valor fora das duas representações aceitas ou se qualquer resultado do controle mudar. Mantenha os arquivos de índice fora dos dois diretórios de modelos.
