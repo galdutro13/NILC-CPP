@@ -1,0 +1,50 @@
+{
+  "counts": {
+    "aborted": {
+      "equal_after": 6,
+      "equal_before": 0,
+      "gained": 6,
+      "lost": 0,
+      "n": 1,
+      "neither": 0,
+      "published": 6
+    },
+    "both": {
+      "both_failed": 12,
+      "n": 2,
+      "reference_error": 12
+    },
+    "new_only": {
+      "both_failed": 6,
+      "n": 1,
+      "reference_error": 6,
+      "reused": 1
+    },
+    "old_only": {
+      "equal_after": 6,
+      "equal_before": 1,
+      "gained": 5,
+      "lost": 0,
+      "n": 1,
+      "neither": 0,
+      "published": 6
+    }
+  },
+  "metrics": [
+    "frazier",
+    "max_noun_phrase",
+    "mean_noun_phrase",
+    "min_noun_phrase",
+    "std_noun_phrase",
+    "yngve"
+  ],
+  "observations": 5,
+  "receipts": "8a6894115cd2cc5b9580fcfadc67760365367c35a3752298faab48a1d670aff7",
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "support": "200edcef9291115f8793f11a64fce63a69fec0ee9771c9cba52e414a6779b4b4"
+}

@@ -54,27 +54,27 @@ def verified_core(folder, src, ids, report, seal, k):
     return result
 
 
-def reference_batch(a, identity, src, ids):
+def reference_batch(a, identity, src, ids, fields=FIELDS):
     log = a.run / (src.stem + ".log")
     receipt = log.with_suffix(".json")
     config = {
         "source": sha(src),
         "reference": identity,
-        "columns": FIELDS,
+        "columns": fields,
         "memory": a.memory,
     }
     if not receipt.exists():
         require(not a.check and not log.exists(), "incomplete batch")
         texts = pq.read_table(src, columns=["text"])["text"].to_pylist()
         docs = dict(zip(ids, texts, strict=True))
-        _, proof = reference(a.reference, a.network, docs, log, FIELDS, a.memory)
+        _, proof = reference(a.reference, a.network, docs, log, fields, a.memory)
         require(identity == proof, "different reference")
         save(receipt, {**config, "output": sha(log)})
     require(
         json.loads(receipt.read_text()) == {**config, "output": sha(log)},
         "changed reference input or output",
     )
-    rows = events(log, set(FIELDS), set(ids))
+    rows = events(log, set(fields), set(ids))
     require(
         list(rows) == ids
         and all(
@@ -85,8 +85,8 @@ def reference_batch(a, identity, src, ids):
     return rows, sha(receipt)
 
 
-def compare(row, x, y, report):
-    for key in FIELDS:
+def compare(row, x, y, report, fields=FIELDS):
+    for key in fields:
         values = x[key], y[key], row[key]
         require(all(map(published, values)), "unpaired comparison")
         before, after, r = values

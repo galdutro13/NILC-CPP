@@ -138,6 +138,18 @@ class Syntax(unittest.TestCase):
         self.assertEqual([rows[3][m] for m in LX], [0.5, 2.5, 1, 2, 1.33333, 0.4714])
         self.assertEqual([rows[0][m] for m in LX], [rows[-1][m] for m in LX])
 
+    def test_lx_repeated_symbol_is_one_terminal(self):
+        # A repeated plus sign is a single input token even when it is
+        # longer in characters than the LX limit in terminals.
+        symbol = "+" * 1528
+        rows, _ = self.run_cli([symbol, "Ana foi para a escola " + symbol])
+        for row, size in zip(rows, [1, 6], strict=True):
+            self.assertEqual(row["lx_max_tokens"], size)
+            self.assertEqual(row["lx_trees"], 1)
+            self.assertEqual(row["lx_omitted"], 0)
+            self.assertTrue(all(math.isfinite(row[m]) for m in LX))
+        self.assertEqual(rows[1]["yngve"], 0.83333)
+
     def test_lx_empty_after_split(self):
         plain = "A escola."
         rows, err = self.run_cli(

@@ -117,15 +117,18 @@ A margem de 10⁻¹¹ vale apenas para recompor agregados em ponto flutuante já
 
 ## Até onde vale a taxa de 100% da amostra
 
-A taxa amostral não se repete em toda a população. Em um [censo complementar](short-texts.json), comparamos A com o [motor final](https://github.com/galdutro13/NILC-CPP/commit/6a15be29ca78c7ed45408cf3d10ab47f9cb7164a) em **todos os 291.367 textos das duas primeiras faixas** no perfil `core`. Houve ao menos uma mudança em 291.113 textos (99,913%). Os 254 restantes estavam na primeira faixa. Nela também executamos `full` e encontramos 252 sem nenhuma mudança.
+A taxa amostral não se repete em toda a população. Comparamos A com o [motor final](https://github.com/galdutro13/NILC-CPP/commit/6a15be29ca78c7ed45408cf3d10ab47f9cb7164a) nas [duas primeiras faixas](short-texts.json) e na [terceira](census-support.json). Em `core` houve ao menos uma mudança em **432.368 dos 432.622 documentos** com até 90.896 caracteres (99,941%). Os 254 restantes estavam na primeira faixa. Nela também executamos `full` e encontramos 252 sem nenhuma mudança.
 
 | Comprimento em caracteres | Perfil | Documentos com mudança / total | Células alteradas | Colunas com mudança | Média do censo | Média amostral ponderada e IC 95% |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | 1 a 213 | `core` | 145.436 / 145.690 | 1.847.245 | 120 de 145 | 12,67928 | 12,86150 (11,90971 a 13,81330) |
 | 1 a 213 | `full` | 145.438 / 145.690 | 1.905.017 | 127 de 152 | 13,07583 | 13,35112 (12,39644 a 14,30579) |
 | 214 a 2.888 | `core` | 145.677 / 145.677 | 5.387.689 | 144 de 145 | 36,98380 | 36,70866 (35,94268 a 37,47465) |
+| 2.889 a 90.896 | `core` | 141.255 / 141.255 | 6.991.271 | 143 de 145 | 49,49397 | 48,56393 (47,69387 a 49,43399) |
 
-As três médias censitárias ficaram dentro dos intervalos estimados na amostra. Os documentos da segunda faixa tiveram pelo menos uma mudança em `core`, mas o censo não calcula as sete métricas adicionais de `full` nessa faixa. As duas faixas de textos mais longos estão fora do censo. O desenho e os pesos dos 1.200 textos do estudo principal permanecem os mesmos.
+As três médias das duas primeiras faixas ficaram dentro dos intervalos da amostra. Na terceira, a média observada superou a estimativa em 0,93004 coluna por documento e o limite superior em 0,05998. O intervalo de 95% descreve a incerteza do sorteio. Uma estimativa pode ficar aquém do valor observado na população mesmo com o desenho corretamente aplicado. Mantivemos o sorteio e os pesos dos 1.200 textos.
+
+Em `core`, as três faixas somaram 14.226.205 mudanças. Na terceira faixa, os 407 documentos da amostra deixaram de revelar alterações em cinco colunas. Entre elas, `adjectives_min` mudou em dois textos, `pronouns_min` em nove e `indefinite_pronouns_diversity` em 47. A extensão a `full` cobriu três estratos da segunda faixa. Os [contrastes](CONTRASTES.md#comparação-com-os-grupos-completos-do-carolina) detalham os cinco documentos com perda de resultados de sintaxe e o alcance de cada comparação.
 
 Amostras podem deixar passar ocorrências raras. Na primeira faixa, 52 métricas com mudança em `full` não tiveram nenhuma alteração entre os 341 sorteados desse grupo. Por exemplo, `hard_conjunctions_ratio` mudou em 268 documentos e `dep_distance` em 27. Já `positive_words` mudou em 136.729. Na segunda faixa, apenas `subtitles` ficou invariável entre as 145 colunas de `core`.
 
