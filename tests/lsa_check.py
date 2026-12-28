@@ -9,9 +9,87 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
+from check_supplement import SIZES, combine, public_counts
 from lsa_check import evaluate, moments, normalize, projection, signature, vectors
 from lsa_replay import direct, precision, replay
 from rechecks import KINDS, aggregate, decode
+
+
+class SupplementChecks(unittest.TestCase):
+    def row(self, panel, lo, hi, part="all"):
+        n = hi - lo
+        r = {
+            "part": part,
+            "panel": panel,
+            "first": lo,
+            "stop": hi,
+            "B": 2 * n,
+            "R": 2 * n,
+            "documents": n,
+        }
+        if part == "all":
+            r.update(
+                dd=n,
+                ds=2 * n,
+                sd=2 * n,
+                ss=n,
+                pairs=6 * n,
+                inspected=n,
+                sentences=4 * n,
+            )
+        else:
+            r.update(skipped=n, slots=257 * n)
+        return r
+
+    def test_split_and_separate_coverage(self):
+        rows = [self.row(p, 0, n) for p, n in SIZES.items() if p != "main-extreme"]
+        rows += [self.row("official", 0, 12, k) for k in ("given", "span")]
+        rows += [self.row("main-extreme", 0, 16), self.row("main-extreme", 16, 24)]
+        rows[-1]["R"] = 0
+        result = combine(rows)
+        self.assertEqual(result["carolina"]["all"]["R"], 2384)
+        self.assertEqual(result["carolina"]["all"]["B"], 2400)
+        self.assertNotIn("span", result["carolina"])
+        self.assertEqual(public_counts(result), result["carolina"]["all"])
+        self.assertRaises(ValueError, combine, rows[:-1])
+        self.assertRaises(ValueError, combine, rows[1:])
+        self.assertRaises(
+            ValueError, combine, rows + [self.row("main-extreme", 15, 17)]
+        )
+
+    def test_inconsistent_subset(self):
+        x = self.row("main-extreme", 0, 8)
+        y = self.row("main-extreme", 10, 11, "span")
+        for r in (
+            dict(x, pairs=0),
+            dict(x, inspected=49),
+            dict(x, R=17),
+            dict(x, documents=7),
+            dict(x, B=0),
+            dict(y, slots=256),
+        ):
+            self.assertRaises(ValueError, combine, [r], True)
+        self.assertFalse(combine([x, y], True)["complete_enumeration"])
+
+    def test_shards_without_direct_observations(self):
+        rows = [self.row(p, 0, n) for p, n in SIZES.items()]
+        rows += [self.row("official", 0, 12, k) for k in ("given", "span")]
+        for i in (7, 9):
+            rows.append(dict(self.row("main-extreme", i, i + 1, "given"), R=0))
+        data = combine(rows)
+        self.assertEqual(public_counts(data)["B"], 2400)
+        self.assertEqual(data["carolina"]["given"]["R"], 0)
+        self.assertEqual(data["carolina"]["given"]["B"], 4)
+        for invalid in (
+            dict(data, complete_enumeration=False),
+            dict(data, ranges=sorted(data["ranges"] + [data["ranges"][0]])),
+            dict(data, ranges=data["ranges"][1:]),
+            dict(data, carolina={"all": data["carolina"]["all"]}),
+        ):
+            self.assertRaises(ValueError, public_counts, invalid)
+        self.assertRaises(ValueError, combine, [dict(rows[0], dd=-1, ss=73)], True)
+        del rows[-1]["R"]
+        self.assertRaisesRegex(ValueError, "missing count", combine, rows)
 
 
 class ProbeChecks(unittest.TestCase):
