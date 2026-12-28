@@ -75,6 +75,7 @@ class Study:
         self.changed = col("changed")
         self.ab = np.where(self.valid, self.v["b"] - self.v["a"], np.nan)
         self.classification = col("br_class")
+        self.policy_path = col("policy_path")
         self.policies = {
             k for k in np.unique(self.classification) if k.startswith("policy_")
         }

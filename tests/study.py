@@ -20,11 +20,31 @@ import matrix
 import panel
 import pronouns
 import reference
+import reference_effects
 import strata
 import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_raw_agreement_transitions(self):
+        # both, gain, loss, neither (same or different), unavailable
+        eligible = np.array([[True, True, True], [True, True, False]])
+        a = np.array([[True, False, True], [False, False, True]])
+        b = np.array([[True, True, False], [False, False, False]])
+        same = np.array([[True, False, False], [True, False, True]])
+        cells = reference_effects.transitions(eligible, a, b, same)
+        self.assertEqual([x.sum() for x in cells.values()], [1] * 5)
+        series = {k: x.sum(1) for k, x in cells.items()}
+        series["paired"] = eligible.sum(1)
+        rates = reference_effects.measures(series, np.array([2.0, 1.0]))
+        self.assertEqual(rates, {"ar": 0.5, "br": 0.5, "net": 0})
+        reps = reference_effects.measures(series, np.array([[1, 0], [0, 1]]))
+        np.testing.assert_array_equal(reps["ar"], [2 / 3, 0])
+        self.assertIsNone(reference_effects.measures(series, np.zeros(2)))
+        same[0, 1] = True
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            reference_effects.transitions(eligible, a, b, same)
+
     def test_rare_forms_and_functions(self):
         pron = ["2", "lhe", "_", "PRON", "_", "PronType=Prs", "1", "iobj"]
         verb = ["1", "dará", "_", "VERB", "_", "Tense=Fut", "0", "root"]

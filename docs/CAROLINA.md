@@ -133,6 +133,8 @@ python "$V/matrix.py" "$W" "$W/analysis/matrix"
 python "$V/impact.py" "$W" "$W/analysis/matrix" "$W/analysis/impact"
 python "$V/strata.py" "$W/data" "$W/analysis/matrix" "$W/analysis/strata"
 python "$V/availability.py" "$W/data" "$W/analysis/matrix" "$W/analysis/availability"
+python "$V/reference_effects.py" "$W/data" "$W/analysis/matrix" \
+  "$W/analysis/availability/transitions.csv"
 python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
   "$W/analysis/trajectory" "$W/analysis/attribution"
 ```
@@ -144,3 +146,11 @@ python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
 O arquivo privado `cells.parquet` tem uma linha por documento e métrica, com os valores A, B, R, o controle, os estados, as diferenças e a classificação. `history.parquet` preserva os passos intermediários. `issues.csv` mede a incidência na ordem de aplicação dos commits. Uma célula pode sofrer vários efeitos ou voltar ao valor inicial. `transitions.csv` separa a magnitude condicional entre células numéricas alteradas na etapa. `order.csv` compara a ordem principal com a inversa nos pares #25/#26, #27/#28 e #5/#6. A ordem principal segue a numeração dentro de cada par. O efeito conjunto compara os dois extremos. Essas incidências podem se sobrepor e não são somáveis.
 
 Os limites de [disponibilidade](../tools/validation/availability.py) respondem a duas perguntas. Por documento, basta uma discrepância numérica para detectar mudança. Somente uma linha completamente comparável e sem diferenças conta como acordo completo. As demais ficam indeterminadas. A proporção máxima de documentos divergentes inclui todos os indeterminados e a mínima inclui apenas os já divergentes. Por célula, o denominador é o total de valores numéricos válidos do lado nativo, excluindo resultados parciais e falhas. Para a concordância, o limite inferior conta como divergentes todos os casos sem resposta numérica de R e o superior conta esses mesmos casos como concordantes. São extremos de sensibilidade, sem imputação na matriz. Não são intervalos de confiança. A coluna `CONTROL` simula as opções de R e fica separada do resultado que o usuário recebe em B.
+
+### Ganhos e perdas de concordância com o Python
+
+[reference_effects.py](../tools/validation/reference_effects.py) compara A e B com R no **mesmo conjunto de células válidas nas três versões**. `both` conta as duas versões iguais a R, `gain` as concordâncias recuperadas em B e `loss` as perdidas em B. Nas demais posições, nenhuma das duas coincidia com R. `neither_same` mantém o mesmo número em A e B e `neither_changed` registra dois resultados diferentes. As cinco contagens particionam `paired`. Uma perda de concordância com R não prova perda de validade linguística.
+
+A definição de cada grupo independe das respostas de R. `inside` inclui as 40 colunas potencialmente ligadas às escolhas de frequência, lema e demonstrativos de [panel.py](../tools/validation/panel.py). `outside` contém as demais. `any_step`, `no_step` e `step_*` descrevem mudanças efetivamente observadas nas execuções alternativas, antes de consultar R. O grupo `step_15+19` impede contar duas vezes uma ocorrência com as duas causas. Os grupos por coluna e por mecanismo são leituras alternativas da mesma matriz. `control_effect` conta as diferenças entre o resultado de produção e o controle com as escolhas do Python mesmo onde R ficou indisponível. Não entra como acerto da referência nesses casos.
+
+Os intervalos de `ar`, `br` e `net` são os percentis 2,5 e 97,5 de 2.000 réplicas pareadas do desenho amostral, semente 20261227, mantendo as frações de amostragem de cada estrato. A razão ponderada é recalculada sobre os pares disponíveis em cada réplica. `net` é a diferença de concordância B menos A. Omitimos os intervalos para subconjuntos definidos por alterações de valor, réplicas constantes ou denominadores que se anulam. A incerteza por indisponibilidade é reportada em `limits.csv`, separada da incerteza amostral.
