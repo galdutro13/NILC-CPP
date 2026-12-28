@@ -299,13 +299,11 @@ struct Model {
       if (gramMode < 0 || gramMode > 3)
         throw invalid_argument("unknown trigram mode");
     }
-    // The optimized scorer maps its own tables. Avoid a redundant heap
-    // copy of the entire model on systems without MAP_POPULATE. Keep the
-    // KenLM reader for validation, including NILC_VERIFY_GRAM, and retain
-    // the Linux prefault behavior.
+    // Keep the Linux prefault behavior. On systems without MAP_POPULATE
+    // let the reader fault in only the pages it uses. This also avoids
+    // a redundant heap copy when the optimized scorer maps its own tables.
     lm::ngram::Config config;
-    if (gramMode)
-      config.load_method = util::POPULATE_OR_LAZY;
+    config.load_method = util::POPULATE_OR_LAZY;
     language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str(), config));
     if (gramMode)
       trigrams.load(dir + "/lm.bin", *language);
