@@ -183,3 +183,44 @@ Verificamos posição por posição que a variante conjunta preserva as adiçõe
 ### Efeito de classificações alternativas de “se”
 
 A [análise de sensibilidade pareada](../reports/validation/EXPLETIVOS.md) compara o padrão e as três variantes em 66.761 sentenças. Para cada ocorrência alinhada de “se” expletivo, atribui a mesma classificação aos sistemas comparados e determina os limites de precisão, revocação e F1. No PortJur, o efeito da extensão de mesóclise sobre o F1 pode mudar de sinal. Mantivemos ambas as extensões experimentais.
+
+## Ênclise com etiqueta pronominal
+
+**Há uma regressão linguística compartilhada com o Python.** Em “Ana considera-a boa.”, o único pronome é o objeto direto “a”. A análise morfossintática automática dá a `considera-a` a etiqueta `PROPESS`. O C++ corrigido e o NILC-Metrix de referência publicam 0,00000 em `oblique_pronouns_ratio`. Pela interpretação linguística são um oblíquo e um pronome, razão 1,00000.
+
+O caso foi investigado depois da avaliação principal, a partir da [issue 110 do NILC-Metrix](https://github.com/galdutro13/nilcmetrix/issues/110) e da sua [auditoria diferencial](https://github.com/galdutro13/nilcmetrix/blob/784e77d56389a15a6d0a7e3a4c9af395feaf4b8b/docs/auditorias/2026-12-auditoria-diferencial/reproducao/controles/110.md). A #110 identifica um problema adicional em R. A referência da [#17 do C++](https://github.com/galdutro13/NILC-CPP/issues/17) continua sendo a [#13 do Python](https://github.com/galdutro13/nilcmetrix/issues/13). O achado não altera os resultados nem as opções das campanhas publicadas.
+
+A [classificação de clíticos](../src/token.hpp) encontra uma base verbal válida no DELAF. Em [`Extra::sentence`](../src/extra.hpp), a etiqueta pronominal leva ao ramo de formas livres, onde o token inteiro não pertence ao inventário. A condição seguinte, que reconheceria a forma ligada, é mutuamente exclusiva. O denominador já inclui o token pronominal. O [Python](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/guten.py#L2941-L2963) segue a mesma ordem.
+
+### Controles positivos e negativos
+
+Os dois perfis deram resultados idênticos. [17b498f](https://github.com/galdutro13/NILC-CPP/commit/17b498f) é o pai imediato de [3f9a9b5](https://github.com/galdutro13/NILC-CPP/commit/3f9a9b51720153abedcee587ce2e024e447709cf). As etiquetas do segundo token foram iguais nas quatro versões.
+
+| Entrada | Etiqueta | 9982d77 e 17b498f | 3f9a9b5 e 6a15be2 | Esperado pela contagem manual |
+| --- | --- | ---: | ---: | ---: |
+| Ana considera-a boa. | PROPESS | 1 | 0 | 1 |
+| Ela deixou-lhes ontem um bilhete. | N | 1 | 0,5 | 0,5 |
+| Ela considera-a capaz. | V | 1 | 0,5 | 0,5 |
+| A menina canta. | N | 0 | 0 | 0 |
+| Ana viu-o. | N | 0 | 1 | 1 |
+
+Fixando apenas a etiqueta da forma hifenizada, sem mudar os demais tokens de “Ela deixou-lhes ontem um bilhete.”, o analisador do C++ e a chamada direta a R deram 0,5 com `V` e `N`, e zero com `PROPESS` e `PROSUB`. “Ela considera-a capaz.” repetiu os quatro resultados. Os casos evidenciam por que retornar integralmente à lógica anterior perderia outros acertos.
+
+### Exposição e limites da anotação
+
+- Na [amostra principal](../reports/validation/IMPACTO.md), recontamos as 1.200 razões na configuração publicada. Houve 12.772 ocorrências com sufixo elegível e base verbal no DELAF. Só uma também tinha etiqueta pronominal. C++ e R deram 0,23673 nesse texto. Acrescentar uma ocorrência ao numerador, preservando o denominador já correto, levaria de 174/735 a 175/735, ou 0,23810. É um cálculo de sensibilidade. A exposição por si só não classifica a função sintática.
+- Nas 66.761 entradas dos [nove painéis externos](../reports/validation/EXPLETIVOS.md), encontramos uma sobreposição do mesmo tipo em 4.290 candidatos. A [anotação do DANTEStocks](https://github.com/UniversalDependencies/UD_Portuguese-DANTEStocks/blob/a3a9d3d7b07552e431505fedc62a2184feb7c63f/pt_dantestocks-ud-train.conllu#L59156-L59158) identifica “la” como objeto de “destruí”. A anotação separa verbo, hífen e clítico. O etiquetador automático une “destruí-la” e dá `PROPESS`. O [alinhamento estrito](../tools/validation/porttinari.py) excluiu as três posições. Portanto, a perda não aparece em precisão, revocação ou F1 já publicados. O caso não autoriza reclassificar outros segmentos sem alinhamento.
+
+Uma alternativa para nova avaliação seria reconhecer o clítico quando a base verbal estiver no DELAF, contando o pronome uma única vez. Isso exigiria validar homógrafos e o tratamento de “se” e coordenar a decisão com o NILC-Metrix. O controle de diagnóstico preserva o padrão de compatibilidade.
+
+### Como reproduzir a limitação
+
+O [teste dirigido](../tools/validation/bound_pronouns.py) cria arquivos temporários e mostra o valor esperado, o observado e a etiqueta nos dois perfis. Com `--require-recognition` ele retorna erro enquanto houver um contraexemplo. Esse teste de validade linguística é separado dos testes de compatibilidade.
+
+```bash
+D="$PWD/build/corrigido"
+python tools/validation/bound_pronouns.py "$D/mac/nilc-cpp" "$D/models"
+python tools/validation/bound_pronouns.py "$D/mac/nilc-cpp" "$D/models" --require-recognition
+```
+
+Para as recontagens opcionais, use `--panel "$W"` com os artefatos do [estudo do Carolina](CAROLINA.md) e `--ud-panel` com a pasta produzida por `oblique_bounds.py`. Cada execução histórica deve usar os modelos correspondentes à sua revisão. Os dados textuais e identificadores individuais permanecem locais.

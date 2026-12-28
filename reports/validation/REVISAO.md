@@ -4,6 +4,8 @@ A revisão comparou a versão [9982d77](https://github.com/galdutro13/NILC-CPP/c
 
 **Resultado.** Confirmamos defeitos em 32 registros. A #14 foi parcialmente refutada. O conflito de frequências existe na fonte, porém a suposta instabilidade do fluxo canônico não se reproduziu. Formalizamos o critério já observado e recusamos entradas ambíguas no leitor. As #32 e #33 comprometiam as evidências produzidas pelos scripts. Não encontramos fundamento para atribuir a elas alterações no cálculo da biblioteca.
 
+**Ressalva sobre a #17.** A [verificação da ênclise](../../docs/PRONOMES.md#ênclise-com-etiqueta-pronominal) confirmou uma perda introduzida pela regra de compatibilidade em formas com etiqueta pronominal. O caso corresponde à [#110 do NILC-Metrix](https://github.com/galdutro13/nilcmetrix/issues/110), posterior à correção de referência. O registro permanece no escopo da #17 e não foi contado como uma nova correção.
+
 **Unidade de contagem.** Cada linha identifica uma issue. Uma causa pode envolver mais de uma etapa e um commit pode cobrir dois problemas distintos. Não houve duplicata integral. A severidade conserva a classificação registrada na abertura, inclusive na #14. As contagens de testes são locais ao caso e à etapa indicada na evidência. Não são proporções do Carolina. O arquivo vinculado é um dos testes pertinentes. A coluna de referência aponta para a issue Python e o commit principal da correção.
 
 | NILC-CPP | Severidade | NILC-Metrix | Prova e decisão | Regressão e publicação |
