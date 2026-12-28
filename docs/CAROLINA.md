@@ -140,6 +140,8 @@ python "$V/reference_effects.py" "$W/data" "$W/analysis/matrix" \
   --domains "$W/analysis/availability/reference-groups.csv"
 python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
   "$W/analysis/trajectory" "$W/analysis/attribution"
+python "$V/group_means.py" "$W/data" "$W/analysis/matrix" \
+  "$W/analysis/trajectory" "$W/analysis/contrastes"
 python "$V/tables.py" "$W/analysis/matrix" "$W/analysis/impact" \
   "$W/analysis/strata" "$W/analysis/availability" "$W/tabelas" \
   --attribution "$W/analysis/attribution"
@@ -213,3 +215,7 @@ As colunas de interesse seguem a lista de dependências da [trajetória](../tool
 - `policy_*` separa discordâncias finais explicadas por decisões aprovadas, inclusive a combinação de #15 e #19. `control_equal` verifica se aplicar as escolhas de R no controle do C++ reproduz o Python. `br_unexplained` precisa ser zero para concluir a verificação.
 
 Várias issues compartilham métricas. Não some as linhas. A mudança total de concordância pode envolver outras etapas e não estima o efeito causal de uma correção isolada.
+
+## Direção das diferenças entre grupos
+
+`group_means.py` usa exatamente os mesmos grupos padronizados de `strata.py`. Exige valores válidos nas três versões dentro de todo o suporte comum e a trajetória verificada de cada intervenção. Uma ausência dentro do suporte impede o cálculo. Não há exclusão automática de casos. Os dois arquivos produzidos em `analysis/contrastes` podem ser comparados por `cmp` com [as 760 comparações](../reports/validation/carolina/group-means.csv) e [as contribuições](../reports/validation/carolina/group-contributions.csv). A [interpretação](../reports/validation/CONTRASTES.md) separa o sinal observado das limitações de inferência.

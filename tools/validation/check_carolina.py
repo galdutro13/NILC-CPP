@@ -191,6 +191,56 @@ def attribution(path, metrics):
     return issues
 
 
+def difference(key, x, y, delta):
+    # Each number was independently rounded once from an exact fraction.
+    # Subtracting two large means may lose digits in a small difference.
+    residual = abs(math.fsum((x, -y, -delta)))
+    if 2 * residual > math.fsum(map(math.ulp, (x, y, delta))):
+        raise ValueError(f"{key}: inconsistent difference {x} - {y} vs {delta}")
+
+
+def contrasts(path, metrics):
+    keys = ("axis", "held", "a", "b", "support")
+    comparisons = index(read(path, "group-means"), *keys, "metric")
+    previous = index(read(path, "contrasts"), *keys, "outcome")
+    effects = defaultdict(list)
+    for row in read(path, "group-contributions"):
+        k = tuple(row[field] for field in (*keys, "metric"))
+        if k not in comparisons:
+            raise ValueError(f"orphan contribution {k}")
+        effects[k].append(float(row["contribution"]))
+    equal(
+        "matched contrasts",
+        comparisons.keys(),
+        {k for k in previous if k[-1] in metrics},
+    )
+    for key, row in comparisons.items():
+        for version in "abr":
+            difference(
+                key,
+                float(row[version + "_right"]),
+                float(row[version + "_left"]),
+                float(row[version + "_diff"]),
+            )
+        for pair in ("ba", "br", "ar"):
+            x, y = (float(row[c + "_diff"]) for c in pair)
+            difference(key, x, y, float(row[pair + "_diff"]))
+        for pair in ("ab", "br", "ar"):
+            x, y = (float(row[c + "_diff"]) for c in pair)
+            if x and y:
+                status = "reversed" if x * y < 0 else "preserved"
+            else:
+                status = "joined" if x else "split" if y else "tie"
+            equal(key, row[pair + "_order"], status)
+        prior = previous[key]
+        equal(key, math.fsum(effects[key]), float(row["ba_diff"]))
+        equal(
+            key,
+            float(prior["b_delta"]) - float(prior["a_delta"]),
+            float(row["ba_diff"]),
+        )
+
+
 def reference(folder, scopes, metrics, issues):
     rows = index(read(folder, "agreement"), "level", "name")
     equal("agreement", len(rows), len(metrics) + 2)
@@ -319,6 +369,7 @@ def main():
     path = args.root
     metrics = native(path)
     domains(path, metrics)
+    contrasts(path, metrics)
     issues = attribution(path, metrics)
     print(
         f"full: {total(metrics.values(), 'n_changed')} changes, "

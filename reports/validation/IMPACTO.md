@@ -65,6 +65,8 @@ Conferimos o cálculo por [enumeração de todas as amostras de uma população 
 
 ## Comprimento, gênero e fonte
 
+Nos cinco [contrastes de médias](CONTRASTES.md) com grupos comparáveis, 26 das 760 diferenças mudaram de sinal. Por exemplo, a diferença de `positive_words` entre as resenhas curtas da Olist e da B2W passou de −0,11488 a +0,01335. O intervalo da candidata inclui zero. As contagens de colunas alteradas abaixo respondem a outra pergunta, a frequência com que as correções afetam cada grupo.
+
 O corte de cinco documentos por grupo serve para a divulgação das tabelas. As quatro faixas de comprimento e as 15 fontes cobrem a amostra inteira. Os 24 grupos publicados por gênero somam 1.122 textos, com peso para 436.578 documentos do universo. Os 27 cruzamentos de gênero com fonte somam 1.113 textos, equivalentes a 436.354 documentos. Ao acrescentar a faixa de comprimento, ficam 15 grupos com 986 textos e peso de 424.536. Os grupos menores continuam nas estimativas gerais. As tabelas por gênero e por cruzamento não permitem reconstruir sozinhas o total de 436.992.
 
 | Caracteres Unicode | n | Média de colunas alteradas em `full` | % que mudam em Dale–Chall | % em oblíquos | % em `lsa_all_std` |

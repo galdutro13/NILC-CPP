@@ -9,7 +9,10 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 
+from group_means import contrast, contributions
+from panel import FULL
 from rank_changes import KINDS, Comparisons
+from strata import contrasts
 from survey import (
     Design,
     distribution,
@@ -37,6 +40,57 @@ def example(groups=(("A", 2, 4), ("B", 1, 1), ("?", 2, 2))):
 
 
 class FinitePopulation(unittest.TestCase):
+    def test_contrast_direction_and_missing_values(self):
+        # Two matched blocks. The pooled populations have masses 20 and 60.
+        rows = example((("X", 5, 8), ("Y", 5, 12), ("Z", 5, 40), ("W", 5, 20)))
+        for i, r in enumerate(rows):
+            r["source"] = "first" if i < 10 else "second"
+            r["genre"] = "G"
+            r["band"] = (i // 5) % 2
+        design = Design(rows)
+        _, x, y = next(c for c in contrasts(rows) if c[0]["axis"] == "band")
+
+        def scores(steps):
+            return np.repeat(np.array(steps, dtype=float), 5)[:, None]
+
+        # 1/4 * (0.4 - 0.1) + 3/4 * (0.1 - 0.2) = 0 exactly.
+        values = {
+            "a": scores([0.1, 0.40001, 0.2, 0.1]),
+            "b": scores([0.1, 0.39999, 0.2, 0.1]),
+            "r": scores([0.1, 0.4, 0.2, 0.1]),
+        }
+        (r,) = contrast(design, x, y, values)
+        self.assertEqual((r["a_diff"], r["b_diff"], r["r_diff"]), (2.5e-6, -2.5e-6, 0))
+        self.assertEqual((r["ab_order"], r["br_order"]), ("reversed", "joined"))
+        self.assertIsNone(r["ba_lo"])
+        events = {
+            (row["uid"], FULL[0]): [
+                {"issue": "25", "before": 0.40001, "after": 0.4},
+                {"issue": "26", "before": 0.4, "after": 0.39999},
+            ]
+            for row in rows[5:10]
+        }
+        steps, counts = contributions(design, x, y, events)
+        self.assertEqual(float(sum(steps.values())), r["ba_diff"])
+        self.assertEqual(sum(counts.values()), 10)
+        values["r"][0] = np.nan
+        with self.assertRaisesRegex(ValueError, "missing"):
+            contrast(design, x, y, values)
+
+    def test_paired_shift_variance(self):
+        rows = example((("A", 40, 80), ("B", 40, 160)))
+        _, x, y = next(contrasts(rows))
+        a = np.tile([0.0, 2.0], 40)[:, None]
+        b = a.copy()
+        b[:40] *= 2
+        b[40:] *= 3
+        (r,) = contrast(Design(rows), x, y, {"a": a, "b": b, "r": a})
+        # The paired movements alternate 0 and 2 on the left, 0 and 4 on the right.
+        self.assertEqual(r["ba_diff"], 1.0)
+        se = np.sqrt((0.5 + 0.75 * 4) / 39)
+        self.assertAlmostEqual(r["ba_hi"], 1 + 1.95996398454 * se)
+        self.assertAlmostEqual(r["ba_lo"], 1 - 1.95996398454 * se)
+
     def test_pair_inclusion(self):
         # Exhaust all samples, including a singleton census stratum.
         old = np.array([0, 0, 1, 1, 2, 2, 2])
