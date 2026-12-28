@@ -1,4 +1,4 @@
-"""External validation for the two opt-in oblique heuristics, UD release 2.19."""
+"""External controls for oblique pronouns and demonstrative pairs, UD 2.19."""
 
 import argparse
 import hashlib
@@ -9,7 +9,7 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 from porttinari import align, read_trace, trace
-from pronouns import evaluate, gold, oblique, resources
+from pronouns import evaluate, gold, oblique, resources, uses
 
 MODES = ("reference", "meso", "inf", "inf+meso")
 
@@ -80,6 +80,10 @@ def prepare(args):
 
 def assess(args):
     panel = list(rows(args.ud))
+    source = pq.read_table(args.out / "panel.parquet")
+    for key, column in (("sid", "document_id"), ("text", "text")):
+        if source[column].to_pylist() != [s[key] for s in panel]:
+            raise ValueError("unexpected UD input or row order")
     tags = {
         s["sid"]: d
         for s, d in zip(panel, read_trace(args.out / "panel.trace"), strict=True)
@@ -88,10 +92,15 @@ def assess(args):
     groups = defaultdict(list)
     for s in panel:
         groups[s["part"]].append(s)
-    verbs = resources(args.models)[0]
+    verbs, _, forms = resources(args.models)
     results = {}
     extra = {}
+    pairs = {}
     for name, group in groups.items():
+        pairs[name] = {
+            kind: uses(group, tags, forms, kind == "fixed")
+            for kind in ("fixed", "automatic")
+        }
         extra[name] = Counter()
         counter = extra[name]
         # GSD and PUD have missing PronType=Prs on many personal pronouns.
@@ -127,6 +136,7 @@ def assess(args):
     (args.out / "transfer.json").write_text(
         json.dumps({"scores": results, "events": extra}, indent=2)
     )
+    (args.out / "pairs.json").write_text(json.dumps(pairs, indent=2))
 
 
 if __name__ == "__main__":

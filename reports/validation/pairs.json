@@ -1,0 +1,280 @@
+{
+  "Bosque.CF": {
+    "fixed": {
+      "counts": {
+        "pairs": 42,
+        "uncertain": 7
+      },
+      "literal": {
+        "tp": 2,
+        "fp": 33,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.05714285714285714,
+        "recall": 1.0,
+        "f1": 0.10810810810810811
+      },
+      "filter": {
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "tn": 32,
+        "precision": 0.6666666666666666,
+        "recall": 1.0,
+        "f1": 0.8
+      },
+      "filter_errors_next_ud_and_used": {
+        "fp/CCONJ/CCONJ": 1
+      }
+    },
+    "automatic": {
+      "counts": {
+        "pairs": 42,
+        "uncertain": 7
+      },
+      "literal": {
+        "tp": 2,
+        "fp": 33,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.05714285714285714,
+        "recall": 1.0,
+        "f1": 0.10810810810810811
+      },
+      "filter": {
+        "tp": 2,
+        "fp": 2,
+        "fn": 0,
+        "tn": 31,
+        "precision": 0.5,
+        "recall": 1.0,
+        "f1": 0.6666666666666666
+      },
+      "filter_errors_next_ud_and_used": {
+        "fp/CCONJ/KC": 1,
+        "fp/N/PCP": 1
+      }
+    }
+  },
+  "Bosque.CP": {
+    "fixed": {
+      "counts": {
+        "pairs": 69,
+        "uncertain": 12
+      },
+      "literal": {
+        "tp": 12,
+        "fp": 45,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.21052631578947367,
+        "recall": 1.0,
+        "f1": 0.34782608695652173
+      },
+      "filter": {
+        "tp": 12,
+        "fp": 1,
+        "fn": 0,
+        "tn": 44,
+        "precision": 0.9230769230769231,
+        "recall": 1.0,
+        "f1": 0.96
+      },
+      "filter_errors_next_ud_and_used": {
+        "fp/PROSUB/PROSUB": 1
+      }
+    },
+    "automatic": {
+      "counts": {
+        "pairs": 69,
+        "uncertain": 12
+      },
+      "literal": {
+        "tp": 12,
+        "fp": 45,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.21052631578947367,
+        "recall": 1.0,
+        "f1": 0.34782608695652173
+      },
+      "filter": {
+        "tp": 12,
+        "fp": 3,
+        "fn": 0,
+        "tn": 42,
+        "precision": 0.8,
+        "recall": 1.0,
+        "f1": 0.8888888888888888
+      },
+      "filter_errors_next_ud_and_used": {
+        "fp/N/ADJ": 2,
+        "fp/PROSUB/PRO-KS": 1
+      }
+    }
+  },
+  "PetroGold": {
+    "fixed": {
+      "counts": {
+        "pairs": 127,
+        "uncertain": 18
+      },
+      "literal": {
+        "tp": 15,
+        "fp": 94,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.13761467889908258,
+        "recall": 1.0,
+        "f1": 0.24193548387096775
+      },
+      "filter": {
+        "tp": 15,
+        "fp": 0,
+        "fn": 0,
+        "tn": 94,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "filter_errors_next_ud_and_used": {}
+    },
+    "automatic": {
+      "counts": {
+        "pairs": 127,
+        "uncertain": 18
+      },
+      "literal": {
+        "tp": 15,
+        "fp": 94,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.13761467889908258,
+        "recall": 1.0,
+        "f1": 0.24193548387096775
+      },
+      "filter": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 1,
+        "tn": 94,
+        "precision": 1.0,
+        "recall": 0.9333333333333333,
+        "f1": 0.9655172413793104
+      },
+      "filter_errors_next_ud_and_used": {
+        "fn/V/N": 1
+      }
+    }
+  },
+  "GSD": {
+    "fixed": {
+      "counts": {
+        "pairs": 114,
+        "uncertain": 20
+      },
+      "literal": {
+        "tp": 11,
+        "fp": 83,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.11702127659574468,
+        "recall": 1.0,
+        "f1": 0.20952380952380953
+      },
+      "filter": {
+        "tp": 11,
+        "fp": 3,
+        "fn": 0,
+        "tn": 80,
+        "precision": 0.7857142857142857,
+        "recall": 1.0,
+        "f1": 0.88
+      },
+      "filter_errors_next_ud_and_used": {
+        "fp/NUM/NUM": 3
+      }
+    },
+    "automatic": {
+      "counts": {
+        "pairs": 114,
+        "uncertain": 20
+      },
+      "literal": {
+        "tp": 11,
+        "fp": 83,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.11702127659574468,
+        "recall": 1.0,
+        "f1": 0.20952380952380953
+      },
+      "filter": {
+        "tp": 10,
+        "fp": 4,
+        "fn": 1,
+        "tn": 79,
+        "precision": 0.7142857142857143,
+        "recall": 0.9090909090909091,
+        "f1": 0.8
+      },
+      "filter_errors_next_ud_and_used": {
+        "fn/SCONJ/N": 1,
+        "fp/N/PCP": 1,
+        "fp/NUM/NUM": 3
+      }
+    }
+  },
+  "PUD": {
+    "fixed": {
+      "counts": {
+        "pairs": 5,
+        "uncertain": 2
+      },
+      "literal": {
+        "tp": 0,
+        "fp": 3,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.0,
+        "recall": null,
+        "f1": 0.0
+      },
+      "filter": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "filter_errors_next_ud_and_used": {}
+    },
+    "automatic": {
+      "counts": {
+        "pairs": 5,
+        "uncertain": 2
+      },
+      "literal": {
+        "tp": 0,
+        "fp": 3,
+        "fn": 0,
+        "tn": 0,
+        "precision": 0.0,
+        "recall": null,
+        "f1": 0.0
+      },
+      "filter": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "precision": null,
+        "recall": null,
+        "f1": null
+      },
+      "filter_errors_next_ud_and_used": {}
+    }
+  }
+}

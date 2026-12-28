@@ -89,16 +89,36 @@ Para reproduzir, colocar os diretórios Bosque, PetroGold, GSD e PUD da distribu
 python tools/validation/oblique_transfer.py --ud "$UD19" --models "$D/models" \
   --exe "$NILC_CLI" --out "$PAINEL/externo"
 ```
+
 ## Critério adotado para “aquilo”, “naquilo”, “tal” e “tais”
 
 A #18 mantém a equivalência com a tabela do NILC-Metrix corrigido. “Tal” conta candidatos singulares dos dois gêneros e “tais” conta os plurais. “Aquilo” e “naquilo” aceitam somente o masculino singular. Essa restrição é uma convenção da heurística e pode omitir candidatos femininos ou não representar uma retomada de evento. A referência pode ser discursiva mesmo quando a contagem é zero.
 
 A aceitação dos dois gêneros no singular fica registrada como possível melhoria metodológica. A decisão requer um corpus com anotação independente de correferência, separação de retomadas nominais e de eventos, medida de cobertura do antecedente e do número de candidatos adicionais por ocorrência. Uma mera elevação da média de candidatos não valida a mudança. Nenhuma ampliação de gênero foi ativada.
+
 ## Critério adotado para “mesmo” e “próprio”
 
 A #19 reconhece uma única ocorrência para cada par contíguo dos artigos o, a, os e as com “mesmo” ou “próprio” na flexão correspondente. Não atravessa sinais nem fronteiras de sentença. Um N ou NPROP imediatamente após o par exclui a ocorrência inteira, inclusive do divisor. As sentenças são as originais e não há retokenização. O filtro só vale para os oito pares.
 
 O NILC-Metrix corrigido conta também os pares seguidos de substantivo. Assim, “A casa. A mesma casa.” recebe 0 neste programa e 1 na referência. “A casa. A mesma e este.” recebe (1 + 0)/2 em ambos. Esta divergência intencional reduz a contagem de modificadores e usos enfáticos. Etiquetas incorretas ou palavras intervenientes podem fazer a heurística falhar. O teste de função nominal não equivale à resolução de correferência.
+
+### Transferência do filtro para as bases externas
+
+O [mesmo comando](#validação-externa-das-variantes-de-oblíquos) produz [pairs.json](../reports/validation/pairs.json) com os resultados por base. Nas 31.323 sentenças, os 357 pares anotados alinharam com os tokens automáticos. A função sintática de 59 deles ficou fora dos critérios fixados no Porttinari. Entre os 298 restantes, 40 tinham função nominal e 258 eram modificadores. A classificação usa UPOS e relações de dependência, sem depender de PronType=Prs. Por isso GSD e PUD admitem esta verificação mesmo com a limitação descrita para os oblíquos.
+
+| Base | Pares / indeterminados | Nominais preservados | Adnominais excluídos | F1 literal | F1 com filtro automático | F1 com filtro e etiquetas UD |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Bosque CF, Brasil | 42 / 7 | 2 de 2 | 31 de 33 | 0,1081 | 0,6667 | 0,8000 |
+| PetroGold, Brasil | 127 / 18 | 14 de 15 | 94 de 94 | 0,2419 | 0,9655 | 1,0000 |
+| Bosque CP, Portugal | 69 / 12 | 12 de 12 | 42 de 45 | 0,3478 | 0,8889 | 0,9600 |
+| GSD | 114 / 20 | 10 de 11 | 79 de 83 | 0,2095 | 0,8000 | 0,8800 |
+| PUD | 5 / 2 | 0 de 0 | 3 de 3 | 0,0000 | indefinido | indefinido |
+
+As duas colunas de contagens de acertos usam o filtro automático. O F1 é 2VP / (2VP + FP + FN). No PUD, o filtro não fez nenhuma predição positiva e não havia positivos identificáveis. A regra literal fez três predições incorretas.
+
+No Bosque CF e no PetroGold em conjunto, o filtro automático preservou 16 dos 17 positivos e excluiu 125 dos 127 negativos. A única perda no PetroGold ocorreu com um verbo que recebeu N. No GSD houve uma perda com uma conjunção subordinativa que recebeu N. Fixando as etiquetas UD, o filtro preservou todos os 40 positivos, porém manteve cinco falsos positivos nas cinco partições combinadas. Três destes antecediam numerais. As anotações de classe do token seguinte ajudam a separar o erro do etiquetador da limitação de uma regra restrita à palavra imediata.
+
+Esta medida é condicional à ocorrência de um dos oito pares contíguos e à função sintática identificável. Não mede cobertura de todos os demonstrativos, nem se o antecedente de um par aceito está na sentença anterior. São controles de transferência, sem pesos populacionais. O teste de [erros de classificação](../tests/study.py) inclui um modificador, um sujeito, um uso incerto e uma quebra de sentença.
 
 ## Painel principal do Carolina
 

@@ -273,6 +273,7 @@ def evaluate(panel, tracemap, verbs, variant, fixed):
 def uses(panel, tracemap, forms, fixed):
     stats = defaultdict(Counter)
     counts = Counter()
+    errors = Counter()
     for s in panel:
         actual = tracemap[s["sid"]]
         aligned = align(s, actual)
@@ -301,17 +302,21 @@ def uses(panel, tracemap, forms, fixed):
             else:
                 counts["uncertain"] += 1
                 continue
-            if fixed:
-                nxt = fixed_tag(tokens[i + 1][1]) if i + 1 < len(tokens) else ""
-            else:
+            ud_next = fixed_tag(tokens[i + 1][1]) if i + 1 < len(tokens) else ""
+            nxt = ud_next
+            if not fixed:
                 j, k = aligned[i][:2]
                 nxt = actual[j][k + 1][1] if k + 1 < len(actual[j]) else ""
             point(True, truth, stats["literal"])
             point(nxt not in NOUNS, truth, stats["filtered"])
+            if (nxt not in NOUNS) != truth:
+                kind = "fn" if truth else "fp"
+                errors[f"{kind}/{ud_next or 'end'}/{nxt or 'end'}"] += 1
     return {
         "counts": dict(counts),
         "literal": scores(stats["literal"]),
         "filter": scores(stats["filtered"]),
+        "filter_errors_next_ud_and_used": dict(sorted(errors.items())),
     }
 
 

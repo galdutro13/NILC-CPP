@@ -16,12 +16,41 @@ import boundaries
 import language
 import matrix
 import panel
+import pronouns
 import reference
 import strata
 import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_nominal_pair_errors(self):
+        def instance(sid, pos, dep, nxt, upos):
+            tokens = [
+                ("a", [["1", "a", "_", "DET", "_", "PronType=Art", "2", "det"]]),
+                ("mesma", [["2", "mesma", "_", pos, "_", "_", "3", dep]]),
+                (nxt, [["3", nxt, "_", upos, "_", "_", "0", "root"]]),
+            ]
+            return {"sid": sid, "tokens": tokens}
+
+        rows = [
+            instance("subject", "PRON", "nsubj", "casa", "VERB"),
+            instance("modifier", "ADJ", "amod", "casa", "NOUN"),
+            instance("unknown", "ADJ", "conj", "casa", "NOUN"),
+            instance("gap", "ADJ", "amod", "casa", "NOUN"),
+        ]
+        pred = [[("a", "ART"), ("mesma", "ADJ"), ("casa", "N")]]
+        trace = {s["sid"]: pred for s in rows}
+        trace["gap"] = [pred[0][:1], pred[0][1:]]
+        forms = {"a mesma": "fs"}
+        auto = pronouns.uses(rows, trace, forms, False)
+        fixed = pronouns.uses(rows, trace, forms, True)
+        self.assertEqual(auto["counts"], {"pairs": 4, "uncertain": 1, "unaligned": 1})
+        self.assertEqual(auto["literal"]["fp"], 1)
+        self.assertEqual(auto["filter"]["tn"], 1)
+        self.assertEqual(auto["filter_errors_next_ud_and_used"], {"fn/V/N": 1})
+        self.assertEqual(fixed["filter"]["f1"], 1)
+        self.assertIsNone(auto["filter"]["precision"])
+
     def test_reference_bounds(self):
         yes = np.array([[True, True], [True, True], [True, False]])
         observed = np.array([[True, True], [True, False], [True, False]])
