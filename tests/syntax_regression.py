@@ -95,6 +95,53 @@ class Syntax(unittest.TestCase):
         for a, b in zip(rows, uncached, strict=True):
             self.assertEqual([a[key] for key in LX], [b[key] for key in LX])
 
+    def test_lx_format_separators(self):
+        # The shared tokenizer keeps the word. The pinned Java LX tokenizer
+        # splits it once more before escaping and building the tree.
+        marks = "\u180e\u200b\u2060"
+        forms = [f"Casa{mark}escola." for mark in [*marks, marks]]
+        texts = forms + ["Casa escola.", "Casa \u200b escola.", *reversed(forms)]
+        rows, _ = self.run_cli(texts)
+        uncached, _ = self.run_cli(texts, NILC_NO_CACHE="1")
+        core, _ = self.run_cli(texts, profile="core")
+        for i, (row, raw, common) in enumerate(zip(rows, uncached, core, strict=True)):
+            with self.subTest(index=i):
+                self.assertEqual(row["lx_max_tokens"], 3)
+                self.assertEqual(row["lx_trees"], 1)
+                self.assertEqual([row[k] for k in LX], [1, 3.5, 2, 2, 2, 0])
+                self.assertEqual([raw[k] for k in LX], [row[k] for k in LX])
+                for k in ("words", "sentences", "punctuation_ratio"):
+                    self.assertEqual(row[k], common[k])
+                if texts[i] in forms:
+                    self.assertEqual(row["words"], 1)
+                    self.assertEqual(row["punctuation_ratio"], 0.5)
+                    # Malt sees one word and the original punctuation.
+                    self.assertEqual(row["dep_distance"], 0)
+
+    def test_lx_empty_after_split(self):
+        plain = "A escola."
+        rows, err = self.run_cli(
+            [plain, "\u180e", "Casa.\n\u200b\nA escola.", "\u2060", plain]
+        )
+        for i in (1, 2, 3):
+            self.assertEqual([rows[i][k] for k in LX], [None] * 6)
+            self.assertEqual(rows[i]["lx_trees"], 2 if i == 2 else 0)
+            self.assertEqual(rows[i]["lx_omitted"], 0)
+            self.assertIsNotNone(rows[i]["dep_distance"])
+            self.assertIn(f"row {i + 1} lx_limit=0 lx_incomplete=1", err)
+        self.assertEqual([rows[0][k] for k in LX], [rows[-1][k] for k in LX])
+        self.run_cli([plain, "\u2060", plain], success=False, NILC_STRICT_LX="1")
+
+    def test_lx_limit_after_split(self):
+        # A single Penn token with 699 Java leaves, plus the final period.
+        text = "\u200b".join(["casa"] * 699) + "."
+        rows, err = self.run_cli([text])
+        self.assertEqual(rows[0]["words"], 1)
+        self.assertEqual(rows[0]["lx_max_tokens"], 700)
+        self.assertEqual(rows[0]["lx_omitted"], 1)
+        self.assertEqual([rows[0][k] for k in LX], [None] * 6)
+        self.assertIn("row 1 lx_limit=1 lx_incomplete=0", err)
+
     def test_incomplete(self):
         long = " ".join(["casa"] * 700) + "."
         plain = "A menina leu o livro."

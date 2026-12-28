@@ -37,6 +37,13 @@ int main(int argc, char **argv) {
   if (argc != 2)
     return 2;
   if (string(argv[1]) == "--ptb-escapes") {
+    auto separated = PTB::split("\u200bCasa\u2060\u180e(a)\u200b b\u200c "
+                                "\u2060 e/ou\u180e");
+    auto empty = PTB::split("\u2060 \u200b\u180e ");
+    if (PTB::split("a\u200c\u200d\u00ad\ufeffb c") || !empty ||
+        !empty->empty() || !separated ||
+        *separated != vector<string>{"Casa", "(a)", "b\u200c", "e/ou"})
+      return 1;
     // Extracted independently with PTBEscapingProcessor from LXParser.
     auto check = [](vector<string> input, const vector<string> &expected) {
       PTB::escape(input);
@@ -48,6 +55,7 @@ int main(int argc, char **argv) {
                    R"(\*\/)", R"(\*)", R"(\/)", R"(\\\*)", R"(\-LRB-)", "%",
                    "ação", "``", "fim"}) ||
            !check({"\"", "a", "\"", "b", "\""}, {"''", "a", "``", "b", "''"}) ||
+           !check(*separated, {"Casa", "-LRB-a-RRB-", "b\u200c", R"(e\/ou)"}) ||
            !check({}, {});
   }
   if (string(argv[1]) == "--empty-terminal") {

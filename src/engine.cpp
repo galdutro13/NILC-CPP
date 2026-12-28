@@ -154,9 +154,9 @@ struct Model {
     if (skipped)
       cerr << "LX omitted " << skipped << " sentences above chart capacity\n";
   }
-  void parse(const vector<string> &tokens, Syntax &syntax,
+  void parse(const vector<string> &input, Syntax &syntax,
              Diagnostics &audit) const {
-    if (tokens.empty())
+    if (input.empty())
       return;
     struct Cache {
       unsigned long long revision{};
@@ -169,11 +169,19 @@ struct Model {
       cache.bytes = 0;
       cache.revision = net.revision;
     }
-    string key;
-    for (auto &token : tokens) {
-      key += token;
-      key += ' ';
-    }
+    auto join = [](const vector<string> &words) {
+      string key;
+      for (auto &word : words) {
+        key += word;
+        key += ' ';
+      }
+      return key;
+    };
+    auto key = join(input);
+    auto split = PTB::split(key);
+    const auto &tokens = split ? *split : input;
+    if (split)
+      key = join(tokens);
     if (measure)
       total++;
     // A cache hit must satisfy the same alignment and coverage checks.
@@ -186,6 +194,9 @@ struct Model {
     };
     const bool useCache = tokens.size() <= 180 && !getenv("NILC_NO_CACHE");
     try {
+      // A nonempty Penn sentence that loses every token has no LX tree.
+      if (tokens.empty())
+        throw LX::Incomplete{};
       if (useCache) {
         if (auto it = cache.data.find(key); it != cache.data.end()) {
           if (measure)
