@@ -78,3 +78,23 @@ python "$V/recheck_build.py" "$KENLM" "$L/bin"
 python "$V/rechecks.py" "$W" "$L/bin" "$L/rechecks" B "$BM"
 python "$V/rechecks.py" "$W" "$L/bin" "$L/rechecks" A "$AM"
 ```
+
+## Projeções no caminho de Cholesky da [#12](https://github.com/galdutro13/NILC-CPP/issues/12)
+
+O teste de equivalência específico de AVX-512 devolve 77 quando o compilador não define `__AVX512F__`. Para verificar a lógica alterada em [22a1704](https://github.com/galdutro13/NILC-CPP/commit/22a170475348d84d36b5819f07a0b7c60b4e4b46), o [controle escalar](../../tools/validation/cholesky_lanes.py) compila uma cópia temporária do bloco ativo. Substitui quatro intrínsecas por operações sobre oito números em paralelo lógico, incluindo `std::fma` para os produtos com soma e subtração. Os cálculos de norma, pivô, dependência linear e projeção permanecem os da versão em estudo. O resultado desta verificação vale para o algoritmo. O código de máquina AVX-512 ainda exige um processador compatível.
+
+Considere o primeiro vetor `x = (1, 1, 0, …, 0)` e os alvos de uma palavra `x` e `2x`. Ambos pertencem ao espaço gerado por `x`. O cosseno com a própria projeção deve ser 1. O primeiro aciona a remoção de duplicata e o segundo, a detecção de dependência linear. A dividia uma norma calculada em precisão dupla pela norma do alvo armazenada em precisão simples.
+
+| Controle no Apple M5 | A, 9982d77 | Candidata, 96b2be6 |
+| --- | ---: | ---: |
+| Vetor repetido | 1,0000000171142713 | 1 |
+| Vetor proporcional | 1,0000000171142713 | 1 |
+| Desacordos com 1 a cinco casas | 0 | 0 |
+
+Os dois valores de A violam o limite matemático antes da publicação. Estes exemplos isolam a causa e por si sós não demonstram impacto na quinta casa. A [bateria de precisão](../../docs/CONTROLES.md) mede esse impacto em outros exemplos. Os resultados da tabela se repetiram com `NILC_CHOLESKY_REPAIR` ausente e igual a 1. Nos dois modos, a grade de seis famílias e 14 tamanhos de 2 a 300 vetores também satisfez os critérios do [teste original](../../tests/cholesky.cpp), que incluem aceitar ou recusar a fatoração e comparar as soluções aceitas com Gram–Schmidt em duas passagens, com erro absoluto máximo de 10⁻⁹. A candidata passou nos mesmos controles escalares com GCC 14.2 em Linux ARM64 virtualizado e x86-64 emulado. Separadamente, GCC compilou o código com `-march=icelake-server`.
+
+```bash
+# A primeira chamada deve detectar os dois cossenos de A acima de 1.
+python tools/validation/cholesky_lanes.py /caminho/para/9982d77
+python tools/validation/cholesky_lanes.py .
+```
