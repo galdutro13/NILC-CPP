@@ -69,14 +69,16 @@ Usamos dois processos de controle distintos. No ARM64 o padrão para as duas ver
 
 ### Os 1.200 textos da amostra no Linux
 
-A [reexecução em Linux x86-64 emulado](revalidate-x86-6a15be2.json) com a CLI do motor final reproduziu os seis arquivos Parquet do [macOS ARM64](revalidate-6a15be2.json) byte a byte. O verificador comparou também esquema, ordem, identificadores, valores e estados, além dos registros de falha sintática. Cada perfil inclui os mesmos 1.200 textos. Os arquivos correspondem aos três lotes de 1.134, 42 e 24 documentos.
+A CLI do motor final reproduziu os seis arquivos Parquet do [macOS ARM64](revalidate-6a15be2.json) byte a byte nas duas reexecuções em Linux, uma em [x86-64 emulado](revalidate-x86-6a15be2.json) e outra em [ARM64 virtualizado](revalidate-arm-6a15be2.json). As contagens da tabela são por ambiente. O verificador comparou também esquema, ordem, identificadores, valores e estados, além dos registros de falha sintática. Cada perfil inclui os mesmos 1.200 textos. Os arquivos correspondem aos três lotes de 1.134, 42 e 24 documentos.
 
 | Perfil | Valores e estados idênticos | Campos técnicos idênticos |
 | --- | ---: | ---: |
 | `core` | 174.000 / 174.000 | Não se aplica |
 | `full` | 182.400 / 182.400 | 3.600 / 3.600 |
 
-O ensaio usou uma thread por extração e CPU sem GPU. O limite do contêiner de 1,5 CPU foi mantido. Durante `full` no segundo lote, depois de liberar outra execução, elevamos o limite de memória de 3.150 para 5.800 MiB. O controlador registrou pico de 4.886.892.544 bytes, sem interrupção por falta de memória. O pico inclui o ambiente de validação e as páginas de arquivos do contêiner. Os tempos e o consumo do contêiner ficam fora da [avaliação de desempenho](DESEMPENHO.md).
+Nos dois ensaios usamos uma thread por extração, somente CPU e limite de 1,5 CPU por contêiner. Em x86-64, durante `full` no segundo lote, depois de liberar outra execução, elevamos o limite de memória de 3.150 para 5.800 MiB. O controlador registrou pico de 4.886.892.544 bytes. No ARM64 o limite de 5.900 MiB permaneceu fixo. O pico foi de 6.186.598.400 bytes. Não houve interrupção por falta de memória. Os picos incluem o ambiente de validação e as páginas de arquivos dos contêineres. Os tempos e o consumo do contêiner ficam fora da [avaliação de desempenho](DESEMPENHO.md).
+
+No ARM64, antes da extração, carregamos por `LD_PRELOAD` as [três rotinas Netlib sem contração](#ordem-das-operações-em-arm64) da biblioteca `libordered_ref.so`, com SHA-256 `fd83a7c64f7b099c3c913f31bf014c13ec862d1271883791ae0cf1c1a3527fe1`. Não extrapolamos esta igualdade para a BLAS do sistema compilada com contração.
 
 Para reproduzir, transfira privadamente o [painel, os arquivos originais e seus recibos](../../docs/CAROLINA.md#extração-controles-e-rastreabilidade) para `W`. Use os 21 modelos B, um novo destino em `OUT` e o executável Linux de `6a15be2` em `CLI_LINUX`. A segunda leitura em macOS conferiu os hashes dos binários, fontes, arquivos e logs dos seis lotes e repetiu as comparações com os resultados de B e de 6a15be2.
 
