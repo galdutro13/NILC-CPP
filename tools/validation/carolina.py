@@ -16,7 +16,6 @@ from urllib.parse import urlparse
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
-from lxml import etree
 
 REVISION = "fe2fc8030f730932002d445a2f2152896f9b3bff"
 EXPECTED = {
@@ -39,6 +38,9 @@ def validate(name, rows):
 
 
 def documents(path):
+    # Only a host that reads TEI needs lxml. Sealed controls travel separately.
+    from lxml import etree
+
     with gzip.open(path) as stream:
         for _, element in etree.iterparse(
             stream,
