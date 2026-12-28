@@ -99,3 +99,27 @@ A aceitação dos dois gêneros no singular fica registrada como possível melho
 A #19 reconhece uma única ocorrência para cada par contíguo dos artigos o, a, os e as com “mesmo” ou “próprio” na flexão correspondente. Não atravessa sinais nem fronteiras de sentença. Um N ou NPROP imediatamente após o par exclui a ocorrência inteira, inclusive do divisor. As sentenças são as originais e não há retokenização. O filtro só vale para os oito pares.
 
 O NILC-Metrix corrigido conta também os pares seguidos de substantivo. Assim, “A casa. A mesma casa.” recebe 0 neste programa e 1 na referência. “A casa. A mesma e este.” recebe (1 + 0)/2 em ambos. Esta divergência intencional reduz a contagem de modificadores e usos enfáticos. Etiquetas incorretas ou palavras intervenientes podem fazer a heurística falhar. O teste de função nominal não equivale à resolução de correferência.
+
+## Painel principal do Carolina
+
+Para reproduzir a [análise de sensibilidade](../reports/validation/variants.csv), use as variáveis e os dados privados da [campanha Carolina](CAROLINA.md) após a extração de B e a recontagem em `language.py`. O executável precisa ser o mesmo usado na coleta principal.
+
+```bash
+python tools/validation/variants.py "$W" "$W/bin/22a1704" "$BM" \
+  "$W/analysis/variants.csv"
+```
+
+Na #17, os três modos opcionais da CLI deram exatamente as 3.600 razões previstas pela recontagem Python sobre formas e etiquetas congeladas. As outras 144 métricas de `core` ficaram iguais ao padrão nas 518.400 comparações. O padrão contou 63.756 oblíquos sobre 375.480 pronomes. A mesóclise acrescentou 364 ao numerador e ao denominador. O filtro local excluiu 37 do numerador. A combinação deu 64.083 sobre 375.844. São somas de ocorrências amostrais, sem ponderar documentos.
+
+| Alteração em relação ao padrão de B | Documentos alterados em 1.200 | Proporção ponderada e IC de 95% | Aumentos / quedas | Média ponderada de Δ | Maior módulo de Δ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| #17, mesóclise | 48 | 2,07% [1,49% a 2,65%] | 48 / 0 | +0,000105 | 0,03405 |
+| #17, filtro de sujeito | 25 | 1,21% [0,65% a 1,77%] | 0 / 25 | −0,000730 | 0,50000 |
+| #17, as duas extensões | 61 | 2,77% [1,99% a 3,54%] | 46 / 15 | −0,000625 | 0,50000 |
+| #18, ambos os gêneros | 62 | 2,52% [1,73% a 3,30%] | 62 / 0 | +0,001757 | 0,37500 |
+| #19, admitir todos os pares | 197 | 12,01% [10,27% a 13,74%] | 82 / 115 | +0,013282 | 8,25556 |
+| #18 e #19, ambos os gêneros e todos os pares | 209 | 13,04% [11,27% a 14,81%] | 111 / 98 | +0,015022 | 8,25556 |
+
+Δ é a alternativa menos o padrão aprovado. Em 12 documentos, ambas as extensões de #17 mudaram a razão quando ativadas isoladamente. Os 61 documentos com mudança conjunta são a união dos dois conjuntos. Um efeito máximo alto pode coexistir com uma média próxima de zero quando há poucos pronomes em parte dos textos e as direções se compensam. Esses documentos não contêm a anotação sintática exigida pelo teste de acurácia. Prevalência de mudanças não confirma ganhos de precisão ou revocação. A decisão de manter os modos opcionais é sustentada pela [avaliação externa](#validação-externa-das-variantes-de-oblíquos).
+
+Para #18 e #19, a análise usou os quatro recálculos com as mesmas etiquetas. A regra aprovada preservou 613 pares e eliminou 1.772 seguidos de N ou NPROP. O aumento de gênero acrescentaria 365 candidatos às 57.444 ocorrências de demonstrativos, sem comprovar a identidade de um antecedente. O filtro adnominal modifica tanto o numerador quanto o divisor, de modo que a média pode subir ou cair. A escolha do lema da #15 também afeta a concordância nominal em dois documentos. As interações ficam registradas na matriz privada de comparação.
