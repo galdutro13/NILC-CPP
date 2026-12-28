@@ -5,6 +5,7 @@ using Vec = array<double, 300>;
 #include "embedding.hpp"
 #include "gpu_pairs.hpp"
 #include "pairs.hpp"
+#include "pair_benchmark.hpp"
 
 // Isolated complete triangular sum with prepared host rows. Device times
 // include both PCIe copies. Always compare both aggregates first.
@@ -36,7 +37,7 @@ int main(int argc, char **argv) {
     };
     auto ref = test(false), got = test(true);
     double pairs = .5 * n * (n - 1), error = 0;
-    for (int j = 0; j < 2; j++) {
+    for (size_t j = 0; j < got.size(); j++) {
       if (!isfinite(got[j]))
         return 1;
       error = max(error, abs(got[j] - ref[j]) / pairs);
@@ -44,18 +45,8 @@ int main(int argc, char **argv) {
     if (error > 1e-13)
       return 2;
     auto bench = [&](bool gpu) {
-      using Clock = chrono::steady_clock;
-      vector<double> times;
       int reps = n < 512 ? 31 : n < 2048 ? 9 : 3;
-      for (int r = 0; r < reps; r++) {
-        auto a = Clock::now();
-        auto t = test(gpu);
-        use += t[0] + t[1] + t[2];
-        times.push_back(
-            chrono::duration<double, micro>(Clock::now() - a).count());
-      }
-      sort(times.begin(), times.end());
-      return times[reps / 2];
+      return medianPairMicros(reps, use, [&] { return test(gpu); });
     };
     double cpu = bench(false), gpu = bench(true);
     cout << n << "," << size_t(pairs) << "," << cpu << "," << gpu << ","

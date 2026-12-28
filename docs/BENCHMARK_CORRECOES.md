@@ -62,8 +62,23 @@ for side in A B; do
   cmake --build "$P/$side/build" --target bench-api
   ln -s "$P/$side/build" "$P/build-$side"
 done
-# Para GPU, repita em outro diretório com -DNILC_CUDA=ON -DNILC_GPU_ARCHS="$ARCH".
 ```
+
+**CUDA e os commits históricos.** A e B usam `std::future` e `std::async` nos envios à GPU, mas não incluem `<future>`. Em GCC 14 o erro ocorre no host, mesmo com os seis arquivos CUDA compilados. O [commit b4952c0](https://github.com/galdutro13/NILC-CPP/commit/b4952c029049814ed69b02ee602b0a96e120001a) inclui o cabeçalho somente no caminho CUDA. Para comparar exatamente as duas árvores arquivadas, use o [arquivo de compatibilidade](../tools/validation/cuda_reference.cmake) em lugar de `api.cmake` nos dois lados. O arquivo verifica o SHA-256 de `engine.cpp`, injeta `-include future` apenas nessa unidade de tradução e inclui o mesmo alvo de API. Nenhum dos arquivos arquivados é modificado.
+
+Após preparar os diretórios `src-A` e `src-B` em um novo espaço de trabalho para GPU, use a arquitetura da placa em `ARCH` e informe `CUDACXX` e `CUDAHOSTCXX` se os caminhos locais forem diferentes dos padrões de `tools/phase2/build.sh`.
+
+```bash
+for side in A B; do
+  (cd "$P/src-$side" && Q="$P/$side" bash tools/phase2/build.sh \
+    -DCMAKE_PROJECT_INCLUDE="$V/../cuda_reference.cmake" \
+    -DNILC_CUDA=ON -DNILC_GPU_ARCHS="$ARCH")
+  cmake --build "$P/$side/build" --target bench-api
+  ln -s "$P/$side/build" "$P/build-$side"
+done
+```
+
+O executável avulso `bench-gpu-pairs` de 22a1704 continha uma leitura fora do vetor no acumulador do tempo. Ele não participa das medições pareadas de CLI e API. Use a [versão atualizada](../tests/gpu_pairs.cpp) da branch para testar os dois totais na placa. Com o código atual e sem CUDA, `ctest -R cuda-host-compile` compila o host sem requerer o kit. Esse controle não lança kernels.
 
 No Linux ARM64 virtualizado, a BLAS de distribuição pode executar uma multiplicação e soma fundidas mesmo em uma compilação do C++ com `-ffp-contract=off`. Execute os testes `ordered` com a mesma biblioteca de referência da medição. Onde o contrato de ordem falhar, a compilação portátil usa `-DNILC_ORDERED_BLAS=OFF`. Não transfira conclusões desse ambiente para x86-64. Preserve os caminhos vetorizados de produção ao verificar Linux x86-64 em hardware compatível.
 

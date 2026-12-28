@@ -6,6 +6,7 @@ using Vec = array<double, 300>;
 #include "embedding.hpp"
 #include "gpu_pairs.hpp"
 #include "pairs.hpp"
+#include "pair_benchmark.hpp"
 
 string printed(double value) {
   char buffer[64];
@@ -36,6 +37,14 @@ struct ScalarDevice : nilc::PairDevice {
   }
 };
 int main() {
+  int runs = 0;
+  double checksum = 1.;
+  auto elapsed = medianPairMicros(3, checksum, [&] {
+    ++runs;
+    return array{-0.5, 0.25};
+  });
+  if (runs != 3 || checksum != 0.25 || !isfinite(elapsed) || elapsed < 0)
+    return 7;
   mt19937_64 rng(1245);
   uniform_real_distribution<double> noise(-.001, .001);
   ScalarDevice device;
