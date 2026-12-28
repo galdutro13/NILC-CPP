@@ -1,0 +1,203 @@
+{
+  "avx512": {
+    "checks_per_round": 8,
+    "guest": "8aa75e63b5544542e3cd61a26bac59e5d694ad9fc58674000ff923adf7789da0",
+    "result": "eb85d81e21451b7252e008cadd3306166181327541bf9f3bf119a17f219726b2",
+    "rounds": 2
+  },
+  "cases_skipped_without_avx512": [
+    "cholesky-equivalence",
+    "cholesky-residual-equivalence"
+  ],
+  "linux": {
+    "gpu": {
+      "checks_with_models": 18,
+      "ctest": [
+        "conjunction-equivalence",
+        "empty-terminal",
+        "householder-equivalence",
+        "lexical-line-equivalence",
+        "markup-equivalence",
+        "ordered-blas-equivalence",
+        "ordered-tile-equivalence",
+        "pair-equivalence",
+        "projection-equivalence",
+        "ptb-escapes",
+        "rounding-equivalence",
+        "text-equivalence",
+        "type-equivalence"
+      ],
+      "cuda_compile_only": {
+        "artifacts": {
+          "bench-gpu-pairs": "9aa889d47e3f4c74b734f0722fc3e421fff2f6de73600e93af5db28ac8bbc119",
+          "bench-gpu-span": "81a77e57808278e2c30140df5e2b5a7478f194cdad313d0874869906aabb4d8a",
+          "libnilc_cuda.a": "552df71a42744b86b7ee2777d3db344634b5ec150eb56919bb1a9ff9e28b4187"
+        },
+        "nvcc": "13.1.80",
+        "target": "sm_89",
+        "units": [
+          "dense.cu",
+          "pooling.cu",
+          "projected.cu",
+          "similarity.cu",
+          "span.cu",
+          "trigram.cu"
+        ]
+      },
+      "executables": {
+        "nilc-cpp": "ad3d0f576fd84dd0c1dc4266d278e64e09f465418a04526d75b6b16d34def5dd",
+        "parser": "f71c3795915bccf927953ef5469c4896928ce143158b606fc2555605ba7d65de",
+        "test-api": "90bca2765524afe6ca8b7e8f36b5f5a1bfc6a401af0e50854ff4fca8d0331cf9",
+        "test-gram": "c4554608d839a9b31d7af69856883235f9547e6a5a209e622e6f0a580adaff1f",
+        "test-ordered": "14337828eab25e47ed9bb1c0b37042cb7fa62310a46055c969b8b34b86f2ba8a"
+      },
+      "oom_kill": 0,
+      "portability": 38610
+    },
+    "ordered": {
+      "checks_with_models": 18,
+      "ctest": [
+        "conjunction-equivalence",
+        "empty-terminal",
+        "householder-equivalence",
+        "lexical-line-equivalence",
+        "markup-equivalence",
+        "ordered-blas-equivalence",
+        "ordered-tile-equivalence",
+        "pair-equivalence",
+        "projection-equivalence",
+        "ptb-escapes",
+        "rounding-equivalence",
+        "text-equivalence",
+        "type-equivalence"
+      ],
+      "executables": {
+        "nilc-cpp": "e81417d6893015e1f15d332b9a28c41dea80a2d092acce98b514c82230314f8c",
+        "parser": "956e486ed45912be2d5c29af2e00d6a86dab89e96372310ddf7ce2a08a157660",
+        "test-api": "5391fe8e72aa587fbb67c33b6f79af9696ff0d24e83fe9d3916dea139075df08",
+        "test-gram": "851c473583a3cf44cda94a114880d1cb70f2337c6a95269e8ebdeadda077c49c"
+      },
+      "oom_kill": 0,
+      "portability": 38610
+    },
+    "portable": {
+      "checks_with_models": 18,
+      "ctest": [
+        "conjunction-equivalence",
+        "empty-terminal",
+        "householder-equivalence",
+        "lexical-line-equivalence",
+        "markup-equivalence",
+        "pair-equivalence",
+        "projection-equivalence",
+        "ptb-escapes",
+        "rounding-equivalence",
+        "text-equivalence",
+        "type-equivalence"
+      ],
+      "executables": {
+        "nilc-cpp": "da262168cdaf367c7d7d3745500fe8b38ce56bf7f39085b147d5e9a5a6e0ff4b",
+        "parser": "956e486ed45912be2d5c29af2e00d6a86dab89e96372310ddf7ce2a08a157660",
+        "test-api": "5391fe8e72aa587fbb67c33b6f79af9696ff0d24e83fe9d3916dea139075df08",
+        "test-gram": "851c473583a3cf44cda94a114880d1cb70f2337c6a95269e8ebdeadda077c49c"
+      },
+      "oom_kill": 0,
+      "portability": 38610
+    },
+    "x86": {
+      "checks_with_models": 18,
+      "ctest": [
+        "conjunction-equivalence",
+        "empty-terminal",
+        "householder-equivalence",
+        "lexical-line-equivalence",
+        "markup-equivalence",
+        "ordered-blas-equivalence",
+        "ordered-tile-equivalence",
+        "pair-equivalence",
+        "projection-equivalence",
+        "ptb-escapes",
+        "rounding-equivalence",
+        "text-equivalence",
+        "type-equivalence"
+      ],
+      "executables": {
+        "nilc-cpp": "66fb2568e13f3f1d19c13f542318611f6bf65a08bc4bba8368433667e217727a",
+        "parser": "f71c3795915bccf927953ef5469c4896928ce143158b606fc2555605ba7d65de",
+        "test-api": "656d80be2179e455848a1f0c2163850129989a5cded6dadcc52a3c3a9a2135d4",
+        "test-gram": "c4554608d839a9b31d7af69856883235f9547e6a5a209e622e6f0a580adaff1f",
+        "test-ordered": "14337828eab25e47ed9bb1c0b37042cb7fa62310a46055c969b8b34b86f2ba8a"
+      },
+      "oom_kill": 0,
+      "portability": 38610
+    }
+  },
+  "linux_commands": [
+    "python tests/portability.py /reference",
+    "python tests/integration.py",
+    "python tests/core_stability.py",
+    "/out/test-api /mnt/models",
+    "/out/test-api /mnt/models --full",
+    "/out/test-gram /mnt/models/lm.bin",
+    "/out/parser --missing-tree /mnt/models",
+    "python tests/frequencies.py",
+    "python tests/lemmas.py",
+    "python tests/lexical_regression.py",
+    "python tests/obliques.py",
+    "python tests/lsa_regression.py",
+    "python tests/metrics_regression.py",
+    "python tests/syntax_regression.py",
+    "python tests/index.py",
+    "python tools/validation/decimal_cases.py check /cases14.json /out/nilc-cpp /mnt/models",
+    "python tools/validation/score_limits.py check /cases231.jsonl /out/nilc-cpp /mnt/models",
+    "python tools/validation/precision.py /out/nilc-cpp /mnt/models /mnt/precision.json"
+  ],
+  "macos": {
+    "after_macro_prefix_map": "20f347e95bcc12b8ff9dd24af81dbcc128f4a42601c76fff77aa44190f3279a7",
+    "portability": 38610,
+    "release": {
+      "libnilc.a": "5832280323aed515c0516573fa66d026e041a51dc02706a7f059282498b9dce0",
+      "models.idx": "e9caa389faa5b238b324df8e017b0d409f075cc8b7d2f2b3e6ea0a61728f2a90",
+      "nilc-cpp": "60dcd58daebcf59ce6f239aabf03ce7c34b3e2fdaadd586fd19c29e1b0ee27ad",
+      "nilc-text": "775bf7e6ca8ceb56c12d930235929cb0ec40aadab0ed548d27ac9a46ad854817"
+    },
+    "release_and_sanitizers": [
+      "artifacts",
+      "conjunction-equivalence",
+      "core-api",
+      "core-stability",
+      "cuda-host-compile",
+      "empty-terminal",
+      "frequencies",
+      "full-api",
+      "householder-equivalence",
+      "integration",
+      "language-equivalence",
+      "lemmas",
+      "lexical-line-equivalence",
+      "lexical_check",
+      "lexical_regression",
+      "lsa_check",
+      "lsa_regression",
+      "markup-equivalence",
+      "metrics_regression",
+      "missing-tree",
+      "model-index",
+      "obliques",
+      "pair-apple-equivalence",
+      "pair-equivalence",
+      "paired-benchmark",
+      "paired_study",
+      "projection-equivalence",
+      "ptb-escapes",
+      "rounding-equivalence",
+      "study",
+      "survey",
+      "syntax_regression",
+      "text-equivalence",
+      "type-equivalence"
+    ],
+    "text": 10184
+  },
+  "revision": "6a15be29ca78c7ed45408cf3d10ab47f9cb7164a"
+}

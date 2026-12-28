@@ -1,8 +1,8 @@
 # Validação funcional por plataforma
 
-A versão de produção avaliada é [6aff89b](https://github.com/galdutro13/NILC-CPP/tree/6aff89b1a5511c6986b7dd728c353f0b1b250914), compilada em Release. Repetimos a bateria de [96b2be6](https://github.com/galdutro13/NILC-CPP/tree/96b2be6bb7e4dba94a945152cf5938bf66cfe719) após otimizar os pares da LSA e a carga dos recursos. Os testes de portabilidade comparam os valores finais e os estados de saída com os de [22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a170475348d84d36b5819f07a0b7c60b4e4b46), congelados antes dos últimos ajustes. Cada ambiente recebeu os [mesmos 21 arquivos](models-B.sha256). A [comparação científica com o Python](../../docs/CONTROLES.md) e as [medições de desempenho](../../docs/BENCHMARK_CORRECOES.md) têm finalidades distintas.
+Avaliamos [6a15be2](https://github.com/galdutro13/NILC-CPP/tree/6a15be29ca78c7ed45408cf3d10ab47f9cb7164a) em Release após o [ajuste global de U+180E](SEPARADORES.md) e a [separação na entrada do LX](LX.md). Mantivemos [os resultados da primeira campanha](platforms-6aff89b.json), a [comparação da CLI](revalidate-6aff89b.json) e a [conferência da biblioteca](api-sample-6aff89b.json). Os testes de portabilidade comparam os valores finais e os estados de saída com os de [22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a170475348d84d36b5819f07a0b7c60b4e4b46), congelados antes dos últimos ajustes. Cada ambiente recebeu os [mesmos 21 arquivos](models-B.sha256). A [comparação científica com o Python](../../docs/CONTROLES.md) e as [medições de desempenho](../../docs/BENCHMARK_CORRECOES.md) têm finalidades distintas.
 
-O [registro das execuções](platforms-6aff89b.json) identifica os testes, as dispensas e as somas de verificação.
+O [registro das execuções](platforms-6a15be2.json) identifica os testes, as dispensas e as somas de verificação.
 
 ## macOS em Apple Silicon
 
@@ -10,13 +10,13 @@ Usamos um Apple M5 com 32 GB, quatro núcleos de desempenho e seis de eficiênci
 
 - Em Release, 34 testes do CTest passaram, incluindo os controles do leitor em blocos e da multiplicação com Accelerate. O mesmo ocorreu em outra árvore de compilação com AddressSanitizer e UndefinedBehaviorSanitizer, sem recuperação após erro. Detecção de vazamentos desativada. Em ambas as compilações, os dois testes de Cholesky que exigem AVX-512 devolveram o código de dispensa 77. A [verificação escalar](LSA.md) testa separadamente a lógica alterada.
 - No [teste de texto](../../tests/text_cli.py), a API acionada por documento reproduziu 10.184 estados e valores da CLI Parquet em 67 entradas. Foram 9.357 números, 781 casos de erro de consulta, 36 ausências, dois NaN, dois nulos derivados de NaN e seis erros sintáticos. São casos dirigidos, inclusive entradas degeneradas, e não estimativas de prevalência no corpus.
-- Na [reexecução integral](revalidate-6aff89b.json) dos 1.200 documentos do Carolina nos dois perfis, os seis arquivos de B permaneceram idênticos. O [teste de reexportação](reexport-6aff89b.json) repetiu 38.610 comparações com o segundo pacote de modelos e verificou a rejeição dos dois cruzamentos de índices incompatíveis.
+- Na [reexecução integral](revalidate-6a15be2.json) dos 1.200 documentos do Carolina nos dois perfis, os seis arquivos de B permaneceram idênticos. O [teste de reexportação](reexport-6a15be2.json) repetiu 38.610 comparações com o segundo pacote de modelos e verificou a rejeição dos dois cruzamentos de índices incompatíveis.
 
-Compilar a CLI em outra pasta mudou o SHA-256 de `8d6978a8…` para `3558e9ab…`. Dos 45 arquivos objeto, 25 já eram idênticos. Recompilamos os 20 restantes com `-fmacro-prefix-map` para uniformizar o caminho do KenLM embutido por `__FILE__`. Assim os 45 arquivos ficaram idênticos e a nova ligação reproduziu cada byte da CLI usada nas medições. Esse controle foi feito em pasta separada.
+A [comparação das três compilações](build-paths-6a15be2.json) detectou hashes diferentes para a CLI do estudo (`20f347e9…`), a instalação local (`60dcd58d…`) e a campanha de desempenho (`5c1cf06d…`). Em cada comparação, 25 dos 45 arquivos objeto já eram idênticos. Recompilamos os 20 restantes em pasta separada com `-fmacro-prefix-map` para uniformizar o caminho do KenLM embutido por `__FILE__`. Os 45 arquivos coincidiram e a nova ligação reproduziu cada byte da CLI do estudo. Os executáveis dos ensaios permaneceram intactos.
 
 ### Conferência da API em um único lote
 
-Reunimos os três painéis de comprimento do Carolina em uma só chamada por perfil, com os 1.200 documentos na ordem inversa do sorteio. A biblioteca de `6aff89b` usou o índice da candidata. O [controle da API densa](api-sample-6aff89b.json) comparou as posições da matriz com as respostas da CLI, sem arredondamento adicional.
+Reunimos os três painéis de comprimento do Carolina em uma só chamada por perfil, com os 1.200 documentos na ordem inversa do sorteio. A biblioteca de `6a15be2` usou o índice da candidata. O [controle da API densa](api-sample-6a15be2.json) comparou as posições da matriz com as respostas da CLI, sem arredondamento adicional.
 
 | Comparação | Threads da API | Posições iguais | Divergências |
 | --- | ---: | ---: | ---: |
@@ -57,7 +57,7 @@ As contagens por plataforma repetem os mesmos casos. Os dois testes dispensados 
 
 Cada linha abrange a portabilidade, a integração, a estabilidade de `core`, a API em dois perfis, o modelo de língua, o tratamento da árvore ausente, oito grupos dirigidos e três ensaios numéricos. Estes últimos conferiram 392 valores nas fronteiras das #5 e #6, 5.544 nas da #7 e 384 nas projeções da #12 por plataforma. Não houve divergência nesses três ensaios. Os quatro registros do controlador de memória indicaram zero processos finalizados por falta de memória.
 
-Na primeira execução da configuração ARM64 portátil, um indicador de progresso da saída de erros apareceu na mesma linha que um dos 18 marcadores de aprovação. O contador de linhas do controlador leu 17. Repetimos a bateria completa com os dois fluxos unificados antes da captura. Os 18 marcadores foram reconhecidos e o controlador terminou com sucesso.
+Na primeira execução de `6aff89b` na configuração ARM64 portátil, um indicador de progresso da saída de erros apareceu na mesma linha que um dos 18 marcadores de aprovação. O contador de linhas do controlador leu 17. Repetimos a bateria completa com os dois fluxos unificados antes da captura. Os 18 marcadores foram reconhecidos e o controlador terminou com sucesso.
 
 ### Conferência dos textos longos
 
@@ -134,21 +134,21 @@ O Linux x86-64 usado na bateria acima não expôs AVX-512. Em um ensaio separado
 | Ensaio no convidado | Resultado |
 | --- | --- |
 | Vetor repetido e seu dobro, 9982d77 | Ambos produziram 1,0000000171142713, acima do limite do cosseno |
-| Mesma entrada, 6aff89b | Ambos produziram 1 exato |
-| [Cholesky](../../tests/cholesky.cpp), 6aff89b | Passaram os 84 casos em cada um dos dois modos |
-| [Householder](../../tests/householder.cpp), 6aff89b | Passaram os controles de fronteira, a comparação das transformações e a grade |
-| [Pares](../../tests/pairs.cpp), 6aff89b | Passaram as verificações do cálculo vetorizado, da interface com o dispositivo simulado e dos totais |
+| Mesma entrada, 6a15be2 | Ambos produziram 1 exato |
+| [Cholesky](../../tests/cholesky.cpp), 6a15be2 | Passaram os 84 casos em cada um dos dois modos |
+| [Householder](../../tests/householder.cpp), 6a15be2 | Passaram os controles de fronteira, a comparação das transformações e a grade |
+| [Pares](../../tests/pairs.cpp), 6a15be2 | Passaram as verificações do cálculo vetorizado, da interface com o dispositivo simulado e dos totais |
 
 Nos três primeiros ensaios, `NILC_CHOLESKY_REPAIR` foi tanto omitida quanto definida como 1. Em A, o programa de controle deliberadamente devolve 4 ao detectar o erro. Em B, exigimos sucesso. O teste de Cholesky aceita o recuo previsto para problemas mal condicionados e compara os casos aceitos com a referência. O teste de Householder inclui os históricos de dimensão 300 da #11. O emulador registrou acessos a registradores de sistema desconhecidos e o convidado informou falhas na inicialização da política de frequência e no acesso aos contadores de desempenho. Usamos apenas os resultados funcionais dos programas. Estes ensaios não executam toda a CLI em AVX-512, tampouco medem desempenho ou validam uma GPU.
 
-Fizemos duas execuções de cada revisão, recompilando os programas do sistema convidado em cada uma. Os seis binários de [6aff89b](avx512-6aff89b.sha256) foram idênticos entre as duas execuções. Em relação a [96b2be6](avx512.sha256) mudou somente o binário do ensaio de pares. As oito verificações funcionais deram os mesmos resultados nas quatro execuções. A [saída dos testes](avx512.txt) omite as mensagens de inicialização do sistema. `status` e `expected` contêm o estado de espera de `waitpid`. O valor 1024 representa o código de saída 4. Usamos o kernel `linux-image-6.12.122+deb13-cloud-amd64` versão `6.12.122-1` no sistema convidado e o pacote `bochs 3.0+dfsg-1` do Debian no emulador. O SHA-256 do pacote do kernel foi `6eb2c0723f3f45efc42ffdc17b030d323927eeead36f9fde107d7b640fa3a27c`. O procedimento escolhe a versão oferecida pelo repositório Debian no momento da reconstrução. Compare também os resultados funcionais se as versões ou os hashes mudarem.
+Fizemos duas execuções de cada revisão, recompilando os programas do sistema convidado em cada uma. Os seis binários de [6a15be2](avx512-6a15be2.sha256) foram idênticos nas duas execuções e coincidiram com os de [6aff89b](avx512-6aff89b.sha256) e [ccebc8b](avx512-ccebc8b.sha256). Em relação a [96b2be6](avx512.sha256) mudou somente o binário do ensaio de pares. As oito verificações funcionais deram os mesmos resultados nas oito execuções. A [saída dos testes](avx512.txt) omite as mensagens de inicialização do sistema. `status` e `expected` contêm o estado de espera de `waitpid`. O valor 1024 representa o código de saída 4. Usamos o kernel `linux-image-6.12.122+deb13-cloud-amd64` versão `6.12.122-1` no sistema convidado e o pacote `bochs 3.0+dfsg-1` do Debian no emulador. O SHA-256 do pacote do kernel foi `6eb2c0723f3f45efc42ffdc17b030d323927eeead36f9fde107d7b640fa3a27c`. O procedimento escolhe a versão oferecida pelo repositório Debian no momento da reconstrução. Compare também os resultados funcionais se as versões ou os hashes mudarem.
 
 O [reprodutor](../../tools/validation/avx512/run.sh) extrai os arquivos diretamente das duas revisões, sem modificar o diretório de trabalho. Use Python 3 e Docker com suporte a compilação em contêineres Linux AMD64. No Mac, a imagem do emulador é ARM64. Para outro host, compile essa imagem na arquitetura local. O diretório de saída precisa ser novo. Nenhum documento, modelo linguístico ou acesso à rede é necessário durante a execução dos binários.
 
 ```bash
 p=tools/validation/avx512
 export COMPILER=nilc-avx-compiler:study EMULATOR=nilc-avx-guest:study
-export NILC_AVX_REVISION=$(git rev-parse 6aff89b)
+export NILC_AVX_REVISION=$(git rev-parse 6a15be2)
 docker build --platform linux/amd64 --target compiler -t "$COMPILER" "$p"
 docker build --target emulator -t "$EMULATOR" "$p"
 mkdir -p "$PWD/build"
