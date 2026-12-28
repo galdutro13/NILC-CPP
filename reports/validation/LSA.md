@@ -19,6 +19,8 @@ A precisão alterou a quinta casa em sete médias globais, nove médias adjacent
 
 A confirmação é condicionada à tokenização e aos recursos do Python. A conferência dos vetores independe das matrizes internas do C++. As identificações de palavras e os vetores de entrada não são uma validação externa do modelo semântico. Uma célula sem resposta do Python permanece sem resposta, inclusive quando o cálculo independente coincide com B.
 
+A [enumeração independente](ENUMERACAO.md) também verificou as 2.400 saídas de todos os pares com a precisão de origem, incluindo os casos sem resposta direta de R.
+
 ## Procedimento
 
 1. No checkout corrigido [a0d1f26](https://github.com/galdutro13/nilcmetrix/commit/a0d1f264e12a2d1ae668ac39283bf40702597a84), obter as sentenças do próprio `rp.tokens`. Aplicar a sequência de conversão para minúsculas e filtro por comprimento de [LsaSpace](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/tools/lsa.py#L51-L84). Guardar localmente posições no vocabulário, limites de sentença e resumos SHA-256. Confirmar a identidade da ordem e das 300 coordenadas de cada entrada entre o modelo Python e os recursos de B.
