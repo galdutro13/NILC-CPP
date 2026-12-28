@@ -80,3 +80,14 @@ ctest --test-dir "$D/mac" -R rounding-equivalence --output-on-failure
 ```
 
 O caminho rápido dos extremos é preservado quando o produto não coincide com uma meia unidade. Nessa magnitude, se o produto exato e o arredondado estivessem em lados opostos de uma meia unidade, essa meia unidade representável estaria mais perto do produto exato. Quando o produto arredondado coincide com o ponto médio, a [rotina](../src/rounding.hpp) usa o valor original para a conversão decimal. Os desvios continuam seguindo a operação escalada.
+
+O [ensaio de ponta a ponta](../tools/validation/decimal_cases.py) contém 14 textos sintéticos e 28 colunas. A execução de R salva o tipo, os bits do valor antes do arredondamento em notação hexadecimal e o resultado de `Category._result_value`. A segunda etapa compara os resultados publicados pela CLI `core`. A saída JSON lista os desacordos e o processo termina com código 1 se houver algum.
+
+```sh
+# Em R, com os mesmos recursos, código montado e banco dos controles oficiais
+python3 tools/validation/decimal_cases.py reference > limites.json
+# No host, usando o arquivo produzido em R
+python tools/validation/decimal_cases.py check limites.json "$B_CLI" "$BM"
+```
+
+Houve 41 divergências em nove textos na [revisão intermediária](https://github.com/galdutro13/NILC-CPP/commit/22a170475348d84d36b5819f07a0b7c60b4e4b46), todas nos 12 extremos de proporções. Na [revisão corrigida](https://github.com/galdutro13/NILC-CPP/commit/f1c08b9dd7bf8649d5d80ad5416d4909ae4a9caa), houve 392 igualdades em 392 comparações. Os ensaios de fronteira foram construídos para distinguir os dois tipos de arredondamento. Estimar a prevalência do problema requer medições em textos naturais.
