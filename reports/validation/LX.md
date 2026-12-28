@@ -48,22 +48,73 @@ python "$V/lx_spacing.py" "$R" "$REDE" "$OUT/original" \
   --native "$CLI_LX" "$BM" "$OUT/depois"
 python "$V/spacing_effects.py" native "$CLI_CCEBC8B" "$CLI_LX" \
   "$API_LX" "$BM" "$INDEX_B" "$OUT/efeito-lx" --lx
-python "$V/spacing_effects.py" direct "$OUT/efeito-lx" "$R" "$REDE" --memory 2950m
+python "$V/spacing_effects.py" direct "$OUT/efeito-lx" "$R" "$REDE" --memory 2950m --lx
 ```
 
 ## Avaliação dos documentos expostos no Carolina
 
-A amostra principal contém apenas um texto com U+200B. Por isso fazemos uma segunda análise em todos os corpos elegíveis que contêm uma ou mais marcas. Trata-se de uma enumeração adicional das ocorrências na edição congelada, separada das estimativas ponderadas dos 1.200 documentos. Os 554 arquivos passam pela mesma conferência de hashes, língua, extração de parágrafos e ordem do quadro original. Cada corpo entra uma única vez. Comparamos as duas revisões com os mesmos modelos e exigimos igualdade de todas as posições de `core`, da distância de dependência em `full` e das colunas comuns entre os perfis. Contamos alterações nas seis colunas do LX separadamente de mudanças nos diagnósticos técnicos. Uma árvore pode ter mais posições sem que isso altere um escore publicado.
+A amostra principal contém apenas um texto com U+200B. Por isso fizemos uma segunda análise em todos os corpos elegíveis que contêm uma ou mais marcas. Trata-se de uma enumeração adicional das ocorrências na edição congelada, separada das estimativas ponderadas dos 1.200 documentos. Os 554 arquivos passam pela mesma conferência de hashes, língua, extração de parágrafos e ordem do quadro original. Cada corpo entra uma única vez. Comparamos as duas revisões com os mesmos modelos e exigimos igualdade de todas as posições de `core`, da distância de dependência em `full` e das colunas comuns entre os perfis. Contamos alterações nas seis colunas do LX separadamente de mudanças nos diagnósticos técnicos. Uma árvore pode ter mais posições sem que isso altere um escore publicado.
 
-O [programa de comparação](../../tools/validation/lx_census.py) verifica a integridade de cada lote na retomada. O [controle direto](../../tools/validation/lx_reference.py) usa as seis funções de R com as entradas integrais. Começa pelos textos com alguma mudança na saída, alternando comprimentos curtos e longos dentro de cada grupo. Uma consulta parcial fornece apenas os escores realmente observados. O tempo e a memória de execução podem limitar a cobertura. A frequência das diferenças nesse grupo dirigido não deve ser generalizada aos demais textos. Os [testes de contagem](../../tests/lx_controls.py) distinguem presença de um caractere, mudança de escore, falha local, alteração de diagnóstico e ausência de resposta.
+**A mudança restrita ao LX alterou 289 dos 471 documentos expostos** (61,36%). Na edição avaliada, esses 289 documentos representam 0,0661% dos 436.992 elegíveis. Os textos de U+200B e U+2060 são disjuntos. Mudaram 285 dos 458 primeiros e quatro dos 13 últimos. Nenhum contém U+180E. Este efeito compara ccebc8b com 6a15be2 e isola a separação adicional na entrada do LX. Não é a diferença total em relação ao NILC-CPP anterior à auditoria.
+
+O [censo dos caracteres](spacing.json) examinou o corpo original de cada documento. Só reprocessamos nos dois motores os 471 portadores. Nos demais, a [remoção de marcadores](../../src/markup.hpp) e as substituições do [modelo congelado](models-B.sha256) não inserem os três caracteres. O [adaptador](../../src/ptb.hpp) mantém a sequência original nesse caso.
+
+Nas [139.887 posições comparadas](lx-census.json) nos dois perfis, mudaram 899. Foram 851 diferenças numéricas em 281 textos, com 355 aumentos e 496 quedas. Os outros oito documentos perderam os seis valores de constituintes porque uma sentença inteira ficou sem folhas. Um nono documento, com uma sentença de 710 posições, já excedia a capacidade nas duas revisões. O resultado de dependência e os demais 145 valores de cada texto ficaram preservados. Nos três campos auxiliares, houve 16 alterações no comprimento máximo da entrada do LX e oito na quantidade de árvores válidas.
+
+| Métrica | Aumentos | Quedas | Mediana da mudança absoluta | Maior mudança absoluta |
+| --- | ---: | ---: | ---: | ---: |
+| Yngve | 74 | 174 | 0,002165 | 3,29366 |
+| Frazier | 76 | 82 | 0,017765 | 2,70833 |
+| Comprimento mínimo de sintagma nominal | 0 | 0 | — | — |
+| Comprimento médio | 76 | 132 | 0,010205 | 9,02742 |
+| Comprimento máximo | 13 | 11 | 4 | 40 |
+| Desvio do comprimento | 116 | 97 | 0,00793 | 3,60914 |
+
+As medianas usam apenas diferenças numéricas não nulas. A média dos dois valores centrais pode ter uma casa a mais que os escores publicados. Cada linha tem ainda oito mudanças de estado, excluídas dessas estatísticas. As diferenças grandes nos máximos sugerem inspecionar a árvore e a segmentação antes de interpretar o resultado como uso de sintagmas mais extensos.
+
+### Fonte, gênero e comprimento
+
+Os [77 grupos do censo](lx-domains.csv) são as 15 fontes, os 58 gêneros e as quatro faixas do quadro completo. Reconstruímos os denominadores a partir dos metadados dos 436.992 documentos e verificamos os totais contra os grupos publicados do levantamento amostral. Por ser uma contagem completa, a tabela inclui categorias que não tinham observações suficientes para estimativas no levantamento. O numerador é o número de textos com mudança de valor ou de estado. O denominador inclui todos os elegíveis do grupo, mesmo os que não têm as marcas.
+
+- Em legendas, 127 de 30.516 documentos (0,4162%) mudaram, todos da fonte Leg2Kids. Em notícias, foram 149 de 166.803 (0,0893%), dos quais 148 do conjunto Folha/UOL. Entre os expostos, as taxas foram 63,50% e 59,13%, respectivamente. A diferença de incidência na população reflete sobretudo a concentração das marcas. Gênero e fonte têm forte sobreposição.
+- Até 213 caracteres, houve uma mudança em 145.690 textos. Nas faixas seguintes foram 71 de 145.677 entre 214 e 2.888 caracteres, 214 de 141.255 entre 2.889 e 90.896 e três de 4.370 acima desse último limite. Na última faixa só cinco textos estavam expostos. Esses números são descritivos desta edição e não identificam um efeito causal do comprimento.
+
+### Fronteiras das palavras e das árvores
+
+As [duas execuções nativas](lx-tokens.json) produziram traços idênticos de tokens e classes gramaticais. A comparação direta com a tokenização do Python confirmou os 2.295.335 tokens em 325.047 sentenças. O [leitor do JAR](../../tools/validation/LxTokens.java) confirmou, sentença por sentença, as 2.295.142 posições previstas para o LX. O [conferidor](../../tools/validation/lx_inputs.py) também verificou, nas duas versões, os máximos de posições, as omissões por limite e os totais de árvores por texto.
+
+Em 751 sentenças o leitor alterou algum token. Retirou apenas marcas nas bordas de 1.417 tokens, descartou outros 224 que continham somente marcas e dividiu 29 em mais de uma posição. Mesmo quando a quantidade de palavras da árvore permanece igual, mudar a forma apresentada ao analisador pode alterar a classe e a estrutura escolhidas.
+
+| Operação presente no documento | Expostos | Com mudança de escore ou estado |
+| --- | ---: | ---: |
+| Somente retirada nas bordas | 372 | 191 |
+| Descarte de token sem divisão | 83 | 83 |
+| Divisão sem descarte | 13 | 12 |
+| Divisão e descarte | 3 | 3 |
+
+A retirada de marcas nas bordas pode acompanhar os outros três tipos de operação. As categorias da tabela são mutuamente exclusivas.
+
+### Como reproduzir o censo
+
+Use `PAINEIS` do [sorteio do Carolina](../../docs/CAROLINA.md#reprodução-local) e `PARSER_LX` apontando para o executável de teste `parser` de 6a15be2, compilado com os testes habilitados. O alvo `parser` recebe tokens já preparados. A verificação das contagens na biblioteca integrada é separada da comparação das estruturas nessa ferramenta.
+
+O [programa de comparação](../../tools/validation/lx_census.py) verifica a integridade de cada lote na retomada. O [controle direto](../../tools/validation/lx_reference.py) usa as seis funções de R com as entradas integrais. Por padrão começa pelos textos com alguma mudança na saída, alternando comprimentos curtos e longos dentro de cada grupo. Para esta conferência adicional, `--diagnostic` seleciona tanto as mudanças de estado quanto as duas direções das mudanças numéricas mais extremas em cada coluna. Acrescenta todos os casos de U+2060 e três exemplos curtos de U+200B em cada categoria de resultado numérico, com mudança e sem mudança. Um texto repetido entre critérios entra uma só vez. Os casos longos de mudança de estado ficam para o fim porque R pode reiniciar o analisador a cada métrica que falha. Uma consulta parcial fornece apenas os escores realmente observados. O tempo e a memória de execução podem limitar a cobertura. A frequência das diferenças nesse grupo dirigido não deve ser generalizada aos demais textos. Os [testes de contagem](../../tests/lx_controls.py) distinguem presença de um caractere, mudança de escore, falha local, alteração de diagnóstico e ausência de resposta.
 
 ```bash
 umask 077
 python tests/lx_controls.py
 python "$V/lx_census.py" extract "$CAROLINA" "$OUT/censo-lx"
 python "$V/lx_census.py" run "$OUT/censo-lx" "$CLI_CCEBC8B" "$CLI_LX" "$BM"
-python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx"
-python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx" \
+python "$V/lx_domains.py" "$OUT/censo-lx" "$PAINEIS/ptbr.parquet" "$OUT/lx-domains.csv"
+python "$V/lx_inputs.py" native "$OUT/censo-lx" "$OUT/entradas" "$CLI_CCEBC8B" "$CLI_LX" "$BM"
+python "$V/lx_inputs.py" reference "$OUT/censo-lx" "$OUT/entradas" "$R" "$REDE"
+python "$V/lx_inputs.py" java "$OUT/censo-lx" "$OUT/entradas" "$JAR"
+python "$V/lx_inputs.py" check "$OUT/censo-lx" "$OUT/entradas" "$R" "$OUT/lx-tokens.json"
+python "$V/lx_shapes.py" native "$OUT/entradas" "$OUT/arvores" "$PARSER_LX" "$BM"
+python "$V/lx_shapes.py" reference "$OUT/entradas" "$OUT/arvores" "$R" "$REDE"
+python "$V/lx_shapes.py" check "$OUT/entradas" "$OUT/arvores" "$R" "$OUT/lx-tokens.json" "$OUT/lx-shapes.json"
+python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx" --diagnostic
+python "$V/lx_reference.py" "$OUT/censo-lx" "$R" "$REDE" "$OUT/referencia-lx" --diagnostic \
   --check --output "$OUT/referencia-lx.json"
 ```
 

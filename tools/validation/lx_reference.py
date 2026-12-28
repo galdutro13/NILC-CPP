@@ -84,6 +84,51 @@ def order(rows, values):
             yield ids[(-1 - j // 2) if j % 2 else j // 2], changed
 
 
+def diagnostic(rows, values):
+    """Targeted census follow-up based only on C++ outputs and metadata.
+
+    First changes of state in short texts, then both numeric extremes of
+    every changed metric, the rarer character and short changed and control texts.
+    Long failures are last since each exception can force six JVM launches.
+    """
+    sequence = dict(order(rows, values))
+    priority = set()
+
+    def length(i):
+        return (rows[i]["length"], rows[i]["text_sha"])
+
+    statuses = {
+        i
+        for i, (a, b) in enumerate(values)
+        if any((a[k] is None) != (b[k] is None) for k in LX)
+    }
+    priority.update(i for i in statuses if rows[i]["length"] <= 20000)
+    yield from ((i, sequence[i]) for i in sorted(priority, key=length))
+    focus = {i for i, r in enumerate(rows) if "\u2060" in r["text"]}
+    for key in LX:
+        diffs = {
+            i: round(b[key] - a[key], 5)
+            for i, (a, b) in enumerate(values)
+            if published(a[key]) and published(b[key]) and a[key] != b[key]
+        }
+        for sign in (-1, 1):
+            candidates = [i for i, v in diffs.items() if sign * v > 0]
+            if candidates:
+                focus.add(min(candidates, key=lambda i: (-sign * diffs[i], length(i))))
+    for changed in (True, False):
+        candidates = [
+            i
+            for i, flag in sequence.items()
+            if flag == changed
+            and i not in statuses
+            and "\u200b" in rows[i]["text"]
+            and all(published(values[i][1][k]) for k in LX)
+        ]
+        focus.update(sorted(candidates, key=length)[:3])
+    yield from ((i, sequence[i]) for i in sorted(focus - statuses, key=length))
+    yield from ((i, sequence[i]) for i in sorted(statuses - priority, key=length))
+
+
 def classify(old, new, result):
     counts = Counter()
     for k in LX:
@@ -112,8 +157,16 @@ def main(a):
     a.lazy = True
     a.run.mkdir(exist_ok=True, mode=0o700)
     start = time.monotonic()
-    sequence = list(order(rows, values))
-    require(sorted(i for i, _ in sequence) == list(range(len(rows))), "bad ordering")
+    sequence = list((diagnostic if a.diagnostic else order)(rows, values))
+    indices = {i for i, _ in sequence}
+    require(
+        len(indices) == len(sequence) and (a.diagnostic or len(indices) == len(rows)),
+        "bad ordering",
+    )
+    expected = {f"doc-{i:04d}.json" for i in indices}
+    require(
+        all(p.name in expected for p in a.run.glob("doc-*.json")), "out-of-panel call"
+    )
     groups_seen = {"changed": Counter(), "unchanged": Counter()}
     receipts = []
     for number, (i, changed) in enumerate(sequence):
@@ -160,6 +213,8 @@ def main(a):
                     "".join(receipts).encode()
                 ).hexdigest(),
                 "calls": len(receipts),
+                "target": len(sequence),
+                "diagnostic": a.diagnostic,
                 "groups": groups_seen,
             },
         )
@@ -177,5 +232,10 @@ if __name__ == "__main__":
     cli.add_argument("--budget", type=int, default=3600)
     cli.add_argument("--stop", type=int, default=10000)
     cli.add_argument("--check", action="store_true")
+    cli.add_argument(
+        "--diagnostic",
+        action="store_true",
+        help="target extreme changes, errors, U+2060 and short controls",
+    )
     cli.add_argument("--output", type=Path)
     main(cli.parse_args())

@@ -1,5 +1,6 @@
 """Check the distinction between exposure, a changed score and a failed tree."""
 
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -7,13 +8,66 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 
 from lx_census import groups, summarize
-from lx_reference import classify, order
+from lx_domains import categories, tabulate
+from lx_inputs import group_label, measure
+from lx_reference import classify, diagnostic, order
+from lx_shapes import counts as compare_trees
 from lx_spacing import EXTRA, inputs
 from panel import LX
 from spacing_effects import examples, lx_cases
 
 
 class Exposure(unittest.TestCase):
+    def test_tree_comparison(self):
+        a, b, c = "(ROOT(N))", "(ROOT(V))", "(ROOT(NP(N)))"
+        result = compare_trees([a, b, c, c], [b, c, a, c], [b, b, b, c])
+        self.assertEqual(
+            (result["gained"], result["lost"], result["neither"]), (1, 1, 1)
+        )
+        self.assertEqual((result["old_equal"], result["new_equal"]), (2, 2))
+        self.assertEqual(result["changed"], 3)
+        self.assertEqual(compare_trees([a], [b], "RuntimeError")["unavailable"], 1)
+        with self.assertRaises(ValueError):
+            compare_trees([a], [b], [])
+
+    def test_lx_counts(self):
+        mixed = [
+            ["\u200bCasa\u2060", "e\u200b\u180eescola", "."],
+            ["\u2060\u200b"],
+            ["fim"],
+        ]
+        counts, old, new = measure(mixed, io.BytesIO(b"Casa e escola .\n\nfim\n"))
+        self.assertEqual(group_label(counts), "dropped_and_split")
+        self.assertEqual((counts["general_tokens"], counts["lx_tokens"]), (5, 5))
+        self.assertEqual((counts["affected_sentences"], counts["emptied"]), (2, 1))
+        self.assertEqual(
+            (counts["trimmed"], counts["dropped"], counts["split"]), (1, 1, 1)
+        )
+        self.assertEqual((old["lx_max_tokens"], new["lx_max_tokens"]), (3, 4))
+        self.assertEqual((old["lx_trees"], new["lx_trees"]), (3, 2))
+        with self.assertRaises(ValueError):
+            measure(mixed, io.BytesIO(b"Casa e escola .\nfim\n"))
+
+    def test_lx_limit(self):
+        for n in (698, 699, 700):
+            text = "\u200b".join(["a"] * n)
+            expected = (" ".join(["a"] * n) + "\n").encode()
+            counts, old, new = measure([[text]], io.BytesIO(expected))
+            self.assertEqual(group_label(counts), "split")
+            self.assertEqual(old["lx_omitted"], 0)
+            self.assertEqual(new["lx_max_tokens"], n)
+            self.assertEqual(new["lx_omitted"], int(n > 699))
+            self.assertEqual(new["lx_trees"], int(n <= 699))
+
+    def test_single_boundary(self):
+        for token, label, expected in (
+            ("\u2060", "dropped", ""),
+            ("a\u180e", "edge_only", "a"),
+            ("a\u200c", "no_mark_in_tokens", "a\u200c"),
+        ):
+            counts, _, _ = measure([[token]], io.BytesIO((expected + "\n").encode()))
+            self.assertEqual(group_label(counts), label)
+
     def test_cases(self):
         all_cases, pairs = examples()
         keys = lx_cases(all_cases)
@@ -87,6 +141,45 @@ class Exposure(unittest.TestCase):
         with self.assertRaises(ValueError):
             classify(a, b, {"yngve": None})
 
+    def test_domains(self):
+        self.assertEqual(
+            [
+                categories({"length": i, "source": "s", "genre": "g"})["band"]
+                for i in (213, 214, 2888, 2889, 90896, 90897)
+            ],
+            ["0", "1", "1", "2", "2", "3"],
+        )
+        row = {
+            "uid": "unique",
+            "length": 3,
+            "text": "a\u200bb",
+            "source": "s",
+            "genre": "one",
+        }
+        a = dict.fromkeys(LX, 0.0)
+        a.update(document_id="unique", lx_trees=1, lx_max_tokens=1, lx_omitted=0)
+        b = dict(a, lx_max_tokens=2, yngve=0.12345)
+        states = {"before": {}, "after": {}}
+        info = summarize([row], [(a, b)], states)
+        info["frame"] = {
+            "size": 2,
+            "n": 1,
+            "marks": {"U+200B": 1, "U+2060": 0, "U+180E": 0},
+        }
+        size = {
+            ("source", "s"): 2,
+            ("band", "0"): 2,
+            ("genre", "one"): 1,
+            ("genre", "two"): 1,
+        }
+        counts = list(tabulate([row], [(a, b)], info, size))
+        self.assertEqual(counts[0]["changed_per_eligible"], 0.5)
+        self.assertEqual(counts[0]["changed_per_exposed"], 1)
+        self.assertIsNone(counts[2]["changed_per_exposed"])
+        del size["genre", "two"]
+        with self.assertRaises(ValueError):
+            list(tabulate([row], [(a, b)], info, size))
+
     def test_changed_priority(self):
         a, b = dict.fromkeys(LX, 0.0), dict.fromkeys(LX, 1.0)
         rows = [{"length": i, "text_sha": str(i)} for i in range(7)]
@@ -101,6 +194,33 @@ class Exposure(unittest.TestCase):
                 (6, False),
                 (4, False),
                 (5, False),
+            ],
+        )
+
+    def test_diagnostic(self):
+        a = dict.fromkeys(LX, 5.0)
+        rows = [
+            {"length": 10 + i, "text_sha": str(i), "text": "\u200b"} for i in range(13)
+        ]
+        rows[7]["length"] = 20001
+        rows[9]["text"] = "\u2060"
+        values = [
+            (a, dict(a, yngve=v)) for v in (None, 5, 5, 5, 5, 6, 6, None, 6, 5, 7, 1, 7)
+        ]
+        self.assertEqual(
+            list(diagnostic(rows, values)),
+            [
+                (0, True),
+                (1, False),
+                (2, False),
+                (3, False),
+                (5, True),
+                (6, True),
+                (8, True),
+                (9, False),
+                (10, True),
+                (11, True),
+                (7, True),
             ],
         )
 

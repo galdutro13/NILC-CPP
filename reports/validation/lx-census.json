@@ -1,0 +1,98 @@
+{
+  "binaries": {
+    "after": "20f347e95bcc12b8ff9dd24af81dbcc128f4a42601c76fff77aa44190f3279a7",
+    "before": "1dd546ad0923ddfeb6f04dcecfad07931fae9b0825709f95545c5698dc5b82e6"
+  },
+  "changed_audit_documents": 24,
+  "changed_by_character": {
+    "U+200B": 285,
+    "U+2060": 4
+  },
+  "changed_cells": 899,
+  "changed_diagnostics": {
+    "lx_max_tokens": 16,
+    "lx_trees": 8
+  },
+  "changed_documents": 289,
+  "changed_status_documents": 8,
+  "diagnostic_positions": 1413,
+  "documents_by_character": {
+    "U+200B": 458,
+    "U+2060": 13
+  },
+  "frame": {
+    "characters": 11091991,
+    "frame": "2975b7e26cc8ab1f6028419792b5067d6032c5b69bb1b5412a2f33c654591423",
+    "longest": 1502322,
+    "marks": {
+      "U+180E": 0,
+      "U+200B": 458,
+      "U+2060": 13
+    },
+    "n": 471,
+    "selected": "7cb554c638567951cf95acf499a11ea55fbfd1a6a2010537c3718882561a1a5b",
+    "size": 436992
+  },
+  "lx": {
+    "frazier": {
+      "changes": 166,
+      "decreases": 82,
+      "increases": 76,
+      "max_absolute": 2.70833,
+      "mean_delta_changed": 0.015158481012658228,
+      "median_absolute_changed": 0.017765,
+      "numeric": 158
+    },
+    "max_noun_phrase": {
+      "changes": 32,
+      "decreases": 11,
+      "increases": 13,
+      "max_absolute": 40.0,
+      "mean_delta_changed": 0.20833333333333334,
+      "median_absolute_changed": 4.0,
+      "numeric": 24
+    },
+    "mean_noun_phrase": {
+      "changes": 216,
+      "decreases": 132,
+      "increases": 76,
+      "max_absolute": 9.02742,
+      "mean_delta_changed": -0.05027971153846154,
+      "median_absolute_changed": 0.010205,
+      "numeric": 208
+    },
+    "min_noun_phrase": {
+      "changes": 8,
+      "decreases": 0,
+      "increases": 0,
+      "max_absolute": null,
+      "mean_delta_changed": null,
+      "median_absolute_changed": null,
+      "numeric": 0
+    },
+    "std_noun_phrase": {
+      "changes": 221,
+      "decreases": 97,
+      "increases": 116,
+      "max_absolute": 3.60914,
+      "mean_delta_changed": -0.015205258215962443,
+      "median_absolute_changed": 0.00793,
+      "numeric": 213
+    },
+    "yngve": {
+      "changes": 256,
+      "decreases": 174,
+      "increases": 74,
+      "max_absolute": 3.29366,
+      "mean_delta_changed": -0.01666649193548387,
+      "median_absolute_changed": 0.002165,
+      "numeric": 248
+    }
+  },
+  "metric_positions": 139887,
+  "receipts_digest": "69eaa615a12b6a8d6fbb9d3d37790f01443bddff4ed18c1c930708052db01e92",
+  "syntax_failures": {
+    "after": 9,
+    "before": 1
+  }
+}
