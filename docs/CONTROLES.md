@@ -116,3 +116,28 @@ Os SHA-256 foram `3f20b1dad57baea5f3b87b3a16abcc167c5c7170fa6cefa85858e90221416a
 | Idade de aquisição | 11 | 3 |
 
 Após o ajuste, as 5.544 verificações em R concordaram com o resultado nativo, inclusive nas 16 proporções por texto. Exatamente 165 dos 33.495 campos de `core` mudaram. A nova [recontagem lexical](../tools/validation/lexical_check.py) independente no Carolina reproduziu as 60.000 observações da candidata congelada, incluindo as 9.600 médias e desvios. A frequência de divergências nos casos de fronteira não é uma estimativa para o português brasileiro.
+
+## Reconstrução dos recursos a partir da referência corrigida
+
+A [revisão de execução 96b2be6](https://github.com/galdutro13/NILC-CPP/tree/96b2be6bb7e4dba94a945152cf5938bf66cfe719) foi verificada com dois pacotes distintos. B conserva os bytes usados na campanha e a nova exportação usa o código de R, o mesmo banco e os mesmos modelos auxiliares. A [verificação](../tools/validation/reexport.py) e o [registro agregado](../reports/validation/reexport.json) deixam explícita a diferença entre identidade de arquivos e equivalência dos cálculos.
+
+Dos 21 arquivos, 19 coincidiram byte por byte. Nesse grupo estão as três tabelas DELAF, `freq.tsv`, os pesos, a configuração, os recursos sintáticos, o modelo de linguagem e os seis arquivos produzidos pelos exportadores lexical e semântico. Estes últimos vieram de uma reexportação independente já conferida. Os arquivos Java foram exportados com Temurin 21. A extração de `symboltables.sym` do arquivo MCO foi feita com `unzip -p` no host porque a imagem de Java não incluía `unzip`.
+
+| Arquivo distinto | Evidência |
+| --- | --- |
+| `tep.tsv` | As 44.326 linhas coincidiram após ordenação integral, preservando multiplicidades. A consulta com `GROUP BY` não fixa a ordem física. |
+| `psy.tsv` | Em 26.874 palavras, os 107.496 escores coincidiram após aplicar `min(7, max(1, x))`. B mantém valores brutos, sendo 4 abaixo de 1 e 14.280 acima de 7. O exportador com R já produz os 14.284 valores limitados. Aplicar o limite duas vezes mantém o valor. |
+
+Foram gerados dois índices. Nas duas direções, cruzar o índice de um pacote com o outro interrompeu a extração com `stale lexical index` antes de publicar o Parquet. Sempre gere um novo índice para uma exportação nova.
+
+Em 12 textos oficiais e 53 sintéticos, os resultados reexportados coincidiram com os controles de 22a1704 em todas as **38.610 comparações**, incluindo estados não numéricos. São 65 × (145 + 152) por modo de carregamento, sem índice com uma thread e com índice local com duas. O resultado descreve estes controles. As medições de desempenho usam os arquivos originais de cada lado, com verificação exata dos manifestos.
+
+```bash
+# Executar na raiz. D contém models de B, data/official.parquet e state.
+# REF e OUT são diretórios novos. Os dois executáveis têm caminhos absolutos.
+D="$D" NILC_CLI="$CLI_22A1704" python tests/portability.py --freeze "$REF"
+python tools/validation/reexport.py "$CLI_96B2BE6" "$D/models" "$REEXPORTADOS" \
+  "$D/data/official.parquet" "$REF" "$OUT"
+```
+
+A verificação interrompe se qualquer outro arquivo divergir, se a ordem das palavras ou o número de colunas em `psy.tsv` mudar, se surgir valor fora das duas representações aceitas ou se qualquer resultado do controle mudar. Mantenha os arquivos de índice fora dos dois diretórios de modelos.
