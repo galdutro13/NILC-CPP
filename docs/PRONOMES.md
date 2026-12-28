@@ -1,5 +1,7 @@
 # Protocolo de comparação de pronomes
 
+A [ampliação para outras cinco bases da UD 2.19](../reports/validation/DOMINIOS.md) inclui o PortJur e duas obras literárias. Encontramos mesóclises com objetos expressos. A mudança de F1 depende de poucas observações e da interpretação dos expletivos. As duas extensões da #17 permanecem opcionais.
+
 O protocolo das [#17](https://github.com/galdutro13/NILC-CPP/issues/17), [#18](https://github.com/galdutro13/NILC-CPP/issues/18) e [#19](https://github.com/galdutro13/NILC-CPP/issues/19) separa a validação linguística da comparação de programas. Os arquivos de texto e as anotações individuais ficam fora do repositório.
 
 ## Amostras e controles

@@ -12,10 +12,10 @@ from porttinari import align, read_trace, trace
 from pronouns import evaluate, gold, oblique, resources, uses
 
 MODES = ("reference", "meso", "inf", "inf+meso")
+DIGESTS = Path(__file__).with_name("ud19.sha256")
 
 
-def rows(root):
-    digests = Path(__file__).with_name("ud19.sha256")
+def rows(root, digests=DIGESTS):
     for line in digests.read_text().splitlines():
         digest, rel = line.split()
         file = root / rel
@@ -61,8 +61,8 @@ def rows(root):
             }
 
 
-def prepare(args):
-    panel = list(rows(args.ud))
+def prepare(args, digests=DIGESTS):
+    panel = list(rows(args.ud, digests))
     args.out.mkdir(exist_ok=False)
     source = args.out / "panel.parquet"
     pq.write_table(

@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 
@@ -15,6 +16,7 @@ import attribution
 import availability
 import boundaries
 import external_checks
+import extra_ud
 import language
 import matrix
 import panel
@@ -95,11 +97,47 @@ class Study(unittest.TestCase):
         self.assertEqual(counts["automatic"], counts["fixed"])
         for k in ["meso_added_positive", "subject_removed", "inf_removed"]:
             self.assertEqual(counts["automatic"][k], 1)
+        sample = {"tokens": rows, "sid": "s", "doc": "d"}
+        events = Counter()
+        extra_ud.inspect_tokens(sample, tagged, set(), events)
+        self.assertEqual(events, Counter(add_positive=1, remove_negative=1))
+        scores = {
+            m: pronouns.evaluate([sample], {"s": tagged}, set(), m, False)
+            for m in extra_ud.MODES
+        }
+        extra_ud.reconcile_tokens(events, scores)
+        scores["inf+meso"]["all"]["tp"] = 0
+        with self.assertRaises(ValueError):
+            extra_ud.reconcile_tokens(events, scores)
         pron[7] = "expl"
         external_checks.rare({"tokens": rows}, tagged, set(), counts)
         self.assertEqual(counts["fixed"]["meso_added_positive"], 1)
         self.assertEqual(counts["automatic"]["meso_added_unclear"], 1)
         self.assertEqual(counts["fixed"]["subject_head"], 2)
+
+    def test_cintil_clitic_is_not_a_surface_edit(self):
+        verb = ["1", "dará", "_", "VERB", "_", "Tense=Fut", "0", "root"]
+        pron = ["2", "-lhe", "_", "PRON", "_", "PronType=Prs", "1", "iobj"]
+        odd = ["3", "-lhe_", "_", "PRON", "_", "PronType=Prs", "1", "iobj"]
+        source = [
+            ("dar-lhe-á", [verb, pron]),
+            ("-lhe", [pron]),
+            ("foo-lhe_", [verb, odd]),
+        ]
+        rows, converted, unresolved = extra_ud.cintil_rows(source)
+        self.assertEqual((converted, unresolved), (1, 1))
+        self.assertEqual(rows[0][0], source[0][0])
+        self.assertEqual(rows[1:], source[1:])
+        self.assertTrue(external_checks.meso_form(*rows[0]))
+        self.assertFalse(external_checks.meso_form(*source[0]))
+        self.assertEqual(pron[1], "-lhe")
+
+    def test_extra_ud_respects_unknowns(self):
+        nan = float("nan")
+        ref = pa.array([None, nan, 0.0])
+        self.assertTrue(extra_ud.columns_equal(ref, pa.array([None, nan, -0.0])))
+        self.assertFalse(extra_ud.columns_equal(ref, pa.array([nan, None, 0.0])))
+        self.assertFalse(extra_ud.columns_equal(ref, pa.array([None, nan, 0.00001])))
 
     def test_passive_infinitive(self):
         tokens = [
