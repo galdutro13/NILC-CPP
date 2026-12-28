@@ -174,3 +174,22 @@ A definição de cada grupo independe das respostas de R. `inside` inclui as 40 
 Os intervalos de `ar`, `br` e `net` são os percentis 2,5 e 97,5 de 2.000 réplicas pareadas do desenho amostral, semente 20261227, mantendo as frações de amostragem de cada estrato. A razão ponderada é recalculada sobre os pares disponíveis em cada réplica. `net` é a diferença de concordância B menos A. Omitimos os intervalos para subconjuntos definidos por alterações de valor, réplicas constantes ou denominadores que se anulam. A incerteza por indisponibilidade é reportada em `limits.csv`, separada da incerteza amostral.
 
 Em `reference-groups.csv`, repetimos o cálculo nos grupos de gênero, fonte, faixa e combinações com ao menos cinco documentos. As três taxas `ar`, `br` e `net` usam todas as células triplamente válidas, ponderadas por documento. As correspondentes colunas `complete_*` restringem a comparação aos documentos com todas as métricas do perfil válidas nas três versões. Suprimimos taxas com menos de cinco documentos contribuintes. `cell_coverage` é a proporção ponderada de células comparáveis no grupo e `p_complete` a de documentos integralmente válidos. Um documento com respostas parciais pode entrar só no primeiro conjunto. Não reatribuímos os pesos de grupos sem cobertura.
+
+### Reexecução após ajustes de fronteiras numéricas
+
+Os arquivos principais de B permanecem os de `22a1704`. As mudanças de [arredondamento nas #5, #6](CONTROLES.md#fronteiras-de-publicação-das-5-e-6) e [#7](CONTROLES.md#fronteiras-nas-predições-psicolinguísticas-da-7) exigiram uma nova execução dos dois perfis sobre os mesmos 1.200 documentos. Em cada revisão, os 174.000 valores em `core` e 182.400 em `full` conservaram o resultado e o estado de cada célula. Os 3.600 campos `lx_max_tokens`, `lx_omitted` e `lx_trees` e os diagnósticos de falha também coincidiram. Todos os seis arquivos Parquet de cada repetição foram idênticos aos respectivos originais, inclusive os arquivos de textos extremos.
+
+| Revisão | Mudança de cálculo desde a conferência anterior | Resultados do Carolina em desacordo | Registro |
+| --- | --- | ---: | --- |
+| [f1c08b9](https://github.com/galdutro13/NILC-CPP/commit/f1c08b9dd7bf8649d5d80ad5416d4909ae4a9caa) | Tipo numérico usado para publicar as estatísticas morfossintáticas | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-f1c08b9.json) |
+| [96b2be6](https://github.com/galdutro13/NILC-CPP/commit/96b2be6bb7e4dba94a945152cf5938bf66cfe719) | Publicação das médias e desvios psicolinguísticos | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-96b2be6.json) |
+
+Por isso, as tabelas de impacto referentes a B também descrevem o resultado de `96b2be6` neste painel. Fora da amostra há diferenças reproduzidas nos controles dirigidos. A identidade de arquivos depende também do ambiente de gravação. O [verificador](../tools/validation/revalidate.py) compara esquema, ordem, IDs, valores e estados mesmo se a codificação física do Parquet variar.
+
+```bash
+# Um executável por revisão e um diretório novo para cada conferência.
+python "$V/revalidate.py" "$W" "$CLI_F1C08B9" "$BM" "$W/analysis/revalidate-f1c08b9" \
+  "$(git rev-parse f1c08b9)"
+python "$V/revalidate.py" "$W" "$CLI_96B2BE6" "$BM" "$W/analysis/revalidate-96b2be6" \
+  "$(git rev-parse 96b2be6)"
+```
