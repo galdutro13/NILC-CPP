@@ -28,6 +28,8 @@ A [tabela de alterações](../tests/official_changes.csv) reúne 402 pares de do
 
 O [leitor dos controles](../tests/official.py) identifica a referência histórica ou corrigida pela impressão digital das 1.824 observações e verifica os textos e IDs. Ele reconstrói as três tabelas e exige os três hashes. A comparação da CLI usa **todos** os campos de B. Não há exceções por coluna. O arquivo `official.ref` permanece intacto.
 
+O [controle de separadores](../reports/validation/SEPARADORES.md) acrescenta 365 entradas dirigidas às #27 e #28. Documenta o limite de equivalência em U+180E e verifica sua incidência no quadro completo de amostragem.
+
 ## Execução
 
 Com `D` apontando para a pasta de trabalho que contém `data/official.parquet`, `data/official.ref`, `state` e `models`, defina `NILC_CLI` como o caminho absoluto do executável candidato. Use o Python com NumPy e PyArrow 21.
