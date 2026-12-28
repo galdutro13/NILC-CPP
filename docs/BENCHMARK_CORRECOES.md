@@ -170,3 +170,15 @@ python tools/validation/check_performance.py "$P/report"
 O verificador compara os hashes com o manifesto, recompõe a ordem dos pares pelo relógio, confronta as taxas com o volume e os tempos e recalcula a carga externa, as medianas e os intervalos a partir das repetições. Também confere os vereditos, os maiores picos e cada ponto de aceleração e eficiência com base em uma thread. A tolerância relativa de 10⁻¹² cobre apenas as operações de ponto flutuante nas estatísticas de desempenho. As saídas linguísticas usam igualdade estrita.
 
 A conferência dos CSV pode detectar incoerências aritméticas mesmo quando seus hashes são atualizados. Ela não autentica a coleta, os descartes, as saídas dos programas nem a identidade da máquina. Essa verificação depende dos recibos privados e do procedimento completo acima. Para exercitar falhas de integridade e de cálculo com dados sintéticos, execute `python tests/paired_study.py`.
+
+## Conferir o trabalho processado
+
+O [inventário dos painéis](../reports/validation/performance/workload.csv) distingue os parágrafos de entrada (`paragraphs`) dos contados por cada implementação (`A_paragraphs`, `B_paragraphs`). Registra também caracteres, bytes UTF-8, palavras, sentenças, árvores concluídas ou omitidas, documentos com análise incompleta e diferenças das saídas por perfil. Os totais por versão vêm de `full`. As métricas comuns foram verificadas em `core`.
+
+Para refazer a tabela, salve os selos das duas condições com recursos compartilhados em `$P/seals/shared-bench.sha` e `$P/seals/shared-bench-long.sha` e use o [programa de conferência](../tools/validation/workload.py). Sem `--shared`, são verificados apenas os quatro painéis com os recursos de cada versão.
+
+```bash
+python tools/validation/workload.py "$W/data" "$P" "$P/workload.csv" --shared
+```
+
+O programa rejeita painéis sobrepostos entre as duas reservas, valida a partição do painel proporcional, confere o trabalho de B ao trocar os recursos de A e exige que os totais dos dois subconjuntos reconstruam os totais do painel pai. Com produtos diferentes, o total de trabalho pode mudar. A aceleração é calculada dentro da mesma versão e a vazão entre versões usa a mesma entrada.

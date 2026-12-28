@@ -22,9 +22,37 @@ import resources
 import signature
 import subset
 import timing
+import workload
 
 
 class Bench(unittest.TestCase):
+    def test_workload_partition(self):
+        data = {
+            "bench": ({"x", "y"}, {"n": 2, "B_words": 17, "input_sha256": "h"}),
+            "bench-ordinary": ({"x"}, {"n": 1, "B_words": 13}),
+            "bench-tail": ({"y"}, {"n": 1, "B_words": 4}),
+            "bench-long": ({"z"}, {"n": 1, "B_words": 30, "input_sha256": "long"}),
+        }
+        for name in ("bench", "bench-long"):
+            ids, row = data[name]
+            data["shared-" + name] = (ids, row.copy())
+        with patch.object(workload, "describe", side_effect=lambda _, __, k: data[k]):
+            self.assertEqual(len(workload.inventory(None, None, True)), 6)
+            for name, change in (
+                ("bench-long", ({"x"}, data["bench-long"][1])),
+                ("bench-tail", ({"x"}, data["bench-tail"][1])),
+                ("bench-tail", ({"y"}, {"n": 1, "B_words": 5})),
+                ("shared-bench", ({"x", "y"}, {**data["bench"][1], "B_words": 16})),
+            ):
+                with self.subTest(name=name), patch.dict(data, {name: change}):
+                    self.assertRaises(
+                        ValueError,
+                        workload.inventory,
+                        None,
+                        None,
+                        name.startswith("shared-"),
+                    )
+
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
