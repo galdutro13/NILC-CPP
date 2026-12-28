@@ -197,3 +197,19 @@ python "$V/revalidate.py" "$W" "$CLI_96B2BE6" "$BM" "$W/analysis/revalidate-96b2
 ### Percurso de uma célula
 
 Em [`sequences.csv`](../reports/validation/carolina/issues/sequences.csv), `15>3>4` indica que a célula teve mudanças observadas nas etapas #15, #3 e #4, nessa ordem e somente nessas etapas. `changed` compara os extremos A e B. `cells` conta documentos da amostra e `proportion` estima a fração correspondente na população, usando o conjunto dos documentos como denominador de cada métrica. Sequências diferentes para a mesma métrica são mutuamente exclusivas. A [análise por issue](../reports/validation/ATRIBUICAO.md) explica como as transições se relacionam com a estimativa global.
+
+## Conferir as colunas associadas a cada issue
+
+É possível reconstruir as contagens finais por issue usando apenas as tabelas agregadas da mesma campanha. `T` aponta para a pasta das tabelas, com `python/agreement.csv` e `issues/{issues,transitions}.csv`. Use um caminho de saída novo.
+
+```bash
+python tools/validation/issue_scopes.py "$T" "$W/analysis/issue-scopes.csv"
+```
+
+As colunas de interesse seguem a lista de dependências da [trajetória](../tools/validation/trajectory.py). A #5 restringe a comparação às três estatísticas de densidade, um subconjunto das 18 da #6. A #14 inclui as duas frequências afetáveis pela escolha de ID no Python, mesmo que a implementação em C++ deva preservar a saída anterior. As #25 e #26 precedem todo o processamento e por isso abrangem o perfil inteiro. As #32 e #33 tratam da infraestrutura e ficam fora desta contagem.
+
+- `documents`, `p_mean`, `columns_changed` e `events` referem-se à mudança imediatamente observável na etapa, na ordem de integração. Uma coluna pode ser relevante sem registrar mudança na amostra.
+- `metrics` e `n_columns` definem o conjunto de interesse. `all_valid` conta células numéricas comuns a A, B e R. `not_triple` conta as demais. `all_valid_ar_equal` e `all_valid_br_equal` são os acertos das versões inicial e final diante de R nessa mesma base. `weighted_ar` e `weighted_br` usam os pesos amostrais.
+- `policy_*` separa discordâncias finais explicadas por decisões aprovadas, inclusive a combinação de #15 e #19. `control_equal` verifica se aplicar as escolhas de R no controle do C++ reproduz o Python. `br_unexplained` precisa ser zero para concluir a verificação.
+
+Várias issues compartilham métricas. Não some as linhas. A mudança total de concordância pode envolver outras etapas e não estima o efeito causal de uma correção isolada.

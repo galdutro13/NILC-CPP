@@ -17,6 +17,7 @@ import availability
 import boundaries
 import external_checks
 import extra_ud
+import issue_scopes
 import language
 import matrix
 import panel
@@ -28,6 +29,21 @@ import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_issue_scopes(self):
+        columns = issue_scopes.scopes()
+        self.assertEqual(set(columns), set(range(1, 32)))
+        self.assertEqual(
+            columns[5],
+            {"content_word_" + k for k in ("min", "max", "standard_deviation")},
+        )
+        self.assertTrue(columns[5] < columns[6])
+        self.assertEqual(len(columns[6]), 18)
+        self.assertEqual(columns[14], {"cw_freq", "min_cw_freq"})
+        self.assertEqual(trajectory.ALLOWED["14"], set())
+        self.assertEqual(columns[25], set(panel.FULL))
+        self.assertEqual(columns[25], columns[26])
+        self.assertEqual(columns[31] - columns[30], {"dep_distance"})
+
     def test_domain_reference_completeness(self):
         valid = np.ones((6, 2), dtype=bool)
         valid[0, 0] = False
