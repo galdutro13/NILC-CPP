@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <fcntl.h>
 #include <fstream>
+#include <iterator>
 #include <json-c/json.h>
 #include <sstream>
 #include <sys/mman.h>
@@ -254,7 +255,7 @@ struct Data {
         row.stem = id;
       constexpr array<string_view, 5> tags = {"V", "N", "A", "ADV", "N+Pr"};
       auto j = find(tags.begin(), tags.end(), pos) - tags.begin();
-      if (j == tags.size() || (chosen != "1" && chosen != "0"))
+      if (j == ssize(tags) || (chosen != "1" && chosen != "0"))
         throw runtime_error("invalid DELAF class or selection");
       if (chosen == "1") {
         if (row.lemmas[j])

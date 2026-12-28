@@ -133,7 +133,7 @@ struct LX {
       }
       f.end();
     }
-    f.require(in.eof() && !in.bad() && states == size(names) &&
+    f.require(in.eof() && !in.bad() && states == ssize(names) &&
               nwords == vocab && names[0] == "ROOT" && words.contains("UNK") &&
               !terms[words.at("UNK")].empty() && words.contains(".$.") &&
               nb == 902 && nu == 122 && nf == 150975 && nt == 11182 &&
