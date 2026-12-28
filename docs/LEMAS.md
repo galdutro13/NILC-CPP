@@ -46,3 +46,33 @@ Comparada à regra binária, a frequência ganhou 260 ocorrências e perdeu 10. 
 O ganho médio não resolve a leitura contextual de “foi” e “foram”. A escolha de “ser” errou oito e dois usos de “ir”, respectivamente. O estudo mede o efeito em material jornalístico, sem assegurar a mesma qualidade em outros gêneros. A seleção não resolve o sentido entre homógrafos com o mesmo lema.
 
 Ambas as políticas geraram índices de 355.846.057 bytes na revisão desta mudança em macOS ARM64. A escolha ocorre na exportação. Os dois caminhos usam o mesmo número de consultas à tabela durante a análise. Os ensaios iniciais de dois pares em 32 textos foram exploratórios. A comparação de desempenho da revisão completa requer o protocolo pareado.
+
+## Transferência das 25 preferências para outras bases
+
+Recalculamos os vencedores com **somente o treino já separado** do Porttinari e conferimos as 25 linhas, byte a byte, contra `tools/lemma-choices.tsv`. Nenhuma escolha foi aprendida nos novos textos. Usamos todas as partições de [Bosque](https://universaldependencies.org/treebanks/pt_bosque/index.html) e [PetroGold](https://universaldependencies.org/treebanks/pt_petrogold/index.html) da UD 2.19. Nenhuma das 18.303 sentenças coincidiu integralmente, em minúsculas e normalizando espaços, com o treino filtrado. Não é possível excluir semelhanças parciais de texto ou de vocabulário entre coleções.
+
+Os [resultados por base](../reports/validation/external.json) mantêm separados o jornalismo brasileiro (CF), os textos acadêmicos brasileiros de petróleo e gás e o jornalismo de Portugal (CP). A condição de ambiguidade exige que a classe da UD tenha mais de um lema no DELAF e inclua a resposta anotada. Para as etiquetas automáticas, usamos apenas posições alinhadas. Uma etiqueta incorreta continua sendo um erro possível nesse recorte. A coluna de ganho mede a diferença em pontos percentuais de acerto, com o mesmo bootstrap pareado por documento do teste original.
+
+| Base e classe | Ocorrências ambíguas | Acertos binários | Acertos com preferências | Ganho e IC 95% em pontos percentuais | Ganhas / perdidas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CF, UD | 870 | 262 | 751 | 56,21 [52,40 a 60,00] | 507 / 18 |
+| CF, automática | 869 | 255 | 741 | 55,93 [52,12 a 59,70] | 504 / 18 |
+| PetroGold, UD | 2.616 | 342 | 2.419 | 79,40 [74,65 a 83,94] | 2.079 / 2 |
+| PetroGold, automática | 2.612 | 336 | 2.409 | 79,36 [74,62 a 83,93] | 2.075 / 2 |
+| CP, UD | 1.334 | 386 | 1.116 | 54,72 [51,30 a 58,04] | 776 / 46 |
+| CP, automática | 1.334 | 381 | 1.102 | 54,05 [50,59 a 57,38] | 767 / 46 |
+
+**Limite de generalização.** Todas as 20 perdas automáticas entre as ambiguidades das duas bases brasileiras e 40 das 46 de CP envolveram “foi” ou “foram”. A preferência de “ser” sacrifica usos de “ir”. Os ganhos diminuem quando a população inclui também palavras sem ambiguidade ou sem cobertura. Nas posições elegíveis alinhadas com etiquetas automáticas, foram +1,23 ponto percentual em 39.851 ocorrências no CF, +1,76 em 117.591 no PetroGold e +1,12 em 64.500 no CP. Nessas mesmas populações, dando o mesmo peso a cada par forma/classe, os ganhos ficaram entre 0,057 e 0,114 ponto percentual. Um ganho grande por ocorrência entre palavras ambíguas pode, portanto, vir de poucas formas recorrentes.
+
+O PetroGold tem apenas 19 documentos no recorte. As taxas são condicionais às anotações e à cobertura dessas bases. Nenhuma delas deve ser usada como estimativa de acerto para todo o Carolina. A [análise da #17](PRONOMES.md#construções-raras-e-função-sintática) usa os mesmos dados sem ajustar o extrator.
+
+### Reprodução externa
+
+Primeiro produza `panel.parquet` e `panel.trace` com o [procedimento das bases externas](PRONOMES.md#validação-externa-das-variantes-de-oblíquos). `UD` e `UD19` são as pastas do Porttinari e da distribuição externa. `ANTERIOR` e `BM` são os modelos congelados A e B. O controle verifica hashes dos arquivos de anotação e dos recursos e confere textos, ordem e contagem.
+
+```bash
+python tools/validation/external_checks.py "$UD" "$UD19" "$ANTERIOR" "$BM" \
+  "$PAINEL/externo" "$PAINEL/external.json"
+cmp "$PAINEL/external.json" reports/validation/external.json
+python tests/study.py
+```

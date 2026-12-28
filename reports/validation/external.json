@@ -1,0 +1,332 @@
+{
+  "lemma": {
+    "Bosque.CF": {
+      "ambiguous_automatic": {
+        "binary": {
+          "accuracy": 0.293441,
+          "correct": 255,
+          "macro": 0.469554
+        },
+        "documents": 519,
+        "forms": 111,
+        "frequency": {
+          "accuracy": 0.852704,
+          "correct": 741,
+          "macro": 0.602253
+        },
+        "gained": 504,
+        "lost": 18,
+        "lost_foi_foram": 18,
+        "n": 869,
+        "net_gain_ci": [
+          0.521224,
+          0.597001
+        ]
+      },
+      "ambiguous_manual": {
+        "binary": {
+          "accuracy": 0.301149,
+          "correct": 262,
+          "macro": 0.514599
+        },
+        "documents": 519,
+        "forms": 111,
+        "frequency": {
+          "accuracy": 0.863218,
+          "correct": 751,
+          "macro": 0.656572
+        },
+        "gained": 507,
+        "lost": 18,
+        "lost_foi_foram": 18,
+        "n": 870,
+        "net_gain_ci": [
+          0.524025,
+          0.6
+        ]
+      },
+      "counts": {
+        "multiword_tokens": 5847,
+        "no_class": 2831,
+        "no_correct_candidate": 538,
+        "no_entry": 3366,
+        "total": 40026,
+        "unaligned": 175,
+        "wrong_tag_or_mapping": 2870
+      },
+      "eligible_automatic": {
+        "binary": {
+          "accuracy": 0.849314,
+          "correct": 33846,
+          "macro": 0.778202
+        },
+        "documents": 983,
+        "forms": 13906,
+        "frequency": {
+          "accuracy": 0.861584,
+          "correct": 34335,
+          "macro": 0.779339
+        },
+        "gained": 507,
+        "lost": 18,
+        "lost_foi_foram": 18,
+        "n": 39851
+      },
+      "eligible_manual": {
+        "binary": {
+          "accuracy": 0.859566,
+          "correct": 34405,
+          "macro": 0.786443
+        },
+        "documents": 983,
+        "forms": 13985,
+        "frequency": {
+          "accuracy": 0.871783,
+          "correct": 34894,
+          "macro": 0.78757
+        },
+        "gained": 507,
+        "lost": 18,
+        "lost_foi_foram": 18,
+        "n": 40026
+      },
+      "excluded_train": 0,
+      "n_sentences": 4207
+    },
+    "Bosque.CP": {
+      "ambiguous_automatic": {
+        "binary": {
+          "accuracy": 0.285607,
+          "correct": 381,
+          "macro": 0.529216
+        },
+        "documents": 622,
+        "forms": 139,
+        "frequency": {
+          "accuracy": 0.826087,
+          "correct": 1102,
+          "macro": 0.607192
+        },
+        "gained": 767,
+        "lost": 46,
+        "lost_foi_foram": 40,
+        "n": 1334,
+        "net_gain_ci": [
+          0.505944,
+          0.573795
+        ]
+      },
+      "ambiguous_manual": {
+        "binary": {
+          "accuracy": 0.289355,
+          "correct": 386,
+          "macro": 0.544684
+        },
+        "documents": 622,
+        "forms": 139,
+        "frequency": {
+          "accuracy": 0.836582,
+          "correct": 1116,
+          "macro": 0.630856
+        },
+        "gained": 776,
+        "lost": 46,
+        "lost_foi_foram": 40,
+        "n": 1334,
+        "net_gain_ci": [
+          0.512952,
+          0.580374
+        ]
+      },
+      "counts": {
+        "multiword_tokens": 11021,
+        "no_class": 4735,
+        "no_correct_candidate": 774,
+        "no_entry": 6936,
+        "total": 64806,
+        "unaligned": 306,
+        "wrong_tag_or_mapping": 5827
+      },
+      "eligible_automatic": {
+        "binary": {
+          "accuracy": 0.82493,
+          "correct": 53208,
+          "macro": 0.728056
+        },
+        "documents": 978,
+        "forms": 19203,
+        "frequency": {
+          "accuracy": 0.836155,
+          "correct": 53932,
+          "macro": 0.728626
+        },
+        "gained": 770,
+        "lost": 46,
+        "lost_foi_foram": 40,
+        "n": 64500
+      },
+      "eligible_manual": {
+        "binary": {
+          "accuracy": 0.83625,
+          "correct": 54194,
+          "macro": 0.738148
+        },
+        "documents": 978,
+        "forms": 19367,
+        "frequency": {
+          "accuracy": 0.847514,
+          "correct": 54924,
+          "macro": 0.738766
+        },
+        "gained": 776,
+        "lost": 46,
+        "lost_foi_foram": 40,
+        "n": 64806
+      },
+      "excluded_train": 0,
+      "n_sentences": 5150
+    },
+    "PetroGold": {
+      "ambiguous_automatic": {
+        "binary": {
+          "accuracy": 0.128637,
+          "correct": 336,
+          "macro": 0.370521
+        },
+        "documents": 19,
+        "forms": 91,
+        "frequency": {
+          "accuracy": 0.922282,
+          "correct": 2409,
+          "macro": 0.535008
+        },
+        "gained": 2075,
+        "lost": 2,
+        "lost_foi_foram": 2,
+        "n": 2612,
+        "net_gain_ci": [
+          0.746167,
+          0.839293
+        ]
+      },
+      "ambiguous_manual": {
+        "binary": {
+          "accuracy": 0.130734,
+          "correct": 342,
+          "macro": 0.412538
+        },
+        "documents": 19,
+        "forms": 91,
+        "frequency": {
+          "accuracy": 0.924694,
+          "correct": 2419,
+          "macro": 0.577318
+        },
+        "gained": 2079,
+        "lost": 2,
+        "lost_foi_foram": 2,
+        "n": 2616,
+        "net_gain_ci": [
+          0.746519,
+          0.83937
+        ]
+      },
+      "counts": {
+        "multiword_tokens": 18272,
+        "no_class": 5045,
+        "no_correct_candidate": 1047,
+        "no_entry": 13064,
+        "total": 118862,
+        "unaligned": 1271,
+        "wrong_tag_or_mapping": 10035
+      },
+      "eligible_automatic": {
+        "binary": {
+          "accuracy": 0.838695,
+          "correct": 98623,
+          "macro": 0.695286
+        },
+        "documents": 19,
+        "forms": 14487,
+        "frequency": {
+          "accuracy": 0.856341,
+          "correct": 100698,
+          "macro": 0.696332
+        },
+        "gained": 2077,
+        "lost": 2,
+        "lost_foi_foram": 2,
+        "n": 117591
+      },
+      "eligible_manual": {
+        "binary": {
+          "accuracy": 0.845914,
+          "correct": 100547,
+          "macro": 0.691199
+        },
+        "documents": 19,
+        "forms": 14860,
+        "frequency": {
+          "accuracy": 0.863388,
+          "correct": 102624,
+          "macro": 0.692208
+        },
+        "gained": 2079,
+        "lost": 2,
+        "lost_foi_foram": 2,
+        "n": 118862
+      },
+      "excluded_train": 0,
+      "n_sentences": 8946
+    }
+  },
+  "rare": {
+    "Bosque.CF": {
+      "automatic": {
+        "inf_removed": 0,
+        "meso_added": 0
+      },
+      "fixed": {
+        "inf_removed": 0,
+        "meso_added": 0
+      }
+    },
+    "Bosque.CP": {
+      "automatic": {
+        "inf_removed": 0,
+        "meso_added": 14,
+        "meso_added_unclear": 14,
+        "meso_candidates": 18,
+        "meso_positive": 1,
+        "meso_unclear": 17
+      },
+      "fixed": {
+        "inf_removed": 0,
+        "meso_added": 17,
+        "meso_added_positive": 1,
+        "meso_added_unclear": 16,
+        "meso_candidates": 18,
+        "meso_positive": 1,
+        "meso_unclear": 17
+      }
+    },
+    "PetroGold": {
+      "automatic": {
+        "inf_removed": 1,
+        "meso_added": 0,
+        "subject_auxiliary": 1,
+        "subject_candidates": 1,
+        "subject_detected_by_base": 1,
+        "subject_removed": 1
+      },
+      "fixed": {
+        "inf_removed": 0,
+        "meso_added": 0,
+        "subject_auxiliary": 1,
+        "subject_candidates": 1,
+        "subject_detected_by_base": 1,
+        "subject_removed": 0
+      }
+    }
+  }
+}

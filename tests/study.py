@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation")
 import attribution
 import availability
 import boundaries
+import external_checks
 import language
 import matrix
 import panel
@@ -23,6 +25,91 @@ import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_rare_forms_and_functions(self):
+        pron = ["2", "lhe", "_", "PRON", "_", "PronType=Prs", "1", "iobj"]
+        verb = ["1", "dará", "_", "VERB", "_", "Tense=Fut", "0", "root"]
+        self.assertTrue(external_checks.meso_form("dar-lhe-á", [verb, pron]))
+        self.assertFalse(external_checks.meso_form("dar-lhe", [verb, pron]))
+        self.assertFalse(external_checks.meso_form("dar-me-á", [verb, pron]))
+        past = verb.copy()
+        past[5] = "Tense=Past"
+        self.assertFalse(external_checks.meso_form("dar-lhe-á", [past, pron]))
+        prep = ["3", "de", "_", "ADP", "_", "_", "5", "mark"]
+        subj = ["4", "ele", "_", "PRON", "_", "PronType=Prs", "5", "nsubj"]
+        inf = ["5", "sair", "_", "VERB", "_", "VerbForm=Inf", "1", "advcl"]
+        rows = [
+            ("dar-lhe-á", [verb, pron]),
+            ("de", [prep]),
+            ("ele", [subj]),
+            ("sair", [inf]),
+        ]
+        tagged = [
+            [("dar-lhe-á", "V"), ("de", "PREP"), ("ele", "PROPESS"), ("sair", "V")]
+        ]
+        counts = defaultdict(Counter)
+        external_checks.rare({"tokens": rows}, tagged, set(), counts)
+        self.assertEqual(counts["automatic"], counts["fixed"])
+        for k in ["meso_added_positive", "subject_removed", "inf_removed"]:
+            self.assertEqual(counts["automatic"][k], 1)
+        pron[7] = "expl"
+        external_checks.rare({"tokens": rows}, tagged, set(), counts)
+        self.assertEqual(counts["fixed"]["meso_added_positive"], 1)
+        self.assertEqual(counts["automatic"]["meso_added_unclear"], 1)
+        self.assertEqual(counts["fixed"]["subject_head"], 2)
+
+    def test_passive_infinitive(self):
+        tokens = [
+            ("de", [["1", "de", "_", "ADP", "_", "_", "4", "mark"]]),
+            (
+                "elas",
+                [["2", "elas", "_", "PRON", "_", "PronType=Prs", "4", "nsubj:pass"]],
+            ),
+            (
+                "serem",
+                [["3", "serem", "_", "AUX", "_", "VerbForm=Inf", "4", "aux:pass"]],
+            ),
+            (
+                "vistas",
+                [["4", "vistas", "_", "VERB", "_", "VerbForm=Part", "0", "root"]],
+            ),
+        ]
+        auto = [
+            [("de", "PREP"), ("elas", "PROPESS"), ("serem", "V"), ("vistas", "PCP")]
+        ]
+        c = defaultdict(Counter)
+        external_checks.rare({"tokens": tokens}, auto, set(), c)
+        self.assertEqual(c["automatic"]["subject_auxiliary"], 1)
+        self.assertEqual(c["automatic"]["subject_removed"], 1)
+        self.assertEqual(c["fixed"]["subject_auxiliary"], 1)
+        self.assertEqual(c["fixed"]["subject_removed"], 0)
+
+    def test_external_lemma_pairing(self):
+        base = {
+            "form": "foi",
+            "tag": "V",
+            "choices": 2,
+            "candidate": True,
+            "doc": "a",
+            "aligned": True,
+            "binary": True,
+            "frequency": False,
+            "binary_auto": True,
+            "frequency_auto": False,
+        }
+        data = [
+            base,
+            dict(base, aligned=False, binary=False, frequency=True),
+            dict(base, candidate=False, frequency=True, frequency_auto=True),
+        ]
+        result = external_checks.compare(data)
+        manual = result["ambiguous_manual"]
+        self.assertEqual((manual["gained"], manual["lost"]), (1, 1))
+        self.assertIsNone(manual["net_gain_ci"])
+        automatic = result["ambiguous_automatic"]
+        self.assertEqual(automatic["n"], 1)
+        self.assertEqual(automatic["lost_foi_foram"], 1)
+        self.assertEqual(result["eligible_automatic"]["n"], 2)
+
     def test_nominal_pair_errors(self):
         def instance(sid, pos, dep, nxt, upos):
             tokens = [
