@@ -65,6 +65,8 @@ Conferimos o cálculo por [enumeração de todas as amostras de uma população 
 
 ## Comprimento, gênero e fonte
 
+O corte de cinco documentos por grupo serve para a divulgação das tabelas. As quatro faixas de comprimento e as 15 fontes cobrem a amostra inteira. Os 24 grupos publicados por gênero somam 1.122 textos, com peso para 436.578 documentos do universo. Os 27 cruzamentos de gênero com fonte somam 1.113 textos, equivalentes a 436.354 documentos. Ao acrescentar a faixa de comprimento, ficam 15 grupos com 986 textos e peso de 424.536. Os grupos menores continuam nas estimativas gerais. As tabelas por gênero e por cruzamento não permitem reconstruir sozinhas o total de 436.992.
+
 | Caracteres Unicode | n | Média de colunas alteradas em `full` | % que mudam em Dale–Chall | % em oblíquos | % em `lsa_all_std` |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Até 213 | 341 | 13,35 | 76,40 | 3,61 | 1,59 |
@@ -102,3 +104,9 @@ Os intervalos são pontuais, exploratórios, com estratificação e correção d
 | [Cenários de ponderação](carolina/sensitivity.csv) | Cada métrica representa a incidência. As linhas finais resumem os perfis. |
 | [Grupos](carolina/groups.csv) e [métricas por grupo](carolina/group-metrics.csv) | Ao menos cinco observações por grupo. Faixas de 0 a 3, em ordem crescente. As colunas `br_*` relativas à referência Python são omitidas aqui. |
 | [Contrastes](carolina/contrasts.csv) | `a` e `b` designam grupos. `difference` é o segundo menos o primeiro. Para métricas compara proporções e para perfis compara contagens médias. |
+
+## Conferência sem acesso aos textos
+
+Na raiz, execute `python3 tools/validation/check_carolina.py`. A [verificação](../../tools/validation/check_carolina.py) reconstrói as 46.381 mudanças em `full` por métrica, família e sequência de intervenções. Confere as 55.529 ocorrências nas etapas, os denominadores dos pares de ordenação e as médias ponderadas por fonte e comprimento. Também verifica quais grupos entram nas tabelas publicadas.
+
+A margem de 10⁻¹¹ vale apenas para recompor agregados em ponto flutuante já gravados em CSV, por exemplo ao somar estimativas por grupo em outra ordem. As contagens são inteiras e a comparação original exige igualdade nas cinco casas. Conferir os totais públicos não substitui recalcular os resultados por documento com os [dados e procedimentos do estudo](../../docs/CAROLINA.md).
