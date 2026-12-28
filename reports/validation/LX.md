@@ -94,6 +94,12 @@ Em 751 sentenças o leitor alterou algum token. Retirou apenas marcas nas bordas
 
 A retirada de marcas nas bordas pode acompanhar os outros três tipos de operação. As categorias da tabela são mutuamente exclusivas.
 
+### Estrutura das 751 árvores
+
+O [teste de estruturas](../../tools/validation/lx_shapes.py) comparou a hierarquia, a ordem dos constituintes e os seus rótulos. O programa de teste do C++ recebeu as linhas de entrada antes e depois da separação pelo leitor Java. O adaptador de R recebeu a linha original em cada caso, como receberia do tokenizador geral. O controle foi feito antes de agregar os escores de cada documento. Esta comparação mantém o analisador C++ fixo para isolar o efeito de suas entradas.
+
+Das 751 sentenças expostas, 743 produziram árvores em R. A estrutura coincidiu em **256 de 743** com a entrada anterior e em **743 de 743** com a nova. Foram 487 ganhos de concordância e nenhuma perda. As oito linhas que ficaram sem tokens, verificadas separadamente, produziram `RuntimeError` em R. O [resumo da comparação](lx-shapes.json) identifica o JAR, a gramática e o binário. A estrutura coincidir com a de R demonstra fidelidade ao analisador de referência. A adequação linguística de uma análise individual ainda depende da comparação com uma árvore anotada.
+
 ### Como reproduzir o censo
 
 Use `PAINEIS` do [sorteio do Carolina](../../docs/CAROLINA.md#reprodução-local) e `PARSER_LX` apontando para o executável de teste `parser` de 6a15be2, compilado com os testes habilitados. O alvo `parser` recebe tokens já preparados. A verificação das contagens na biblioteca integrada é separada da comparação das estruturas nessa ferramenta.
