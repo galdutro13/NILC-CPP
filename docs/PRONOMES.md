@@ -155,3 +155,7 @@ A [auditoria das formas](../reports/validation/external.json) usa o mesmo alinha
 **Sujeito de infinitivo.** Para os pronomes do inventário após “de”, identificamos sujeitos anotados de infinitivo, incluindo a construção com auxiliar infinitivo ligado a outro predicado. O único exemplo das três bases foi uma passiva no PetroGold. Na UD o sujeito se liga ao particípio e o auxiliar no infinitivo recebe VAUX no mapeamento fixo. No etiquetador automático, o auxiliar recebeu V, satisfazendo o filtro experimental. O filtro corrigiu esse falso positivo apenas com a etiqueta automática. O [teste sintético](../tests/study.py) reproduz o contraste em “de elas serem vistas”.
 
 Verificamos posição por posição que a variante conjunta preserva as adições e exclusões das duas variantes isoladas. O resultado recomenda manter a equivalência com o NILC-Metrix por padrão. Faltam casos brasileiros com anotação funcional independente, incluindo verbos irregulares, passivas, pronomes reflexivos e sujeitos separados do infinitivo por outras palavras, antes de propor uma mudança simultânea nos dois projetos.
+
+### Efeito de classificações alternativas de “se”
+
+A [análise de sensibilidade pareada](../reports/validation/EXPLETIVOS.md) compara o padrão e as três variantes em 66.761 sentenças. Para cada ocorrência alinhada de “se” expletivo, atribui a mesma classificação aos sistemas comparados e determina os limites de precisão, revocação e F1. No PortJur, o efeito da extensão de mesóclise sobre o F1 pode mudar de sinal. Mantivemos ambas as extensões experimentais.

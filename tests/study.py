@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from collections import Counter, defaultdict
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -20,6 +21,7 @@ import extra_ud
 import issue_scopes
 import language
 import matrix
+import oblique_bounds
 import panel
 import pronouns
 import reference
@@ -29,6 +31,39 @@ import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_paired_expletive_bounds(self):
+        known = [(1, 1, 1), (1, 0, 1), (0, 1, 0), (0, 1, 1), (0, 1, 0)]
+
+        def evaluate_all(flags, labels):
+            sample = known + [
+                (u, v, y) for (u, v), y in zip(flags, labels, strict=True)
+            ]
+            stats = []
+            for j in (0, 1):
+                counts = Counter()
+                for item in sample:
+                    pronouns.point(item[j], item[2], counts)
+                stats.append(pronouns.scores(counts))
+            return stats
+
+        fixed = evaluate_all([], [])
+        # Each possible annotation is shared between the two detectors.
+        # Include both directions of disagreement and no unknowns at all.
+        for flags in (
+            [],
+            [(1, 1)],
+            [(1, 0), (0, 1)],
+            [(0, 0), (1, 0), (1, 1), (1, 1), (0, 1), (0, 1)],
+        ):
+            outcomes = [
+                evaluate_all(flags, y) for y in product((0, 1), repeat=len(flags))
+            ]
+            for key in ("precision", "recall", "f1"):
+                values = [b[key] - a[key] for a, b in outcomes]
+                lo, hi = oblique_bounds.interval(*fixed, Counter(flags), key)
+                self.assertAlmostEqual(lo, min(values), places=14)
+                self.assertAlmostEqual(hi, max(values), places=14)
+
     def test_issue_scopes(self):
         columns = issue_scopes.scopes()
         self.assertEqual(set(columns), set(range(1, 32)))
