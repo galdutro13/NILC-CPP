@@ -14,7 +14,8 @@ import pyarrow.parquet as pq
 from boundaries import sha
 from impact import prefixed, write
 from panel import CORE, FULL, LABELS, REV, draw, published, require, same
-from survey import Design
+from strata import contrasts, domains
+from survey import Design, effective_size
 from trajectory import STAGES
 
 ISSUES = [
@@ -183,6 +184,69 @@ def aggregate(meta, cells, chain, factors):
     return issue_rows, metrics, sensitivity(factors, weights)
 
 
+def by_domain(meta, cells, chain):
+    """Estimate exposure to each step, keeping the document as sampling unit."""
+    design = Design(meta)
+    uids = {r["uid"]: i for i, r in enumerate(meta)}
+    steps = {issue: i for i, issue in enumerate(ISSUES)}
+    totals = np.zeros((len(meta), len(ISSUES)), dtype=int)
+    visible = np.zeros_like(totals)
+    exclusive = np.zeros_like(totals)
+    for k, path in chain.items():
+        for event in path:
+            idx = uids[k[0]], steps[event["issue"]]
+            totals[idx] += 1
+            if cells[k]["changed"]:
+                visible[idx] += 1
+                exclusive[idx] += len(path) == 1
+
+    groups, differences = [], []
+    for header, idx in domains(meta):
+        w = np.zeros_like(design.w)
+        w[idx] = design.w[idx]
+        incidence = design.intervals(totals > 0, binary=True, weights=w)
+        for j, issue in enumerate(ISSUES):
+            groups.append(
+                dict(
+                    **header,
+                    issue=issue,
+                    n=len(idx),
+                    N=round(w.sum()),
+                    effective=effective_size(w),
+                    documents=int(np.count_nonzero(totals[idx, j])),
+                    **prefixed("p", incidence[j]),
+                    events=int(totals[idx, j].sum()),
+                    mean_events=float(np.average(totals[:, j], weights=w)),
+                    exclusive_final=int(exclusive[idx, j].sum()),
+                    shared_final=int((visible[idx, j] - exclusive[idx, j]).sum()),
+                    cancelled=int((totals[idx, j] - visible[idx, j]).sum()),
+                )
+            )
+    for header, wa, wb in contrasts(meta):
+        # Within either side, reweight to the pooled mass of common strata.
+        # Across sides the sampled strata are disjoint.
+        estimates = [
+            design.intervals(totals > 0, binary=True, weights=w) for w in (wa, wb)
+        ]
+        for issue, left, right in zip(ISSUES, *estimates, strict=True):
+            d = right["mean"] - left["mean"]
+            margin = None
+            if left["se"] is not None and right["se"] is not None:
+                margin = 1.95996398454 * np.hypot(left["se"], right["se"])
+            differences.append(
+                dict(
+                    **header,
+                    issue=issue,
+                    p_a=left["mean"],
+                    p_b=right["mean"],
+                    difference=d,
+                    lo=max(-1, d - margin) if margin is not None else None,
+                    hi=min(1, d + margin) if margin is not None else None,
+                )
+            )
+    return groups, differences
+
+
 def read(data, matrix, trajectory):
     meta = draw(data)
     receipt = json.loads((trajectory / "manifest.json").read_text())
@@ -226,6 +290,7 @@ def read(data, matrix, trajectory):
 def main(args):
     meta, cells, chain, factors = read(args.data, args.matrix, args.trajectory)
     issues, metrics, order = aggregate(meta, cells, chain, factors)
+    groups, differences = by_domain(meta, cells, chain)
     totals = Counter((len(path), cells[k]["changed"]) for k, path in chain.items())
     records = [
         {"steps": steps, "changed": changed, "cells": count}
@@ -241,6 +306,8 @@ def main(args):
         ("transitions", metrics),
         ("order", order),
         ("paths", records),
+        ("issue-domains", groups),
+        ("issue-contrasts", differences),
     ]:
         write(args.output / (name + ".csv"), rows)
     print(

@@ -425,6 +425,49 @@ class Study(unittest.TestCase):
         for bad in ([], [proof, proof], [dict(proof, both=0)]):
             self.assertRaises(ValueError, attribution.marginal, bad, chain)
 
+    def test_issue_domains(self):
+        rows, cells, events = [], {}, []
+        for source, count, N, hits in [("a", 40, 80, 10), ("b", 40, 240, 30)]:
+            for i in range(count):
+                uid = source + str(i)
+                rows.append(
+                    {
+                        "uid": uid,
+                        "genre": "g",
+                        "source": source,
+                        "band": 1,
+                        "n": count,
+                        "N": N,
+                        "weight": N / count,
+                    }
+                )
+                if i < hits:
+                    for metric in ("x", "y", "z"):
+                        end = {"x": 1, "y": 0, "z": 2}[metric]
+                        cells[uid, metric] = {"a": 0, "b": end, "changed": end != 0}
+                        r = {"document_id": uid, "metric": metric}
+                        events.append(dict(r, issue="25", before=0, after=1))
+                        if end != 1:
+                            events.append(dict(r, issue="26", before=1, after=end))
+        chain = attribution.paths(events, cells)
+        groups, diffs = attribution.by_domain(rows, cells, chain)
+        (g,) = [r for r in groups if r["level"] == "genre" and r["issue"] == "25"]
+        self.assertEqual(g["documents"], 40)
+        self.assertEqual(g["p_mean"], 0.625)
+        self.assertEqual(g["events"], 120)
+        self.assertEqual(g["mean_events"], 1.875)
+        for k in ("exclusive_final", "shared_final", "cancelled"):
+            self.assertEqual(g[k], 40)
+        self.assertEqual(len(diffs), len(attribution.ISSUES))
+        (d,) = [r for r in diffs if r["issue"] == "25"]
+        self.assertAlmostEqual(d["difference"], 0.5, places=14)
+        margin = 1.95996398454 * ((1 / 2 + 5 / 6) * 0.25 * 0.75 / 39) ** 0.5
+        self.assertAlmostEqual(d["lo"], 0.5 - margin)
+        self.assertAlmostEqual(d["hi"], 0.5 + margin)
+        self.assertTrue(
+            all(r["lo"] is None for r in diffs if r["issue"] not in {"25", "26"})
+        )
+
     def test_common_support(self):
         rows = []
         for source, n, N in [("a", 8, 24), ("b", 5, 100), ("unsupported", 2, 30)]:

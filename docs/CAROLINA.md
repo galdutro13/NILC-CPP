@@ -140,6 +140,9 @@ python "$V/reference_effects.py" "$W/data" "$W/analysis/matrix" \
   --domains "$W/analysis/availability/reference-groups.csv"
 python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
   "$W/analysis/trajectory" "$W/analysis/attribution"
+python "$V/tables.py" "$W/analysis/matrix" "$W/analysis/impact" \
+  "$W/analysis/strata" "$W/analysis/availability" "$W/tabelas" \
+  --attribution "$W/analysis/attribution"
 ```
 
 `--begin` e `--end` delimitam um intervalo de índices de base zero, com o final exclusivo. Uma nova passagem pode ter vários diretórios anteriores. A junção rejeita valores numéricos repetidos que discordem. Não preenche lacunas com resultados de B ou com zeros. Registra separadamente exceções, chamadas interrompidas, métricas não alcançadas e métricas não tentadas. Um resultado posterior válido pode substituir uma falha, que permanece no histórico. A confirmação de equivalência exige valores publicados idênticos, sem novo arredondamento. Mesmo com uma diferença metodológica prevista, exige-se um controle específico que recupere R naquela célula. A matriz mantém as divergências brutas visíveis.
@@ -149,6 +152,14 @@ python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
 O arquivo privado `cells.parquet` tem uma linha por documento e métrica, com os valores A, B, R, o controle, os estados, as diferenças e a classificação. `history.parquet` preserva os passos intermediários. `issues.csv` mede a incidência na ordem de aplicação dos commits. Uma célula pode sofrer vários efeitos ou voltar ao valor inicial. `transitions.csv` separa a magnitude condicional entre células numéricas alteradas na etapa. `order.csv` compara a ordem principal com a inversa nos pares #25/#26, #27/#28 e #5/#6. A ordem principal segue a numeração dentro de cada par. O efeito conjunto compara os dois extremos. Essas incidências podem se sobrepor e não são somáveis.
 
 Os limites de [disponibilidade](../tools/validation/availability.py) respondem a duas perguntas. Por documento, basta uma discrepância numérica para detectar mudança. Somente uma linha completamente comparável e sem diferenças conta como acordo completo. As demais ficam indeterminadas. A proporção máxima de documentos divergentes inclui todos os indeterminados e a mínima inclui apenas os já divergentes. Por célula, o denominador é o total de valores numéricos válidos do lado nativo, excluindo resultados parciais e falhas. Para a concordância, o limite inferior conta como divergentes todos os casos sem resposta numérica de R e o superior conta esses mesmos casos como concordantes. São extremos de sensibilidade, sem imputação na matriz. Não são intervalos de confiança. A coluna `CONTROL` simula as opções de R e fica separada do resultado que o usuário recebe em B.
+
+### Conferência dos agregados
+
+O [montador das tabelas](../tools/validation/tables.py) exige um diretório novo, confere a identidade da matriz e dos arquivos de impacto e cruza os denominadores das contagens, distribuições e ordens. Usa a comparação com 2.000 réplicas. O nível superior separa o efeito entre versões nativas. Em `python/` ficam os pares com R, as lacunas e os limites de concordância. Sem `--attribution` é possível conferir os agregados antes de terminar a reprodução das revisões. Com essa opção, a pasta `issues/` também contém a decomposição. As verificações de reprocessamento da LSA têm [procedimento próprio](../reports/validation/LSA.md).
+
+Uma transição representa uma mudança de valor publicado ao introduzir uma etapa. Um documento pode ter várias transições por métrica. A decomposição compara o resultado imediatamente antes e depois de cada mudança e confere as duas extremidades da trajetória. `exclusive_final` conta transições que foram a única mudança daquela célula. `shared_final` conta transições em células que terminaram diferentes após mais de uma mudança. `cancelled` registra as que terminaram com o valor de A. Somar transições de etapas diferentes pode contar a mesma célula várias vezes. `paths.csv` conta cada célula movimentada uma vez.
+
+Em `issue-domains.csv`, a incidência de uma etapa é a fração ponderada de documentos com pelo menos uma transição nela, inclusive quando outra etapa anula a mudança. A unidade de amostragem é o documento. `issue-contrasts.csv` padroniza a incidência nos estratos comuns aos dois grupos e calcula a diferença do segundo menos o primeiro. A variância combina os erros das duas proporções estimadas em estratos disjuntos. Suprimimos o intervalo quando o desenho não oferece suporte em qualquer dos lados. Os contrastes são exploratórios, sem correção para múltiplos testes.
 
 ### Ordem entre documentos
 
