@@ -177,7 +177,7 @@ Os intervalos de `ar`, `br` e `net` são os percentis 2,5 e 97,5 de 2.000 répli
 
 Em `reference-groups.csv`, repetimos o cálculo nos grupos de gênero, fonte, faixa e combinações com ao menos cinco documentos. As três taxas `ar`, `br` e `net` usam todas as células triplamente válidas, ponderadas por documento. As correspondentes colunas `complete_*` restringem a comparação aos documentos com todas as métricas do perfil válidas nas três versões. Suprimimos taxas com menos de cinco documentos contribuintes. `cell_coverage` é a proporção ponderada de células comparáveis no grupo e `p_complete` a de documentos integralmente válidos. Um documento com respostas parciais pode entrar só no primeiro conjunto. Não reatribuímos os pesos de grupos sem cobertura.
 
-### Reexecução após ajustes de fronteiras numéricas
+### Reexecução após ajustes de fronteiras numéricas e otimizações
 
 Os arquivos principais de B permanecem os de `22a1704`. As mudanças de [arredondamento nas #5, #6](CONTROLES.md#fronteiras-de-publicação-das-5-e-6) e [#7](CONTROLES.md#fronteiras-nas-predições-psicolinguísticas-da-7) exigiram uma nova execução dos dois perfis sobre os mesmos 1.200 documentos. Em cada revisão, os 174.000 valores em `core` e 182.400 em `full` conservaram o resultado e o estado de cada célula. Os 3.600 campos `lx_max_tokens`, `lx_omitted` e `lx_trees` e os diagnósticos de falha também coincidiram. Todos os seis arquivos Parquet de cada repetição foram idênticos aos respectivos originais, inclusive os arquivos de textos extremos.
 
@@ -185,8 +185,9 @@ Os arquivos principais de B permanecem os de `22a1704`. As mudanças de [arredon
 | --- | --- | ---: | --- |
 | [f1c08b9](https://github.com/galdutro13/NILC-CPP/commit/f1c08b9dd7bf8649d5d80ad5416d4909ae4a9caa) | Tipo numérico usado para publicar as estatísticas morfossintáticas | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-f1c08b9.json) |
 | [96b2be6](https://github.com/galdutro13/NILC-CPP/commit/96b2be6bb7e4dba94a945152cf5938bf66cfe719) | Publicação das médias e desvios psicolinguísticos | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-96b2be6.json) |
+| [6aff89b](https://github.com/galdutro13/NILC-CPP/commit/6aff89b1a5511c6986b7dd728c353f0b1b250914) | [Momentos dos pares](../reports/validation/MOMENTOS.md), mapeamento do KenLM e [carga do índice](../reports/validation/INDICE.md) | 0 / 356.400 | [Conferência por arquivo](../reports/validation/revalidate-6aff89b.json) |
 
-Por isso, as tabelas de impacto referentes a B também descrevem o resultado de `96b2be6` neste painel. Fora da amostra há diferenças reproduzidas nos controles dirigidos. A identidade de arquivos depende também do ambiente de gravação. O [verificador](../tools/validation/revalidate.py) compara esquema, ordem, IDs, valores e estados mesmo se a codificação física do Parquet variar.
+Por isso, as tabelas de impacto referentes a B também descrevem o resultado de `6aff89b` neste painel. Fora da amostra há diferenças reproduzidas nos controles dirigidos das fronteiras de arredondamento. A identidade de arquivos depende também do ambiente de gravação. O [verificador](../tools/validation/revalidate.py) compara esquema, ordem, IDs, valores e estados mesmo se a codificação física do Parquet variar.
 
 ```bash
 # Um executável por revisão e um diretório novo para cada conferência.
@@ -194,6 +195,8 @@ python "$V/revalidate.py" "$W" "$CLI_F1C08B9" "$BM" "$W/analysis/revalidate-f1c0
   "$(git rev-parse f1c08b9)"
 python "$V/revalidate.py" "$W" "$CLI_96B2BE6" "$BM" "$W/analysis/revalidate-96b2be6" \
   "$(git rev-parse 96b2be6)"
+python "$V/revalidate.py" "$W" "$CLI_6AFF89B" "$BM" "$W/analysis/revalidate-6aff89b" \
+  "$(git rev-parse 6aff89b)"
 ```
 
 ### Percurso de uma célula
@@ -221,6 +224,8 @@ Várias issues compartilham métricas. Não some as linhas. A mudança total de 
 `group_means.py` usa exatamente os mesmos grupos padronizados de `strata.py`. Exige valores válidos nas três versões dentro de todo o suporte comum e a trajetória verificada de cada intervenção. Uma ausência dentro do suporte impede o cálculo. Não há exclusão automática de casos. Os dois arquivos produzidos em `analysis/contrastes` podem ser comparados por `cmp` com [as 760 comparações](../reports/validation/carolina/group-means.csv) e [as contribuições](../reports/validation/carolina/group-contributions.csv). A [interpretação](../reports/validation/CONTRASTES.md) separa o sinal observado das limitações de inferência.
 
 ## Conferência pela API em ordem inversa
+
+Repetimos o ensaio nas revisões [96b2be6](../reports/validation/api-sample.json) e [6aff89b](../reports/validation/api-sample-6aff89b.json). Em cada uma, a API coincidiu com a CLI nos 356.400 resultados dos dois perfis. As verificações das 174.000 posições compartilhadas entre os perfis também passaram.
 
 Compile `bench-api` para a candidata segundo o [protocolo pareado](BENCHMARK_CORRECOES.md). Use o índice da própria candidata e a pasta da execução que guarda os três painéis da CLI. Os arquivos de saída têm textos ou dados por documento e devem ficar no espaço privado.
 

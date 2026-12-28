@@ -1,0 +1,76 @@
+{
+  "binary": "8d6978a814ee7da8fceac54d558a18ea3831535481dcc7716794fe6bf1cecdd5",
+  "changed": [
+    "psy.tsv",
+    "tep.tsv"
+  ],
+  "counts": {
+    "above": 14280,
+    "adjusted": 14284,
+    "below": 4,
+    "scores": 107496,
+    "tep": 44326,
+    "words": 26874
+  },
+  "exported": {
+    "bra.tsv": "b3005d0e3d8d44325899af7eb93614ad5b38650acfa0c7d16b5bdf0d5ca4dcf2",
+    "brwac.tsv": "1bcc4f3997e26e1dabf097d07f5c304fe7b0231dd8482a8431aec7e5f8814f83",
+    "config.json": "8b7f537936af0c3109e53f54217128de82a7697c1d50fdb74b4bacc7bf27cb77",
+    "delaf.tsv": "b57d8176fc9d479e1fb82b05fe2451d62c401bb1d6efdb514b2bca9eba637326",
+    "freq.tsv": "26b936b0828ea5cca8076b467d5f44026717026d7488f82de5891815594821c6",
+    "hyp.tsv": "13a6f9adc7044ee63dd9d368aed92ac8778131d348995ee01f31fa8cacfbe933",
+    "lm.bin": "b7e90f2e463e34c6edd26d10a8565d7378a3d64eb30582cd1c4e6964fdf51fb1",
+    "lsa.vec": "a43f19bc12b61d1dcc88ba68205decc96a0201c35a6d5f342c22faeb7667c009",
+    "lsa.words": "e4aa5225743609750a0305f383da61842bf3de6f2a38960763c85ea8e8b90acd",
+    "lx.model": "a9c5a956339ecc23288dbf4dd7eaccd1e17e473b4deec8d280eb80ba895bc5fe",
+    "malt.sym": "8b716d5849c20b13f103ae09ce4916861fd5ad0401ba4e49367e1dec9a6582cd",
+    "malt.tsv": "5ee8c87d069b3cc5068fe925551c51c8b36a582eb39be5597e5b9a5baa1efa38",
+    "nouns.tsv": "5a285454955ee9f427288cdfad9fdaf5a29efcbf924f7c16f381b0601d1d2723",
+    "patterns.json": "2f5bea8bd96bc293771d27b8b21b3af7ba1ece2a8c78d86dcadb460a5bbc1539",
+    "psy.tsv": "243bbc1270a060bc07168e0b7093028b3c2fc6ec09ad224f8d8a8f3a3ae6643f",
+    "ptb-spellings.tsv": "e71554dc83129865bd6d04fa759038c0fd2ac4e52e55681c1dd7cc0c3a88ee95",
+    "ptb.bin": "8cb9606c38f1782177aa92a2c3ded08d77a486dd22fa60d1ed3a5ebc9efbaaae",
+    "rules.json": "2d13b0f9bb3d085f87b83936b8c5d8583d6ebd1df4d6c788fb2c828521bd0fd5",
+    "tep.tsv": "995534bbe52b43a4b42aee4efcddee650102bcbdcfb0ab5842ea3248416e9450",
+    "univ.tsv": "4ed007ffbb2002d8cc733370ea09a7a548740cb216b66826bfdbe82c5c0ab324",
+    "weights": "9de30759e0373de1f32224e564b48deaf3feb5260d34876bed0dd29bde76b29f"
+  },
+  "indices": [
+    "e9caa389faa5b238b324df8e017b0d409f075cc8b7d2f2b3e6ea0a61728f2a90",
+    "f5e57fdc22d4a57707152bb30104fc188c4f7111dff14e2acd6a3a2b2ac6cb3b"
+  ],
+  "original": {
+    "bra.tsv": "b3005d0e3d8d44325899af7eb93614ad5b38650acfa0c7d16b5bdf0d5ca4dcf2",
+    "brwac.tsv": "1bcc4f3997e26e1dabf097d07f5c304fe7b0231dd8482a8431aec7e5f8814f83",
+    "config.json": "8b7f537936af0c3109e53f54217128de82a7697c1d50fdb74b4bacc7bf27cb77",
+    "delaf.tsv": "b57d8176fc9d479e1fb82b05fe2451d62c401bb1d6efdb514b2bca9eba637326",
+    "freq.tsv": "26b936b0828ea5cca8076b467d5f44026717026d7488f82de5891815594821c6",
+    "hyp.tsv": "13a6f9adc7044ee63dd9d368aed92ac8778131d348995ee01f31fa8cacfbe933",
+    "lm.bin": "b7e90f2e463e34c6edd26d10a8565d7378a3d64eb30582cd1c4e6964fdf51fb1",
+    "lsa.vec": "a43f19bc12b61d1dcc88ba68205decc96a0201c35a6d5f342c22faeb7667c009",
+    "lsa.words": "e4aa5225743609750a0305f383da61842bf3de6f2a38960763c85ea8e8b90acd",
+    "lx.model": "a9c5a956339ecc23288dbf4dd7eaccd1e17e473b4deec8d280eb80ba895bc5fe",
+    "malt.sym": "8b716d5849c20b13f103ae09ce4916861fd5ad0401ba4e49367e1dec9a6582cd",
+    "malt.tsv": "5ee8c87d069b3cc5068fe925551c51c8b36a582eb39be5597e5b9a5baa1efa38",
+    "nouns.tsv": "5a285454955ee9f427288cdfad9fdaf5a29efcbf924f7c16f381b0601d1d2723",
+    "patterns.json": "2f5bea8bd96bc293771d27b8b21b3af7ba1ece2a8c78d86dcadb460a5bbc1539",
+    "psy.tsv": "0c7f9bda8c6c2cb770142faf64ad59c33a6b00a36e139b04d4df3ab2d29c7046",
+    "ptb-spellings.tsv": "e71554dc83129865bd6d04fa759038c0fd2ac4e52e55681c1dd7cc0c3a88ee95",
+    "ptb.bin": "8cb9606c38f1782177aa92a2c3ded08d77a486dd22fa60d1ed3a5ebc9efbaaae",
+    "rules.json": "2d13b0f9bb3d085f87b83936b8c5d8583d6ebd1df4d6c788fb2c828521bd0fd5",
+    "tep.tsv": "e8ea1fcf0ef34a3d69c10f41f98de317d961c781f062d49da18b5de64fd7dcda",
+    "univ.tsv": "4ed007ffbb2002d8cc733370ea09a7a548740cb216b66826bfdbe82c5c0ab324",
+    "weights": "9de30759e0373de1f32224e564b48deaf3feb5260d34876bed0dd29bde76b29f"
+  },
+  "rejected": 2,
+  "values": {
+    "official-core-0.parquet": 1740,
+    "official-core-1.parquet": 1740,
+    "official-full-0.parquet": 1824,
+    "official-full-1.parquet": 1824,
+    "synthetic-core-0.parquet": 7685,
+    "synthetic-core-1.parquet": 7685,
+    "synthetic-full-0.parquet": 8056,
+    "synthetic-full-1.parquet": 8056
+  }
+}
