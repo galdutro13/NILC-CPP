@@ -1,0 +1,86 @@
+{
+  "comparison": "316cc74759bb65e377374ba29ff6a0dc6837b8bbdf8f9c39f93b01bf372b8f5b",
+  "groups": {
+    "dropped": {
+      "affected_sentences": 213,
+      "changed": 83,
+      "documents": 83,
+      "dropped": 205,
+      "emptied": 8,
+      "general_tokens": 693584,
+      "lx_tokens": 693379,
+      "sentences": 95442,
+      "status": 8,
+      "trimmed": 807,
+      "with_emptied": 8
+    },
+    "dropped_and_split": {
+      "affected_sentences": 25,
+      "changed": 3,
+      "documents": 3,
+      "dropped": 19,
+      "emptied": 0,
+      "general_tokens": 2601,
+      "lx_tokens": 2592,
+      "sentences": 89,
+      "split": 9,
+      "status": 0,
+      "trimmed": 68,
+      "with_emptied": 0
+    },
+    "edge_only": {
+      "affected_sentences": 481,
+      "changed": 191,
+      "documents": 372,
+      "emptied": 0,
+      "general_tokens": 1587966,
+      "lx_tokens": 1587966,
+      "sentences": 229171,
+      "status": 0,
+      "trimmed": 523,
+      "with_emptied": 0
+    },
+    "split": {
+      "affected_sentences": 32,
+      "changed": 12,
+      "documents": 13,
+      "emptied": 0,
+      "general_tokens": 11184,
+      "lx_tokens": 11205,
+      "sentences": 345,
+      "split": 20,
+      "status": 0,
+      "trimmed": 19,
+      "with_emptied": 0
+    }
+  },
+  "java": {
+    "jar": "f9f9632cf9e89e6ddd5e6bbb3dfad4f03d614d11c042ef338a1c59bf6e2ee71e",
+    "jdk": "eclipse-temurin@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d",
+    "reader": "b7789ab488568156aa6f8d4fa2b7aa20239cb0ddf23a5811e9e86c663bf569a4",
+    "result": "b201b1e88abca9a8d3986c3fe981ab0116902c2b5adedb8dc22e8a02b80da03f",
+    "tokens": "8f412309a72c06b846bcc6e7846df4ea778099ed83ef42e4038c65a1f9733516"
+  },
+  "reader": "516ae3db264a83dfd6bdae90168f311ad6d2dddfcc9d990708525df32cef128e",
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "totals": {
+    "affected_sentences": 751,
+    "changed": 289,
+    "documents": 471,
+    "dropped": 224,
+    "emptied": 8,
+    "general_tokens": 2295335,
+    "lx_tokens": 2295142,
+    "sentences": 325047,
+    "split": 29,
+    "status": 8,
+    "trimmed": 1417,
+    "with_emptied": 8
+  },
+  "trace": "50554d40c1eae73c014a1fe52547373803c453a3bb9d270ca1456d4367ad6ddc"
+}

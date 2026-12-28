@@ -1,4 +1,5 @@
 #include "index.hpp"
+#include "lexical_lines.hpp"
 #include "nilc/engine.hpp"
 #include <algorithm>
 #include <bit>
@@ -8,6 +9,7 @@
 #include <cstdlib>
 #include <fcntl.h>
 #include <fstream>
+#include <iterator>
 #include <json-c/json.h>
 #include <sstream>
 #include <sys/mman.h>
@@ -54,7 +56,7 @@ SourceIds identify(const string &dir) {
   return ids;
 }
 struct Header {
-  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '1'};
+  char format[8] = {'N', 'I', 'L', 'C', 'I', 'D', 'X', '5'};
   SourceIds inputs;
   uint64_t vectors;
   uint64_t lengths[5], checks[5];
@@ -88,10 +90,7 @@ template <class F> void lines(const string &file, F process) {
   ifstream in(file);
   if (!in)
     throw runtime_error("cannot read " + file);
-  string s;
-  while (getline(in, s))
-    process(string_view(s));
-  if (!in.eof())
+  if (!read_lexical_lines(in, process))
     throw runtime_error("read error " + file);
 }
 Id checked(size_t n) {
@@ -151,17 +150,55 @@ struct Data {
     words.reserve(4200000);
     strings.reserve(48000000);
     frequencies.reserve(660000);
+    // The model contains 26,874 score rows. Avoid repeated copies of the
+    // four doubles per row while keeping growth possible for larger exports.
+    scores.reserve(27000);
     lines(prefix + "bra.tsv", [&](auto s) {
       auto [w, v] = split(s);
       entry(w).bra = parse<double>(v);
     });
     lines(prefix + "freq.tsv", [&](auto s) {
       auto [w, v] = split(s);
-      entry(w).frequency = parse<Id>(v);
+      auto &freq = entry(w).frequency;
+      if (freq)
+        throw runtime_error(
+            "duplicate freq.tsv entry: re-export with tools/frequencies.sql");
+      freq = parse<Id>(v);
+      if (!freq)
+        throw runtime_error("nonpositive freq.tsv count");
     });
-    lines(prefix + "hyp.tsv", [&](auto s) {
+    // Specialized and general lookups must use one tie policy. A control
+    // export with the reference's byte order is a separate set of models.
+    string policy;
+    auto delaf = [&](const string &name, auto consume) {
+      bool header = true;
+      size_t n = 0;
+      lines(prefix + name + ".tsv", [&](auto s) {
+        if (header) {
+          auto [format, mode] = split(s);
+          if (format != "#nilc-" + name + "-v2" ||
+              (mode != "preferred" && mode != "binary") ||
+              (!policy.empty() && mode != policy))
+            throw runtime_error(
+                "incompatible DELAF tables: run tools/delaf.sh");
+          policy = mode;
+          header = false;
+          return;
+        }
+        ++n;
+        consume(s);
+      });
+      if (!n)
+        throw runtime_error("empty DELAF table");
+    };
+    delaf("hyp", [&](auto s) {
       auto [w, v] = split(s);
-      entry(w).hypernyms = parse<int16_t>(v);
+      auto &h = entry(w).hypernyms;
+      if (h >= 0)
+        throw runtime_error("duplicate hyp.tsv entry");
+      h = parse<int16_t>(v);
+      if (h < 0)
+        throw runtime_error("negative hypernym count");
     });
     auto cfg = readJson(prefix + "config.json");
     auto tagset = json_object_object_get(cfg.get(), "tags");
@@ -174,7 +211,13 @@ struct Data {
         if (c >= 'A' && c <= 'Z')
           c += 32;
     }
+    size_t brwac = 0;
     lines(prefix + "brwac.tsv", [&](auto s) {
+      if (brwac++ == 0) {
+        if (s != "#nilc-brwac-v2\t2691373903")
+          throw runtime_error("obsolete brwac.tsv: run tools/lexical.sh");
+        return;
+      }
       auto [key, value] = split(s);
       if (!key.contains('_'))
         return;
@@ -187,6 +230,8 @@ struct Data {
       frequencies.push_back({x, Id(tag), e.head});
       e.head = checked(frequencies.size() - 1);
     });
+    if (brwac != 1 + 649706)
+      throw runtime_error("incomplete brwac.tsv");
     lines(prefix + "tep.tsv", [&](auto s) {
       auto [key, value] = split(s);
       auto [w, pos] = split(key);
@@ -196,24 +241,45 @@ struct Data {
       if (j < 4)
         entry(w).tep[j] = parse<uint8_t>(value);
     });
-    lines(prefix + "delaf.tsv", [&](auto s) {
-      auto [key, l] = split(s);
+    vector<pair<Id, int>> alternatives;
+    delaf("delaf", [&](auto s) {
+      auto [record, chosen] = split(s);
+      auto [key, l] = split(record);
       auto [w, pos] = split(key);
       auto id = intern(l);
-      auto &row = entry(w);
-      if (!row.stem)
+      auto wordId = intern(w);
+      auto &row = words[wordId];
+      // The class-independent fallback uses the entire inventory in
+      // binary order, including alternatives not chosen within their POS.
+      const auto &old = words[row.stem];
+      if (!row.stem || l < string_view(strings).substr(old.offset, old.length))
         row.stem = id;
-      constexpr array<string_view, 4> tags = {"V", "N", "A", "ADV"};
+      constexpr array<string_view, 5> tags = {"V", "N", "A", "ADV", "N+Pr"};
       auto j = find(tags.begin(), tags.end(), pos) - tags.begin();
-      if (j < 4 && !row.lemmas[j])
+      if (j == ssize(tags) || (chosen != "1" && chosen != "0"))
+        throw runtime_error("invalid DELAF class or selection");
+      if (chosen == "1") {
+        if (row.lemmas[j])
+          throw runtime_error("multiple DELAF choices for one class");
         row.lemmas[j] = id;
+      } else {
+        alternatives.emplace_back(wordId, j);
+      }
     });
-    lines(prefix + "nouns.tsv", [&](auto s) {
+    for (auto [word, pos] : alternatives)
+      if (!words[word].lemmas[pos])
+        throw runtime_error("missing DELAF choice for class");
+    delaf("nouns", [&](auto s) {
       auto [w, g] = split(s);
       auto &row = entry(w);
       constexpr array<string_view, 4> tags = {"ms", "fs", "mp", "fp"};
-      if (row.gender == -1)
-        row.gender = find(tags.begin(), tags.end(), g) - tags.begin();
+      if (row.gender != -1)
+        throw runtime_error("duplicate nouns.tsv entry");
+      // DELAF degree prefixes preserve gender and number. Strip exactly
+      // one at import, so candidate counting costs no extra token lookup.
+      if (g.size() == 3 && (g.front() == 'D' || g.front() == 'A'))
+        g.remove_prefix(1);
+      row.gender = find(tags.begin(), tags.end(), g) - tags.begin();
     });
     auto patterns = readJson(prefix + "patterns.json");
     auto simple = json_object_object_get(patterns.get(), "simple");
@@ -228,7 +294,7 @@ struct Data {
       getline(in, name, '\t');
       auto &x = scores.emplace_back();
       for (double &v : x)
-        if (!(in >> v))
+        if (!(in >> v) || !isfinite(v))
           throw runtime_error("psy.tsv");
       entry(name).psy = checked(scores.size() - 1);
     });
@@ -276,7 +342,8 @@ void Index::load(const string &dir, const string &path, bool preferCompact) {
     indexFile = make_shared<Region>(path);
     auto bytes = indexFile->bytes();
     Header header{};
-    if (bytes.size() < sizeof(header) || bytes.substr(0, 8) != "NILCIDX1")
+    if (bytes.size() < sizeof(header) ||
+        bytes.substr(0, 8) != string_view(header.format, sizeof(header.format)))
       throw runtime_error("unknown lexical index format");
     memcpy(&header, bytes.data(), sizeof(header));
     bytes.remove_prefix(sizeof(header));

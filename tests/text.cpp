@@ -13,9 +13,43 @@ using namespace std;
 #include "byte_set.hpp"
 #include "punctuation.hpp"
 int main() {
+  for (auto [input, wanted] :
+       vector<pair<string, vector<string>>>{{"1.234.567,89", {}},
+                                            {"١.٢,٣", {}},
+                                            {"3...4, 1", {"...", ","}},
+                                            {"2020, fim.", {",", "."}},
+                                            {"- -", {"-", "-"}},
+                                            {"- Oi - disse.", {"-", "-", "."}},
+                                            {"em–casa—sim", {"–", "—"}},
+                                            {"guarda-chuva", {}},
+                                            {"a\u180e-\u180eb", {}},
+                                            {"a\u1680-\u2000b", {"-"}},
+                                            {"a\t-\n-b", {"-", "-"}}}) {
+    vector<string> found;
+    Punctuation::scan(input, [&](string_view x) { found.emplace_back(x); });
+    if (found != wanted || Punctuation::pattern().split(input) != wanted) {
+      cerr << "unexpected punctuation for " << input << "\n";
+      return 10;
+    }
+  }
   Penn tok;
   for (auto [pattern, replacement] : Penn::expected)
     tok.add(string(pattern), string(replacement));
+  for (const string s : {"casa\u180eescola", "\u180ecasa", "casa\u180e",
+                         "a\u180e\u2060\u180eb", "a\u180e\u180eb"}) {
+    vector<string> fast, reference, wanted{s};
+    tok.append(s, fast);
+    tok.reference(s, reference);
+    if (fast != wanted || reference != wanted)
+      return 11;
+  }
+  if (Regex(R"(\\s\\S)").split(R"(\s\S)") != vector<string>{R"(\s\S)"})
+    return 12;
+  if (Regex(R"([|\S]+)").split("|\u180e |") != vector<string>{"|\u180e", "|"})
+    return 13;
+  if (Regex(R"(\Q[\s]\S\E\s)").split(R"([\s]\S )") !=
+      vector<string>{R"([\s]\S )"})
+    return 14;
   mt19937 gen(5673);
   Normalizer norm;
   norm.rules = {{"“", " “ "}, {"``", " `` "}, {"´´", " ´´ "}, {"ü", "u"},
@@ -82,16 +116,24 @@ int main() {
     }
     test(s);
   }
-  Regex whitespace(R"([\s\x1c-\x1f])");
+  Regex whitespace(R"([\s\x1c-\x1f])"), positive(R"(\s)"), negative(R"(\S)");
   for (UChar32 c = 0; c <= 0x10ffff; ++c) {
     if (c >= 0xd800 && c <= 0xdfff)
       continue;
     char text[4];
     int n = 0;
     U8_APPEND_UNSAFE(text, n, c);
-    bool found = false;
-    whitespace.scan(string_view(text, n), [&](auto, int) { found = true; });
-    if (found != Punctuation::space(c))
+    auto matches = [&](const Regex &r) {
+      bool found = false;
+      r.scan(string_view(text, n), [&](auto, int) { found = true; });
+      return found;
+    };
+    // Python adds four information separators. Segmentation maps them
+    // before regular expression matching, punctuation sees the raw input.
+    const bool unicode = u_isUWhiteSpace(c);
+    const bool python = unicode || (c >= 0x1c && c <= 0x1f);
+    if (matches(positive) != unicode || matches(negative) == unicode ||
+        matches(whitespace) != python || Punctuation::space(c) != python)
       return 9;
   }
   vector<string> ws = {" ",      "\t",     "\n",     "\r",     "\f",

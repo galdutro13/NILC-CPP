@@ -1,0 +1,9 @@
+{
+  "checksums": {
+    "cost7-00-index-core-t1": "d0b65d73c887d61ff948b82eb63b5e92535ee864a631ff08a08dec1ee5da0ca6"
+  },
+  "reports": {
+    "results.csv": "f03bb2bd47b99dd3c7c1133dc4ce00333663415b249e17cca179737b9650d49c",
+    "trials.csv": "d79d8a29871c98cc3f33de316eed536fe96633cb4c8b0a1fdd4f4b58054f69fd"
+  }
+}

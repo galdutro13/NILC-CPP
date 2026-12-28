@@ -47,7 +47,7 @@ struct Series {
       if (mode == 5 && i > 0 && i % 4 == 0)
         x.fill(.001);
       // Rank 299, repeated singles and a varying prefix which completes
-      // the basis. Keep the target's original float32 norm.
+      // the basis. Promote norms as in the span-only stage.
       if (mode == 6 && i >= 300)
         x = raw[1];
       words.push_back(i);
@@ -56,19 +56,20 @@ struct Series {
       p.x = x;
       p.single = i % 3 == 1;
       p.measure();
+      p.promoteForSpan();
       v.push_back(p);
     }
   }
-  // Independent two-pass modified Gram-Schmidt reference. In particular,
-  // at i == 300 discard the first vector and insert *no* prefix.
+  // Two-pass modified Gram-Schmidt. The first vector stays in the
+  // original basis through target 300. The first prefix is nonempty.
   vector<double> original() {
     Basis b;
     vector<double> s;
     Pool prefix;
     for (size_t i = 0; i < v.size(); i++) {
-      if (i == 300) {
+      if (i == 301) {
         b.q.clear();
-        for (size_t j = 1; j < 300; j++)
+        for (size_t j = 1; j < i; j++)
           b.project(v[j].x, true);
       }
       size_t rank = b.q.size();
@@ -77,7 +78,7 @@ struct Series {
         b.project(prefix.get().x, true);
       }
       bool temporary = b.q.size() > rank;
-      auto value = b.project(v[i].x, !temporary, v[i].single);
+      auto value = b.project(v[i].x, !temporary);
       if (temporary) {
         b.q.resize(rank);
         b.project(v[i].x, true);

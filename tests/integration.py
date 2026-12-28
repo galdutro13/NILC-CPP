@@ -1,17 +1,16 @@
 """Local offline integration checks for a prepared scratch directory."""
 
-import json, os, subprocess, pathlib, tempfile
+import os, subprocess, pathlib, tempfile
 import pyarrow as pa
 import pyarrow.parquet as pq
+from official import expected
 
 root = pathlib.Path(os.environ["D"])
 models = root / "models"
 data = root / "data"
 exe = pathlib.Path(os.environ.get("NILC_CLI", root / "build/nilc-cpp"))
 samples = pq.read_table(data / "official.parquet")
-reference = {
-    row["id"]: row["values"] for row in map(json.loads, open(data / "official.ref"))
-}
+reference = expected(samples, data / "official.ref")
 
 
 def run(src, dst, *options, success=True):
@@ -57,7 +56,10 @@ with tempfile.TemporaryDirectory(dir=root / "state") as wd:
         assert sorted(names) == actual.column_names[1:]
         for row in actual.to_pylist():
             key = row.pop("document_id")
-            assert row == {k: reference[key][k] for k in names}
+            for name in names:
+                assert row[name] == reference[key][name], (
+                    key, name, row[name], reference[key][name]
+                )
         dst.unlink()
     pq.write_table(
         pa.table(

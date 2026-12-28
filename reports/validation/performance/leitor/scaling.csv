@@ -1,0 +1,5 @@
+run,base,side,threads,measure,speedup,efficiency
+long6-07-api-full-t1,long6-07-api-full-t1,A,1,loaded_rate,1.0,1.0
+long6-07-api-full-t1,long6-07-api-full-t1,B,1,loaded_rate,1.0,1.0
+long6-03-api-full-t4,long6-07-api-full-t1,A,4,loaded_rate,2.7429080004545456,0.6857270001136364
+long6-03-api-full-t4,long6-07-api-full-t1,B,4,loaded_rate,2.720828923757072,0.680207230939268

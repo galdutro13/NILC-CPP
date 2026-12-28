@@ -1,0 +1,59 @@
+{
+  "sealed_utc": "2026-12-28T09:15:15.388437+00:00",
+  "A": "9982d77",
+  "B": "6aff89b",
+  "original": "long8-19-api-full-t10",
+  "panels": [
+    "principal",
+    "sensibilidade",
+    "replica"
+  ],
+  "criterion": "Repetir todas as configurações com pressão normal e intervalo inconclusivo na medida primária ou memória. A série inicial conserva seu veredito.",
+  "replications": [
+    {
+      "run": [
+        "repl8a-19-api-full-t10",
+        "bench-long",
+        "api",
+        "full",
+        "10",
+        "10",
+        "confirm",
+        "index",
+        "1"
+      ],
+      "plan": "a97b252a09e853dcf80b92bd76984a3494f9bd0240e9d604c2a6aa4d7ba9cb6d"
+    },
+    {
+      "run": [
+        "repl8b-19-api-full-t10",
+        "bench-long",
+        "api",
+        "full",
+        "10",
+        "10",
+        "confirm",
+        "index",
+        "1"
+      ],
+      "plan": "26ef809ddf8d6e98f055719a3cd547220b9fc82b317d038a758c5d1eab4dfaf1"
+    },
+    {
+      "run": [
+        "repl8c-19-api-full-t10",
+        "bench-long",
+        "api",
+        "full",
+        "10",
+        "10",
+        "confirm",
+        "index",
+        "1"
+      ],
+      "plan": "b4f76ed3a3d32581430ab694b6155720e98ea360b00451995e20636fd16d58dd"
+    }
+  ],
+  "analysis": "Três séries separadas. Em cada uma, um aquecimento, dez pares alternados e os mesmos critérios de análise. Publicar cada resposta, sem escolha por direção, interrupção por resultado ou substituição da série original.",
+  "original_receipt": "5be86a86f0fc5a08d56b1c53bc86c528a819a263984e9267b0f5348a904e2229",
+  "pilot": "48110a925d50361be59be81efcc92f761d5ab9001aa708997f151f0efc06008a"
+}

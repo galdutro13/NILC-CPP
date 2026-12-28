@@ -1,0 +1,201 @@
+{
+  "carolina": {
+    "all": {
+      "B": 2400,
+      "R": 2372,
+      "dd": 2121772357,
+      "documents": 1200,
+      "ds": 3675017928,
+      "inspected": 258301,
+      "pairs": 16752832683,
+      "sd": 3871754393,
+      "sentences": 830593,
+      "ss": 7084288005
+    },
+    "given": {
+      "B": 2,
+      "R": 0,
+      "documents": 1,
+      "skipped": 31546,
+      "slots": 2237489426
+    },
+    "span": {
+      "B": 2,
+      "R": 0,
+      "documents": 1,
+      "skipped": 12646,
+      "slots": 702828799
+    }
+  },
+  "complete_enumeration": true,
+  "groups": {
+    "main-extreme": {
+      "all": {
+        "B": 48,
+        "R": 20,
+        "dd": 2109761631,
+        "documents": 24,
+        "ds": 3646545814,
+        "inspected": 14096,
+        "pairs": 16579920181,
+        "sd": 3845299475,
+        "sentences": 624167,
+        "ss": 6978313261
+      },
+      "given": {
+        "B": 2,
+        "R": 0,
+        "documents": 1,
+        "skipped": 31546,
+        "slots": 2237489426
+      },
+      "span": {
+        "B": 2,
+        "R": 0,
+        "documents": 1,
+        "skipped": 12646,
+        "slots": 702828799
+      }
+    },
+    "main-large": {
+      "all": {
+        "B": 84,
+        "R": 84,
+        "dd": 10522712,
+        "documents": 42,
+        "ds": 23028393,
+        "inspected": 25111,
+        "pairs": 132229754,
+        "sd": 21107029,
+        "sentences": 95798,
+        "ss": 77571620
+      }
+    },
+    "main-standard": {
+      "all": {
+        "B": 2268,
+        "R": 2268,
+        "dd": 1488014,
+        "documents": 1134,
+        "ds": 5443721,
+        "inspected": 219094,
+        "pairs": 40682748,
+        "sd": 5347889,
+        "sentences": 110628,
+        "ss": 28403124
+      }
+    },
+    "official": {
+      "all": {
+        "B": 24,
+        "R": 24,
+        "dd": 826,
+        "documents": 12,
+        "ds": 808,
+        "inspected": 772,
+        "pairs": 4081,
+        "sd": 1202,
+        "sentences": 165,
+        "ss": 1245
+      },
+      "given": {
+        "B": 24,
+        "R": 24,
+        "documents": 12,
+        "skipped": 160,
+        "slots": 82794
+      },
+      "span": {
+        "B": 24,
+        "R": 24,
+        "documents": 12,
+        "skipped": 0,
+        "slots": 0
+      }
+    }
+  },
+  "ranges": [
+    [
+      "main-extreme",
+      "all",
+      0,
+      16
+    ],
+    [
+      "main-extreme",
+      "all",
+      16,
+      23
+    ],
+    [
+      "main-extreme",
+      "all",
+      23,
+      24
+    ],
+    [
+      "main-extreme",
+      "given",
+      9,
+      10
+    ],
+    [
+      "main-extreme",
+      "span",
+      7,
+      8
+    ],
+    [
+      "main-large",
+      "all",
+      0,
+      42
+    ],
+    [
+      "main-standard",
+      "all",
+      0,
+      1134
+    ],
+    [
+      "official",
+      "all",
+      0,
+      12
+    ],
+    [
+      "official",
+      "given",
+      0,
+      12
+    ],
+    [
+      "official",
+      "span",
+      0,
+      12
+    ]
+  ],
+  "receipts": [
+    "a59b31bdb9b102e5328ca7733874e5e0867e372f065e1f5732373cbb985140c2",
+    "4f242ccff079f1d889f1159ef6d9f1ca968fb8f98c14f48cf11173c800f1f547",
+    "015ebc328875f06238e797cc1d2005ec0127fa2b3d737302e9af9bf65f0b11e7",
+    "7a8cd6967aaf00314dcc13547ddc8a0e06d880f5e1af84554d5d6f014e23a54f",
+    "6b94d3dc04a61fb33019d4c3ca90db227f660c3e33d164bfd76f81e1061960ae",
+    "7fe248fc10d5aa903b8447dd7c201e7f7267f9cf21922a75e6abea4d8965518c",
+    "55d0235a59bdb290ae93863be6106fafeb746859696955f4a72880543fd09f76",
+    "f60013f2fc7b40693af6c7e13097d1aaff6bbc33feeb8851c9c918f0c77f0399",
+    "59592dbcba9da7929fb85140c6e08f1233fce70ab111b8ee2d50f80c8453d6c4",
+    "eb5c20aad60cc33aedb4cc30f4898909451b10e78a879d445afd8edcb78038f7"
+  ],
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "scripts": {
+    "lsa_cache.py": "76b2dcf6d69b033340fc95b7c580f98245e06f984d7c0c7618dede256079ec59",
+    "lsa_enumerate.py": "6c36b2d8f140f0466653c5ebada403d3a382012fb410f7bcf574f09720905f56",
+    "lsa_supplement.py": "8e1f933311ed59cda68ee422f635e97a9529abe1d68f6816f2a154432c1ae2a5"
+  }
+}

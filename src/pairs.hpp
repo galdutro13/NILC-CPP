@@ -1,5 +1,5 @@
 #pragma once
-#include "within.hpp"
+#include "pair_moments.hpp"
 // NILC uses float32 for an all-known sentence, including the dot product
 // when both sentences are float32. Summing the normalized vectors is not
 // equivalent in that case. Accumulate across independent pairs instead,
@@ -8,49 +8,39 @@ struct FloatPairs {
   using Row = array<float, 300>;
   vector<Row> rows;
   vector<float> norms;
-  void add(const Embedding &v) {
+  vector<double> copies;
+  bool weighted = false;
+  void add(const Embedding &v, double count = 1.) {
     if (!v.norm)
       return;
     auto &row = rows.emplace_back();
     ranges::copy(v.x, row.begin());
     norms.push_back(float(v.norm));
+    copies.push_back(count);
+    weighted |= count != 1.;
   }
-  double sum(Within *within) const {
+  static bool eligible(const nilc::PairDevice *device, size_t n) {
+    return device && n >= device->minimum && n <= nilc::PairDevice::capacity;
+  }
+  nilc::PairTotals sum(const nilc::PairDevice *device) const {
     static_assert(sizeof(Row) == 300 * sizeof(float));
-    if (!within || !within->device || rows.size() < within->device->minimum ||
-        rows.size() > nilc::PairDevice::capacity)
-      return direct(within);
-    const auto &first = within->first;
-    auto got = within->device->run(rows.data(), norms.data(), first.data(),
-                                   rows.size());
-    size_t count = 0;
-    for (size_t i = 0; i < first.size(); i++)
-      count += i - first[i];
+    if (weighted || !eligible(device, rows.size()))
+      return direct();
+    auto got = device->run(rows.data(), norms.data(), rows.size());
     if (getenv("NILC_VERIFY_PAIRS")) {
-      Within check;
-      check.first = first;
-      auto ref = direct(&check);
+      auto ref = direct();
       double total = .5 * rows.size() * (rows.size() - 1);
-      if (!(abs(got.all - ref) <= 1e-13 * total &&
-            abs(got.within - (check.sum.sum + check.sum.err)) <=
-                1e-13 * count &&
-            abs(got.squared - (check.squares.sum + check.squares.err)) <=
-                1e-13 * count))
+      if (!(abs(got.all - ref.all) <= 1e-13 * total &&
+            abs(got.squared - ref.squared) <= 1e-13 * total))
         throw logic_error("CUDA cosine sums mismatch");
     }
-    if (count) {
-      within->sum.add(got.within);
-      within->sum.n += count - 1;
-      within->squares.add(got.squared);
-      within->squares.n += count - 1;
-    }
-    return got.all;
+    return got;
   }
-  double direct(Within *within) const {
+  nilc::PairTotals direct() const {
     constexpr size_t width = 16, block = 4;
     alignas(64) float panel[300][width];
     size_t n = rows.size();
-    Mean total;
+    Mean total, squares;
     for (size_t base = 0; base + 1 < n; base += width) {
       size_t cols = min(width, n - base);
       for (size_t k = 0; k < 300; k++) {
@@ -74,17 +64,23 @@ struct FloatPairs {
         }
         for (size_t r = 0; r < min(n - i, block); r++) {
           auto limit = min(i + r - base, width);
-          auto first = within ? within->first[i + r] : n;
+          double sum = 0, sumSq = 0;
+          float z = norms[i + r];
+          // Reduce a short panel, then compensate across panels.
+#pragma omp simd reduction(+ : sum, sumSq)
           for (size_t j = 0; j < limit; j++) {
-            double c = p[r][j] / (norms[base + j] * norms[i + r]);
-            total.add(c);
-            if (base + j >= first)
-              within->add(c);
+            double c = p[r][j] / (norms[base + j] * z);
+            double weight = copies[base + j];
+            sum += weight * c;
+            sumSq += weight * (c * c);
           }
+          double mult = copies[i + r];
+          total.add(mult * sum);
+          squares.add(mult * sumSq);
         }
       }
     }
-    return total.sum + total.err;
+    return {total.sum + total.err, squares.sum + squares.err};
   }
 };
 inline double referenceMean(const vector<Embedding> &v) {
@@ -94,33 +90,31 @@ inline double referenceMean(const vector<Embedding> &v) {
       all.add(cosine(v[j], v[i]));
   return all.value();
 }
-double meanCosine(const vector<Embedding> &v, Within *within = nullptr) {
+pair<double, double> cosineStats(const vector<Embedding> &v,
+                                 const nilc::PairDevice *device = nullptr) {
+  if (v.size() < 2)
+    return {};
+  double count = .5 * v.size() * (v.size() - 1);
   if (v.size() < 14) {
-    if (within) {
-      size_t start = 0;
-      for (auto end : within->ends) {
-        for (size_t i = start; i < end; ++i)
-          for (size_t j = start; j < i; ++j)
-            within->add(cosine(v[j], v[i]));
-        start = end;
+    Mean all, squared;
+    for (size_t i = 1; i < v.size(); i++)
+      for (size_t j = 0; j < i; j++) {
+        double c = cosine(v[j], v[i]);
+        all.add(c);
+        squared.add(c * c);
       }
-    }
-    return referenceMean(v);
+    return {all.value(), pairDeviation(v, all.value(), squared.value())};
   }
-  if (within)
-    within->mixed(v);
   // Mixed and double pairs have a double dot. Factor their sum as
   // sum_i d_i . D_<i + D . S for the sums of normalized rows D and S.
   Vec doubles{}, singles{};
-  FloatPairs pairs;
+  vector<PairRow> s, d;
   Mean total;
-  pairs.rows.reserve(v.size());
   for (auto &row : v) {
     if (!row.norm)
       continue;
-    if (row.single)
-      pairs.add(row);
-    else
+    (row.single ? s : d).push_back({&row});
+    if (!row.single)
       total.add(dot(row.x, doubles) / row.norm);
     auto &sum = row.single ? singles : doubles;
     double scale = 1. / row.norm;
@@ -128,8 +122,24 @@ double meanCosine(const vector<Embedding> &v, Within *within = nullptr) {
       sum[k] += row.x[k] * scale;
   }
   total.add(dot(doubles, singles));
-  total.add(pairs.sum(within));
-  double result = (total.sum + total.err) / (.5 * v.size() * (v.size() - 1));
+  // The mean already includes all mixed and double pairs. Only the
+  // second moment needs the within-group contribution from d.
+  auto dd = PairRow::compact(d);
+  // Preserve the original GPU workload, dispatch thresholds and input order.
+  const bool offload = FloatPairs::eligible(device, s.size());
+  auto ss = offload ? nilc::PairTotals{} : PairRow::compact(s);
+  FloatPairs pairs;
+  pairs.rows.reserve(s.size());
+  pairs.copies.reserve(s.size());
+  pairs.norms.reserve(s.size());
+  for (const auto &r : s)
+    pairs.add(*r.v, r.copies);
+  auto single = pairs.sum(offload ? device : nullptr);
+  total.add(ss.all);
+  total.add(single.all);
+  double result = (total.sum + total.err) / count;
+  double squared =
+      ss.squared + dd.squared + single.squared + MixedSquares::sum(d, s);
   // Unit-norm rows bound the absolute dot error. Account for the 300
   // products and the longest prefix of additions. Keep a generous margin
   // at every decimal rounding boundary and replay those documents.
@@ -137,6 +147,6 @@ double meanCosine(const vector<Embedding> &v, Within *within = nullptr) {
   double margin =
       32 * numeric_limits<double>::epsilon() * (300 + double(v.size())) * 1e5;
   if (!(abs(scaled - (floor(scaled) + .5)) > margin))
-    return referenceMean(v);
-  return result;
+    result = referenceMean(v);
+  return {result, pairDeviation(v, result, squared / count)};
 }

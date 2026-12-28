@@ -42,6 +42,7 @@ if target.exists() or tmp.exists() != args.resume:
 name = "nilc-" + args.label
 env = dict(os.environ, RUNNAME=name, NILC_REF_CPUS=args.cpus)
 env.pop("NILC_REF_DONE", None)
+env.pop("NILC_REF_RESUME", None)
 env.pop("NILC_REF_LONG", None)
 if args.long_first:
     env["NILC_REF_LONG"] = "1"
@@ -68,26 +69,10 @@ if args.resume:
         ["docker", "ps", "-q", "--filter", f"name=^/{name}$"], text=True
     ).strip():
         raise ValueError("reference container is still running")
-    seen = set()
-    done = stamp.with_suffix(".done")
-    with tmp.open("rb") as src_rows, done.open("w") as dest:
-        for line in src_rows:
-            if not line.endswith(b"\n"):
-                break
-            key = json.loads(line)["id"]
-            if key in seen:
-                raise ValueError("duplicate reference key")
-            seen.add(key)
-            dest.write(json.dumps(key) + "\n")
-            offset += len(line)
-    count = len(seen)
-    if offset != tmp.stat().st_size:
-        # Only the incomplete last JSON record is discarded, after backup.
-        with tmp.open("rb+") as f:
-            f.seek(offset)
-            stamp.with_suffix(f".tail-{time.time_ns()}").write_bytes(f.read())
-            f.truncate(offset)
-    env["NILC_REF_DONE"] = str(done)
+    env["NILC_REF_RESUME"] = "1"
+    offset = tmp.stat().st_size
+    with tmp.open("rb") as f:
+        count = sum(line.endswith(b"\n") for line in f)
     start = prior["start"]
 else:
     start = time.time()

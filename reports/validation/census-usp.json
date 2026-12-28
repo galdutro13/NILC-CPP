@@ -1,0 +1,101 @@
+{
+  "metrics": {
+    "SECTION_JOU_W": {
+      "negative_words": {
+        "gain": 13496,
+        "sum_A": 263458795,
+        "sum_B": 35021011,
+        "sum_R": 35021011,
+        "unchanged_equal": 11
+      },
+      "oblique_pronouns_ratio": {
+        "gain": 6808,
+        "sum_A": 48233764,
+        "sum_B": 135160099,
+        "sum_R": 135160099,
+        "unchanged_equal": 6699
+      },
+      "punctuation_diversity": {
+        "gain": 4199,
+        "sum_A": 224258294,
+        "sum_B": 227557934,
+        "sum_R": 227557934,
+        "unchanged_equal": 9308
+      },
+      "punctuation_ratio": {
+        "gain": 4556,
+        "sum_A": 183592573,
+        "sum_B": 180692218,
+        "sum_R": 180692218,
+        "unchanged_equal": 8951
+      },
+      "sentences": {
+        "sum_A": 15687900000,
+        "sum_B": 15687900000,
+        "sum_R": 15687900000,
+        "unchanged_equal": 13507
+      },
+      "words": {
+        "gain": 2,
+        "sum_A": 315942300000,
+        "sum_B": 315942600000,
+        "sum_R": 315942600000,
+        "unchanged_equal": 13505
+      }
+    },
+    "USP_RADIO_JOU_W": {
+      "negative_words": {
+        "gain": 2435,
+        "sum_A": 47514438,
+        "sum_B": 7103490,
+        "sum_R": 7103490,
+        "unchanged_equal": 6
+      },
+      "oblique_pronouns_ratio": {
+        "gain": 1318,
+        "sum_A": 8994127,
+        "sum_B": 23686826,
+        "sum_R": 23686826,
+        "unchanged_equal": 1123
+      },
+      "punctuation_diversity": {
+        "gain": 1865,
+        "sum_A": 37731240,
+        "sum_B": 39441962,
+        "sum_R": 39441962,
+        "unchanged_equal": 576
+      },
+      "punctuation_ratio": {
+        "gain": 1868,
+        "sum_A": 36365195,
+        "sum_B": 34957465,
+        "sum_R": 34957465,
+        "unchanged_equal": 573
+      },
+      "sentences": {
+        "sum_A": 2979100000,
+        "sum_B": 2979100000,
+        "sum_R": 2979100000,
+        "unchanged_equal": 2441
+      },
+      "words": {
+        "sum_A": 60373300000,
+        "sum_B": 60373300000,
+        "sum_R": 60373300000,
+        "unchanged_equal": 2441
+      }
+    }
+  },
+  "receipts": "7b9710efc80d7f3a7bfcdb87fcf366a07493a51e8c819763ea7acb6ccd6f4197",
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "sizes": {
+    "SECTION_JOU_W": 13507,
+    "USP_RADIO_JOU_W": 2441
+  },
+  "support": "200edcef9291115f8793f11a64fce63a69fec0ee9771c9cba52e414a6779b4b4"
+}

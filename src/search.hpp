@@ -22,7 +22,7 @@ Tree parse(vector<string> tokens) const {
 #ifdef NILC_PARSER_TIMER
   ParserTimer timer;
 #endif
-  tokens = tokenizer.split(tokens);
+  PTB::escape(tokens);
   int m = tokens.size(), n = m + 1;
 #ifdef NILC_PARSER_TIMER
   timer.positions = n;
@@ -218,17 +218,11 @@ Tree parse(vector<string> tokens) const {
             }
           }
         if (!found)
-          throw runtime_error("PCFG backtrace");
+          throw Incomplete{};
       }
     }
-    if (!merge && node.children.empty()) {
-      if (tokens[i].empty())
-        node.leaves = 0;
-      // JFlex joins fractions with NBSP. NLTK re-splits the printed
-      // terminal into multiple leaves under a single POS node.
-      for (size_t k = 0; (k = tokens[i].find(" ", k)) != string::npos; k += 2)
-        node.leaves++;
-    }
+    if (!merge && node.children.empty() && j == i + 1)
+      node.position = i;
     if (!merge)
       parent.children.push_back(move(node));
   };
@@ -248,6 +242,8 @@ Tree parse(vector<string> tokens) const {
       return root;
     }
     tree(tree, root, 0, n, 0, goal);
+    if (root.children.size() != 1)
+      throw Incomplete{};
     root.children.at(0).tokens = m;
     return move(root.children.at(0));
   };

@@ -1,5 +1,7 @@
 # NILC-CPP
 
+**Esta revisão altera resultados linguísticos.** O [relatório de validação](reports/validation/README.md) reúne as [33 issues e seus testes](reports/validation/REVISAO.md), o [impacto no Corpus Carolina](reports/validation/CENSO.md), a [comparação com o NILC-Metrix](reports/validation/PYTHON.md) e as [medições de desempenho](reports/validation/DESEMPENHO.md). Para comparar textos, recalcule os escores com uma mesma versão do motor e dos recursos. Consulte os [controles e as instruções de exportação](docs/CONTROLES.md) e gere um índice novo.
+
 Biblioteca C++23 e CLI para extrair métricas linguísticas do português de documentos Parquet. O NILC-CPP reimplementa métricas do NILC-Metrix, sistema descrito por [Leal et al. (2024)](https://doi.org/10.1007/s10579-023-09693-w) e adotado como referência para a validação dos resultados. O perfil padrão `full` calcula as 152 métricas locais de `no_palavras_metrics`. O perfil `core` calcula 145, omitindo as sete que dependem do LX-Parser e do MaltParser. As listas estão em [tools/profile](tools/profile) e [tools/core](tools/core). O [catálogo](reports/catalog.csv) também identifica as 48 métricas externas dependentes de PALAVRAS.
 
 Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o relatório da fase 2 em [PDF](reports/phase2/RELATORIO.pdf), [HTML](reports/phase2/RELATORIO.html) ou [Markdown](reports/phase2/RELATORIO.md) e o [diário de validação e desempenho](reports/phase2/PROGRESSO.md). Modelos, textos e saídas individuais ficam no diretório privado de trabalho.
@@ -8,9 +10,11 @@ Para grandes volumes, consulte o [guia do perfil core](docs/CORE.md), o relatór
 
 A [compilação nativa ARM64](docs/MACOS.md) usa Apple Clang, OpenMP e Netlib. Com modelos já exportados, a biblioteca e a CLI executam os perfis `core` e `full` sem Docker. Para analisar um texto diretamente pelo terminal, consulte o [exemplo da API](examples/text.cpp). As instruções de preparação e medição abaixo descrevem o ambiente Linux.
 
-O [protocolo de comparação no Linux](docs/BENCHMARK_LINUX.md) mede a versão anterior e a candidata separadamente em CPU x86-64 e GPU NVIDIA. Os resultados históricos a seguir antecedem o porte.
+Para comparar esta revisão e a anterior no Linux ou no Mac, use o [protocolo de medições pareadas](docs/BENCHMARK_CORRECOES.md). Ele verifica o resultado esperado de cada versão antes de aceitar os tempos. O [protocolo do porte](docs/BENCHMARK_LINUX.md) pressupõe saídas iguais. Os resultados históricos a seguir antecedem o porte.
 
 ## Resultado da fase 2
+
+Esses resultados antecedem a revisão das métricas. As ferramentas, os modelos e as escolhas de lemas, frequências e demonstrativos da comparação atual são descritos no [protocolo do Carolina](docs/CAROLINA.md).
 
 Na captura do léxico posterior à manutenção, as 145 métricas coincidiram com o NILC-Metrix em [60.139 textos reais](reports/phase2/extended.json) e [77 casos sintéticos](reports/phase2/synthetic-final.json). A correspondência é empírica e exige os mesmos recursos em ambas as implementações. Consulte as [contagens por métrica](reports/phase2/extended.csv) e os [tempos de ponta a ponta](reports/phase2/benchmarks.csv).
 
@@ -18,19 +22,15 @@ Para conferir as tabelas e os vínculos do relatório sem o corpus, execute `pyt
 
 ## Início rápido para core
 
-Com os recursos locais já preparados, execute na raiz do repositório. A compilação usa uma pasta separada da fase 1. O exemplo abaixo usa o **léxico da validação com o original**. Prepare a captura posterior à manutenção conforme a [seção 2 do guia](docs/CORE.md#2-escolher-os-recursos-e-preparar-o-índice). Para reproduzir medições históricas, use o léxico e o índice da fase 1 indicados no mesmo guia. As capturas produzem resultados diferentes em [34 métricas](reports/phase2/snapshot-million.csv).
+No Linux, faça a [preparação local](#preparação-local) e execute na raiz do repositório. Use `D` apontando para a pasta privada da revisão corrigida. O exemplo cria um índice novo e guarda o Parquet na mesma pasta de execução. No Mac, siga o [roteiro nativo](docs/MACOS.md#processar-parquet).
 
 ```bash
 source tools/env.sh
-export Q="$D/phase2"
-export MODELS="$Q/models-vacuum"
-Q="$Q/cpu" bash tools/phase2/build.sh -DNILC_CUDA=OFF
-if [[ ! -f "$MODELS/core.idx" ]]; then
-  "$Q/cpu/build/nilc-cpp" index --models "$MODELS" --output "$MODELS/core.idx"
-fi
-"$Q/cpu/build/nilc-cpp" extract --profile core --threads 8 \
-  --input "$D/data/official.parquet" --output "$Q/cpu/out/exemplo-core.parquet" \
-  --models "$MODELS" --index "$MODELS/core.idx"
+run=$(mktemp -d "$D/build/core-XXXXXXXX")
+"$D/build/nilc-cpp" index --models "$D/models" --output "$run/core.idx"
+"$D/build/nilc-cpp" extract --profile core --threads 8 \
+  --input "$D/data/official.parquet" --output "$run/exemplo-core.parquet" \
+  --models "$D/models" --index "$run/core.idx"
 ```
 
 Para CUDA, compile com `-DNILC_CUDA=ON -DNILC_GPU_ARCHS=89` no hardware local, ajustando a arquitetura para o destino. Acrescente, por exemplo, `--devices 0,1` à extração. O perfil core ativa os caminhos otimizados sem exigir variáveis experimentais. O parâmetro `--span-solver reference` força a resolução direta de todos os prefixos LSA para auditoria.
@@ -50,14 +50,25 @@ Em `full`, os padrões são 2.048 documentos por lote e `--prefetch 0`. Em `core
 
 A API pública é [nilc/engine.hpp](include/nilc/engine.hpp). Crie uma instância por processo e reutilize-a entre lotes. A configuração de threads da biblioteca segue o OpenMP. As colunas de métricas são double. Quando a referência isolada falha em extremos de distribuições vazias, a CLI grava nulo. A API usa NaN para esses campos.
 
+As proporções por sentença de verbos, substantivos, adjetivos, advérbios, pronomes e palavras de conteúdo usam como divisor o número de palavras, excluindo a pontuação. Uma sentença com palavras sem ocorrências da classe contribui com zero. Sentenças sem palavras só ficam fora dessas seis séries. Se não restar sentença elegível, os 18 mínimos, máximos e desvios populacionais recebem nulo no Parquet e `missing` no exemplo `nilc-text`. Na API, `nilc::is_missing` distingue esse valor de uma falha de consulta ou de análise sintática. O NILC-Metrix corrigido atribui zero nesse caso.
+
+O padrão de `oblique_pronouns_ratio` segue o NILC-Metrix corrigido e mantém “se”. Para reproduzir o [experimento com oblíquos](docs/PRONOMES.md), acrescente `--experimental-obliques mesoclisis`, `--experimental-obliques infinitive` ou `--experimental-obliques both` a `extract`. Registre a opção junto com a saída. Ela altera a interpretação de uma coluna sem mudar seu nome. A biblioteca oferece as mesmas variantes por instância no último argumento da sobrecarga de seis parâmetros de `nilc::Engine`, do tipo `nilc::ExperimentalObliques`. O construtor original mantém o experimento desativado.
+
 ## Preparação local
 
-O ambiente usado é Linux x86-64, GCC 15, CMake, Ninja, OpenMP, ICU, PCRE2, json-c, JDK, Docker, unzip, curl e as bibliotecas nativas Arrow e Parquet 21 do PyArrow. Recompilar no destino devido a `-march=native`. O executável utiliza KenLM 0.3.0 e BLAS/LAPACK extraídos da imagem de referência. Não depende de Python, Java nem PostgreSQL em produção. O código foi desenvolvido com o checkout 5416e430747530e0054a45259329a306d37c8b69 do NILC-Metrix e seus recursos locais. Tratar os modelos como entrada de confiança.
+O DELAF passou a usar a classe contextual e [uma regra de desempate reproduzível](docs/LEMAS.md). Refaça os três recursos com `bash tools/delaf.sh "$D/models"` no diretório da nova execução e use a mesma política na tabela nominal e na de hiperônimos. Os scripts de preparação já incluem a exportação.
+
+O arquivo `brwac.tsv` deve ser refeito por `tools/lexical.sh` a partir das contagens brutas. O exportador soma as variantes da forma e da classe em minúsculas antes de calcular o logaritmo da frequência por bilhão. A primeira linha identifica a versão e o total de ocorrências. Os logaritmos arredondados da versão antiga são insuficientes para recuperar as somas.
+
+Para esta revisão, gere os recursos em outro diretório e reconstrua o índice opcional. A [consulta de frequência](tools/frequencies.sql) escolhe o maior ID por grafia, preservando o resultado histórico da exportação em ordem crescente de ID. O NILC-Metrix corrigido escolhe o menor ID. Das 724.883 grafias, 36 têm valores conflitantes e a fonte não permite escolher a contagem mais representativa. A biblioteca recusa tabelas `freq.tsv` com duplicatas e índices da versão anterior.
+
+O roteiro de preparação para Linux x86-64 usa GCC com suporte a C++23, CMake, Ninja, OpenMP, ICU, PCRE2, json-c, JDK, Docker, unzip, curl e as bibliotecas nativas Arrow e Parquet 21 do PyArrow. Recompile no destino devido a `-march=native`. O executável utiliza KenLM 0.3.0 e BLAS/LAPACK extraídos da imagem de referência. Não depende de Python, Java nem PostgreSQL em produção. Para a revisão corrigida, use [NILC-Metrix a0d1f26](https://github.com/galdutro13/nilcmetrix/tree/a0d1f264e12a2d1ae668ac39283bf40702597a84) e os recursos correspondentes. O checkout `5416e43` e a [captura de léxico da fase 2](docs/CORE.md#2-escolher-os-recursos-e-preparar-o-índice) pertencem às campanhas históricas. Trate os modelos como entrada de confiança.
 
 Ajustar as variáveis de ambiente de [tools/env.sh](tools/env.sh). D aponta para um diretório privado, S para o diretório que contém nilc e bundle/tools e P para a PoC e seu ambiente virtual. Usar um D separado para uma nova campanha. Evitar iniciar outro banco se nilccppdb já estiver ativo.
 
 ```bash
 source tools/env.sh
+test "$(git -C "$N" rev-parse HEAD)" = a0d1f264e12a2d1ae668ac39283bf40702597a84
 bash tools/db.sh
 bash tools/resources.sh
 bash tools/lexical.sh
@@ -65,15 +76,19 @@ bash tools/semantic.sh
 bash tools/malt.sh
 bash tools/lx.sh
 bash tools/kenlm.sh
+"$PY" tools/validation/export_check.py "$D/models" "$D/state/export.sha256"
 bash tools/lapack.sh
 bash tools/build.sh -DNILC_CUDA=OFF
 "$PY" tools/sample.py
 "$PY" tools/sample.py --holdout
 bash tools/oracle.sh official
-bash tools/verify.sh
+(cd "$D/models" && sha256sum --check "$D/state/export.sha256")
+NILC_CLI="$D/build/nilc-cpp" "$PY" tests/integration.py
 ```
 
-A amostragem depende do corpus e dos caminhos em tools/sample.py. Para verificar a distribuição de dados e modelos desta campanha sem recriá-los, usar os hashes em reports/folds.txt e reports/models.sha256. A integração testa os dois perfis, permutação física das colunas, diferentes lotes e threads, prefetch, entradas inválidas e proteção contra sobrescrita. Encerrar o banco temporário com `docker stop nilccppdb` depois de terminar todos os oráculos.
+O [controle da nova exportação](docs/CONTROLES.md#reconstrução-dos-recursos-a-partir-da-referência-corrigida) verifica os 21 arquivos e registra os hashes locais. Guarde esse manifesto com os resultados. Para conferir o pacote B congelado e os nove arquivos de dados de `reports/folds.txt`, execute `bash tools/verify.sh`. O manifesto `reports/models.sha256` pertence à primeira fase.
+
+A amostragem depende do corpus e dos caminhos em `tools/sample.py`. A integração testa os dois perfis, permutação física das colunas, diferentes lotes e threads, prefetch, entradas inválidas e proteção contra sobrescrita. Encerre o banco temporário com `docker stop nilccppdb` depois de terminar todos os oráculos.
 
 ## CUDA e ensaios da primeira fase
 
@@ -99,9 +114,13 @@ Para executar a suíte de regressão de caracteres especiais, com o banco ativo,
 
 ## Auditoria de constituintes
 
-No perfil full, `--audit 1` acrescenta três colunas de diagnóstico do tipo uint32 ao final do Parquet. `lx_max_tokens` informa o maior comprimento após tokenização PTB, sem o marcador de fronteira. `lx_omitted` conta sentenças omitidas por exceder a capacidade padrão de 700 posições contando a fronteira e `lx_trees` informa o total de árvores usadas. A API recebe opcionalmente um ponteiro para um vetor de `nilc::Diagnostics`. A quantidade de árvores pode ser menor que a de sentenças, inclusive se o tokenizador não produziu tokens. Para recusar partições com sentenças acima da capacidade, definir `NILC_STRICT_LX=1`. A ausência de omissões nativas não garante que a referência tenha processado todas as sentenças.
+No perfil full, `--audit 1` acrescenta três colunas de diagnóstico do tipo uint32 ao final do Parquet. `lx_max_tokens` informa o maior comprimento da entrada do LX, que preserva cada token Penn da sentença e aplica os escapes PTB uma única vez, sem o marcador de fronteira. `lx_omitted` conta sentenças omitidas por exceder a capacidade padrão de 700 posições contando a fronteira e `lx_trees` informa o total de árvores usadas. A API recebe opcionalmente um vetor de `nilc::Diagnostics`, que também informa as quantidades de árvores incompletas (`lx_incomplete`) e falhas de dependência (`dep_incomplete`).
 
-Defina `NILC_EXTENDED_LX=1` para aumentar a capacidade a 730 posições. A opção pode recuperar sentenças válidas e também incluir árvores que o original omitiu. O limite padrão de 700 apresentou maior concordância documental conjunta nos dois conjuntos. O comportamento da referência com memória insuficiente varia por documento.
+Se uma sentença exceder a capacidade ou a árvore não cobrir todos os tokens em ordem, o documento perde os seis resultados do LX. Falhas locais do Malt ou do OpenNLP invalidam somente `dep_distance`. Os resultados comprometidos recebem nulo no Parquet, `syntax_error` no exemplo `nilc-text` e um valor reconhecido por `nilc::is_syntax_error` na biblioteca. A CLI informa em stderr a linha (contada de 1) e o tipo de falha mesmo sem `--audit`. O texto vazio não representa uma falha de análise.
+
+Defina `NILC_STRICT_LX=1` para recusar o lote em qualquer dessas falhas sintáticas. Arquivos sintáticos truncados, índices inválidos ou pesos incompatíveis com os modelos fixados impedem a inicialização de `full`. O perfil `core` dispensa esses arquivos. A validação estrutural complementa a conferência dos hashes dos recursos.
+
+Defina `NILC_EXTENDED_LX=1` para aumentar a capacidade a 730 posições. A opção pode recuperar sentenças válidas e também incluir árvores que o original omitiu. O limite padrão de 700 foi escolhido nos ensaios históricos, anteriores à validação de cobertura. O comportamento da referência com memória insuficiente varia por documento.
 
 ## Resultados e reprodução da primeira fase
 

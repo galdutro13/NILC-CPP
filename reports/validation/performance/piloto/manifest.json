@@ -1,0 +1,12 @@
+{
+  "checksums": {
+    "pilot3-00-cli-core-t4": "c6e25d2db17bc9e916d270b113d6b55f51ff4109f83ff4afc5719287b701b9a8",
+    "pilot3-01-cli-full-t4": "37bf3ff47fda264bfe684984a4bfc9583044988ef62da46a8be30c61cc04cb75",
+    "pilot3-02-api-core-t4": "3b12395e7b27feb83466421fc73e348013ac91dd013779c7a8fe0e806154b3b0",
+    "pilot3-03-api-full-t4": "f2351791d5e934d121131678ee850be25ab8bf635bf114694286c7f2efcad722"
+  },
+  "reports": {
+    "results.csv": "056ac29c50f96647c1e3b55d87c7eff06219c8ece6575f6e5afa2e5a0355d439",
+    "trials.csv": "80ee6b853338208cbc03de311fa674bc04c26da1e47521573697e60a0c478c9c"
+  }
+}

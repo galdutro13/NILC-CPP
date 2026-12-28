@@ -1,0 +1,16 @@
+# Use -DCMAKE_PROJECT_INCLUDE=/absolute/path/to/api.cmake on either revision.
+# Add a target after the project's own libraries and helpers are defined.
+if(PROJECT_NAME STREQUAL "nilc_cpp")
+  function(nilc_add_validation_benchmark)
+    add_executable(bench-api EXCLUDE_FROM_ALL "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/api.cpp")
+    target_link_libraries(bench-api PRIVATE nilc)
+    target_link_options(bench-api PRIVATE ${nilc_link})
+    if(NILC_ORDERED_BLAS AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+      use_ordered_blas(bench-api)
+    endif()
+    if(NILC_CUDA)
+      target_link_options(bench-api PRIVATE "-L${cpp_libdir}")
+    endif()
+  endfunction()
+  cmake_language(DEFER CALL nilc_add_validation_benchmark)
+endif()

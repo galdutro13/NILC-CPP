@@ -1,0 +1,32 @@
+{
+  "inputs": {
+    "binary": "91c16d058634d20796eec7e89797cf3b9d83ee4c969be849375aa4f4b7961f75",
+    "index": "e9caa389faa5b238b324df8e017b0d409f075cc8b7d2f2b3e6ea0a61728f2a90",
+    "source": "0cc6818f544b753a5dec6c728285e53f99e759b037d5721b7d6b8d99d1e56199",
+    "runner": "a3fab214d8a4e4d4bb11d2e93e56a4fa2eab7d645c2e4c045a1176d95fed5f5d"
+  },
+  "documents": 1200,
+  "comparisons": {
+    "core": {
+      "threads": 1,
+      "cells": 174000,
+      "syntax_errors": 0,
+      "failed_documents": 0,
+      "fingerprint": "d5208ed0fca6532a62c761e6588ede5e9d97100961aef9a2c07d041b9e251280"
+    },
+    "full": {
+      "threads": 2,
+      "cells": 182400,
+      "syntax_errors": 12,
+      "failed_documents": 2,
+      "fingerprint": "955e3e53c03094a1b1a9590e7a735e923edfe477205b06f9e446d83d96361adf"
+    },
+    "common": {
+      "cells": 174000,
+      "syntax_errors": 0,
+      "failed_documents": 0,
+      "fingerprint": "d5208ed0fca6532a62c761e6588ede5e9d97100961aef9a2c07d041b9e251280"
+    }
+  },
+  "revision": "6aff89b1a5511c6986b7dd728c353f0b1b250914"
+}

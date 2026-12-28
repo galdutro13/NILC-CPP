@@ -1,0 +1,89 @@
+{
+  "bands": [
+    {
+      "after": 25,
+      "candidate_docs": 54,
+      "candidate_sentences": 54,
+      "direct": 54,
+      "direct_numerator": 25,
+      "direct_prefixes": 70,
+      "docs": 145690,
+      "events": 0,
+      "numerator": 25,
+      "prefixes": 70,
+      "sentences": 253484,
+      "tagged": 0,
+      "tokens": 2706827
+    },
+    {
+      "after": 312,
+      "candidate_docs": 716,
+      "candidate_sentences": 973,
+      "direct": 973,
+      "direct_numerator": 312,
+      "direct_prefixes": 1774,
+      "docs": 145677,
+      "events": 0,
+      "numerator": 312,
+      "prefixes": 1774,
+      "sentences": 1906277,
+      "tagged": 0,
+      "tokens": 41695427
+    },
+    {
+      "after": 130188,
+      "candidate_docs": 55846,
+      "candidate_sentences": 403936,
+      "direct": 1024,
+      "direct_numerator": 333,
+      "direct_prefixes": 1823,
+      "docs": 141255,
+      "events": 0,
+      "numerator": 130188,
+      "prefixes": 723059,
+      "sentences": 44282149,
+      "tagged": 0,
+      "tokens": 301261150
+    },
+    {
+      "after": 446778,
+      "candidate_docs": 4272,
+      "candidate_sentences": 1401972,
+      "direct": 1024,
+      "direct_numerator": 335,
+      "direct_prefixes": 1832,
+      "docs": 4370,
+      "events": 0,
+      "numerator": 446778,
+      "prefixes": 2491019,
+      "sentences": 87858694,
+      "tagged": 0,
+      "tokens": 697657339
+    }
+  ],
+  "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+  "probe": "d60636c9dce34a802729e23c4e0808393953ddf6bc256b21b38e673ec7c26bbc",
+  "python": "a0d1f264e12a2d1ae668ac39283bf40702597a84",
+  "reader": "5a49071066bd8e41d84fc06a71c9e250ce914992a37a04afbc39b6dd9d6bd63d",
+  "sample_receipt": "131bcecc3af7375de12eae8b26052d098f775bc1742f2e45182bc565c5ebac2d",
+  "tagged_controls": 26,
+  "total": {
+    "after": 577303,
+    "candidate_docs": 60888,
+    "candidate_sentences": 1806935,
+    "direct": 3075,
+    "direct_numerator": 1005,
+    "direct_prefixes": 5499,
+    "docs": 436992,
+    "events": 0,
+    "numerator": 577303,
+    "prefixes": 3215922,
+    "sentences": 134300604,
+    "tagged": 0,
+    "tokens": 1043320743
+  },
+  "versions": [
+    "04f57f5469712a28deda4bd36649d326128b8ca7",
+    "17b498f728da1945ce3043cb2fdf722e65234e37"
+  ]
+}

@@ -1,5 +1,7 @@
 #pragma once
+#include "model_fields.hpp"
 struct Malt {
+  struct Incomplete {};
   using Scores = array<double, 15>;
   unordered_map<string, Scores> features;
   vector<string> tags;
@@ -11,58 +13,126 @@ struct Malt {
   };
   unordered_map<int, Row> rows[23];
   void load(const string &dir) {
+    // Cardinalities of the pinned OpenNLP and ptmalt.linear-1.8.1 exports.
+    // Both matrices are sparse. Their rows need not have equal lengths.
     ifstream pos(dir + "/univ.tsv"), sym(dir + "/malt.sym"),
         model(dir + "/malt.tsv");
-    if (!pos || !sym || !model)
-      throw runtime_error("Malt resources");
     string line, key;
-    getline(pos, line);
+    ModelFields tagger{{}, "univ.tsv"};
+    tagger.require(bool(getline(pos, line)));
     istringstream names(line);
     while (names >> key)
       tags.push_back(key);
-    if (tags.size() != 15)
-      throw runtime_error("OpenNLP outcomes");
+    tagger.require(tags.size() == 15 &&
+                   set<string>(tags.begin(), tags.end()).size() == tags.size());
+    size_t nweights = 0;
+    features.reserve(41712);
     while (getline(pos, line)) {
       auto tab = line.find('\t');
-      istringstream values(line.substr(tab + 1));
-      auto &w = features[line.substr(0, tab)];
-      int i;
-      double v;
-      while (values >> i >> v)
-        w.at(i) = v;
+      tagger.require(!pos.eof() && tab && tab != string::npos);
+      auto [it, fresh] = features.try_emplace(line.substr(0, tab), Scores{});
+      tagger.require(fresh);
+      tagger.data = string_view(line).substr(tab + 1);
+      bitset<15> seen;
+      while (tagger.more()) {
+        auto i = tagger.index(tags.size());
+        tagger.require(!seen.test(i));
+        seen.set(i);
+        it->second[i] = tagger.number<double>();
+        ++nweights;
+      }
+      tagger.require(seen.any());
     }
-    unordered_map<int, string> actions;
+    tagger.require(pos.eof() && !pos.bad() && features.size() == 41712 &&
+                   features.contains("default") && nweights == 151012);
+
+    ModelFields table{{}, "malt.sym"};
+    const map<string, size_t> sizes = {{"ID", 231},
+                                       {"T.TRANS+A.DEPREL", 77},
+                                       {"FEATS", 1},
+                                       {"HEAD", 0},
+                                       {"FORM", 34011},
+                                       {"CPOSTAG", 12},
+                                       {"POSTAG", 15},
+                                       {"MERGE2_POSTAG_POSTAG", 230},
+                                       {"MERGE3_POSTAG_POSTAG_POSTAG", 2453},
+                                       {"DEPREL", 38},
+                                       {"PDEPREL", 0},
+                                       {"LEMMA", 1},
+                                       {"PHEAD", 0},
+                                       {"MERGE3_POSTAG_DEPREL_DEPREL", 1443},
+                                       {"MERGE2_POSTAG_DEPREL", 314}};
+    vector<string> actions(78);
+    key.clear();
     while (getline(sym, line)) {
+      table.require(!sym.eof());
       if (line.empty() || line[0] == '\t')
         continue;
       auto tab = line.find('\t');
       if (tab == string::npos) {
         key = line;
+        table.require(sizes.contains(key) && symbols.try_emplace(key).second);
         continue;
       }
-      int code = stoi(line.substr(0, tab));
+      table.require(!key.empty() && tab + 1 < line.size());
+      table.data = string_view(line).substr(0, tab);
+      int code = table.number();
+      table.end();
+      auto &entries = symbols.at(key);
       string name = line.substr(tab + 1);
-      if (key == "T.TRANS+A.DEPREL")
+      table.require(code == int(entries.size()) + 1 &&
+                    entries.size() < sizes.at(key) &&
+                    entries.emplace(name, code).second);
+      if (key == "T.TRANS+A.DEPREL") {
+        table.require(name == "RE" || name == "SH" ||
+                      ((name.starts_with("LA~") || name.starts_with("RA~")) &&
+                       name.size() > 3));
         actions[code] = name;
-      symbols[key][name] = code;
+      }
     }
-    getline(model, line);
-    istringstream ids(line);
-    int i;
-    while (ids >> i) {
-      auto a = actions.at(i);
+    table.require(sym.eof() && !sym.bad());
+    for (auto &[name, n] : sizes)
+      table.require(symbols.contains(name) && symbols.at(name).size() == n);
+
+    ModelFields classifier{{}, "malt.tsv"};
+    classifier.require(bool(getline(model, line)));
+    classifier.data = line;
+    bitset<78> used;
+    while (classifier.more()) {
+      int i = classifier.index(actions.size());
+      classifier.require(i && !used.test(i));
+      used.set(i);
+      const auto &a = actions[i];
       labels.emplace_back(a.substr(0, 2), a.size() > 2 ? a.substr(3) : "");
     }
+    classifier.require(labels.size() == 77);
+    // Slot zero is reserved. Code zero represents a missing context.
+    constexpr int maximum[] = {
+        0,   34011, 34011, 34011, 34011, 15,   15,   15, 15, 15, 15, 314,
+        230, 314,   2453,  2453,  2453,  1443, 2453, 38, 38, 38, 38};
+    bitset<93798> indices;
+    nweights = 0;
     while (getline(model, line)) {
-      istringstream f(line);
-      int slot, code, index;
-      f >> slot >> code >> index;
-      auto &row = rows[slot][code];
+      classifier.require(!model.eof());
+      classifier.data = line;
+      int slot = classifier.index(size(rows));
+      classifier.require(slot != 0);
+      int code = classifier.index(maximum[slot] + 1);
+      int index = classifier.index(indices.size());
+      auto [it, fresh] = rows[slot].try_emplace(code);
+      classifier.require(fresh && !indices.test(index));
+      indices.set(index);
+      auto &row = it->second;
       row.index = index;
-      double v;
-      while (f >> v)
-        row.weights.push_back(v);
+      while (classifier.more()) {
+        classifier.require(row.weights.size() < labels.size());
+        row.weights.push_back(classifier.number<double>());
+      }
+      classifier.require(!row.weights.empty());
+      nweights += row.weights.size();
     }
+    classifier.require(model.eof() && !model.bad() && indices.all() &&
+                       nweights == 2764974);
   }
   vector<string> tag(const vector<string> &words) const {
     struct Candidate {
@@ -116,6 +186,8 @@ struct Malt {
           x = exp(x);
           total += x;
         }
+        if (!(total > 0) || !isfinite(total))
+          throw Incomplete{};
         for (int j = 0; j < 15; j++)
           next.push_back({c.score + log(s[j] / total), c.last, j, parent});
       }
@@ -195,6 +267,8 @@ struct Malt {
       double best = -INFINITY;
       size_t chosen = 0;
       for (size_t k = 0; k < scores.size(); k++) {
+        if (!isfinite(scores[k]))
+          throw Incomplete{};
         auto &t = labels[k].first;
         if (t == "LA" && (!s || head[s] >= 0))
           continue;
@@ -205,6 +279,8 @@ struct Malt {
           chosen = k;
         }
       }
+      if (!isfinite(best))
+        throw Incomplete{};
       auto &[t, r] = labels[chosen];
       if (t == "LA") {
         head[s] = i;

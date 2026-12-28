@@ -18,10 +18,10 @@ struct Readability {
       if (history.empty())
         continue;
       for (int j = 0; j < 3; j++) {
-        int k = w[i].refs[j];
+        int k = w.reference(i, j, labels, tags);
         if (k < 0)
           continue;
-        ana[j].add(k < 6 ? history.back().at(k) : 0);
+        ana[j].add(history.back().at(k));
         if (!j) {
           int n = 0;
           for (auto &h : history)
@@ -38,12 +38,13 @@ struct Readability {
     int n = word.syllables;
     syll += n;
     complex += n >= 3;
-    if (cw) {
+    if (cw)
       content += n;
-      for (int i = 0; i < 2; i++)
-        affect[i] += word.affect[i];
-    }
-    familiar += features.simple;
+    for (int i = 0; i < 2; i++)
+      affect[i] += word.affect[i];
+    // Dale–Chall counts each familiar word once. The separate simple-word
+    // ratio uses only the contextual lemma of a content word.
+    familiar += word.simpleForm || features.simple;
   }
   void publish(Result &m, double cw) {
     double n = m["words"], avg = m["words_per_sentence"];
@@ -53,8 +54,8 @@ struct Readability {
     double unfamiliar = n ? (n - familiar) / n * 100 : 0;
     m["dalechall_adapted"] =
         .1579 * unfamiliar + .0496 * avg + (unfamiliar > 5 ? 3.6365 : 0.);
-    m["positive_words"] = cw ? affect[0] / cw : 0;
-    m["negative_words"] = cw ? affect[1] / cw : 0;
+    m["positive_words"] = n ? affect[0] / n : 0;
+    m["negative_words"] = n ? affect[1] / n : 0;
     m["adjacent_refs"] = ana[0].value();
     m["anaphoric_refs"] = ana[3].value();
     m["demonstrative_pronoun_ratio"] = ana[1].value();

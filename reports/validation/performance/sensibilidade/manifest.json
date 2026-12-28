@@ -1,0 +1,23 @@
+{
+  "checksums": {
+    "cost8-00-index-core-t1": "f5a29c0d2d0bf7d857d6ed898af1b7dbb7674c589baa2f0dde1c5a74c389b5c7",
+    "cost8-01-cli-core-t4": "2871b3cf76fb6f2271078c1e8e5c28a49d1dd0ab822270d1d33445aca63539cd",
+    "cost8-02-cli-full-t4": "d601faf035ec2afd1154099b5c34d9ead8bf9a7cb7dc408b9b7a5ced1bec4033",
+    "cost8-03-api-core-t4": "0690a479a39a507903f145aa1d3203b05b9d68fa8cf412f95f46066518bc0cab",
+    "cost8-04-api-full-t4": "ad7d42eec1a4574807400c897a880e9b5f81e41ec5abd2b9b62c9d3f866da2d3",
+    "cost8-05-cli-core-t4": "a3734df955f495ee6b4ae0e4524c06380ab13310828d0efa867ecc7169dad612",
+    "cost8-06-cli-full-t4": "a19728a053d51a397085bc0eb1c4fb2a2794d10cc90b667928bd824389bd96cf",
+    "cost8-07-api-core-t4": "760274c978e28bdedf861a34f7d14c8143f4b395736dacdfdde0dc936b7fb6aa",
+    "cost8-08-api-full-t4": "704b26775e7f89aa0efeefe02ff6ca05c2e3d9ef8d8241e0fd3299f74cabf50e",
+    "cost8-09-api-core-t4": "86acaf8b3d4346bc513e3e93932f6778ab1efa9efc6f04a52386362d584c8fe8",
+    "cost8-10-api-full-t4": "d94bae1916e57b8e5efbfcf04790c58edfddc3299b162a4d7030d5d86f17081e",
+    "tail8-00-cli-core-t4": "29f2de8ed6e0e91cc2cb7a54b18b9c44614aa42a336e86573c51daf8c6a4fdd5",
+    "tail8-01-cli-full-t4": "62e518d52e5c459757369be4ef4bf4ef9cd077e90fc53cf0430238df32a76dc3",
+    "tail8-02-cli-core-t4": "2e4322a6776f9aca80789ad29799041b637fc978ff87dd89df3c6b3bfbc4d5c2",
+    "tail8-03-cli-full-t4": "e9bae33a5af5adf9d93743cf2cd69ce5fcb798b6a0971f4772c48c94fe2fc0ed"
+  },
+  "reports": {
+    "results.csv": "0489b240c1d31f1041de4c8caa8eb9f0fe8ba87a894ba16d67f3b9fe20e28a10",
+    "trials.csv": "84970adbed122dcb07a37cc77aa5fb3c1731e093fd2403d2ebbaf2962a57c592"
+  }
+}

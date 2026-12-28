@@ -1,0 +1,25 @@
+{
+  "builds": {
+    "benchmark": {
+      "cli": "5c1cf06d0775de847eadb70fbd401c2b41c67d69da5baaccaff56215f7d0f382",
+      "identical": 25,
+      "identical_after_remapping": 45,
+      "lib": "576339a3957e65cc808263174cffa23b99295e3f69a648b95fea44e3df3a945c",
+      "mapped_cli": "20f347e95bcc12b8ff9dd24af81dbcc128f4a42601c76fff77aa44190f3279a7",
+      "objects": 45
+    },
+    "local": {
+      "cli": "60dcd58daebcf59ce6f239aabf03ce7c34b3e2fdaadd586fd19c29e1b0ee27ad",
+      "identical": 25,
+      "identical_after_remapping": 45,
+      "lib": "5832280323aed515c0516573fa66d026e041a51dc02706a7f059282498b9dce0",
+      "mapped_cli": "20f347e95bcc12b8ff9dd24af81dbcc128f4a42601c76fff77aa44190f3279a7",
+      "objects": 45
+    },
+    "study": {
+      "cli": "20f347e95bcc12b8ff9dd24af81dbcc128f4a42601c76fff77aa44190f3279a7",
+      "lib": "9b6a41ae24e627a842cf910a9de492127fcc6b47b50eac721ab540563256842d"
+    }
+  },
+  "revision": "6a15be29ca78c7ed45408cf3d10ab47f9cb7164a"
+}

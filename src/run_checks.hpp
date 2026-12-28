@@ -62,8 +62,8 @@ struct RunChecks {
     size_t count = 0, run = 0;
     // On long runs of identical nonzero columns the original occasionally
     // fails to converge. Check those systems directly before the switch
-    // at 300. Never synthesize an exception from the run length.
-    for (size_t i = 1; limit && i < min(sentences.size(), size_t(300)); ++i) {
+    // after 300. Never synthesize an exception from the run length.
+    for (size_t i = 1; limit && i < min(sentences.size(), size_t(301)); ++i) {
       auto &v = sentences[i - 1];
       if (!v.norm) {
         run = 0;

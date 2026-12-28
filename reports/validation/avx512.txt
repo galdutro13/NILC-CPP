@@ -1,0 +1,26 @@
+NILC guest x86_64 AVX512F=1 BW=1 DQ=1 VL=1
+START /old repair=0
+multiple 1 score 1.0000000171142713
+multiple 2 score 1.0000000171142713
+RESULT /old repair=0 status=1024 expected=1024
+START /new repair=0
+multiple 1 score 1
+multiple 2 score 1
+RESULT /new repair=0 status=0 expected=0
+START /old repair=1
+multiple 1 score 1.0000000171142713
+multiple 2 score 1.0000000171142713
+RESULT /old repair=1 status=1024 expected=1024
+START /new repair=1
+multiple 1 score 1
+multiple 2 score 1
+RESULT /new repair=1 status=0 expected=0
+START /cholesky repair=0
+RESULT /cholesky repair=0 status=0 expected=0
+START /cholesky repair=1
+RESULT /cholesky repair=1 status=0 expected=0
+START /householder repair=0
+RESULT /householder repair=0 status=0 expected=0
+START /pairs repair=0
+RESULT /pairs repair=0 status=0 expected=0
+NILC END failures=0

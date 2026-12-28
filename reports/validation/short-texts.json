@@ -1,0 +1,2669 @@
+{
+  "bands": [
+    {
+      "columns": {
+        "abstract_nouns_ratio": {
+          "changes": 1466,
+          "decreases": 3,
+          "increases": 1463,
+          "mass": 2261.175688509022,
+          "numeric": 145690,
+          "sample": 6
+        },
+        "add_neg_conn_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "add_pos_conn_ratio": {
+          "changes": 1,
+          "decreases": 1,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adj_arg_ovl": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adj_cw_ovl": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adj_stem_ovl": {
+          "changes": 2555,
+          "decreases": 345,
+          "increases": 2210,
+          "mass": 1752.4705603038938,
+          "numeric": 145690,
+          "sample": 4
+        },
+        "adjacent_refs": {
+          "changes": 34,
+          "decreases": 1,
+          "increases": 33,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adjective_diversity_ratio": {
+          "changes": 1,
+          "decreases": 1,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adjective_ratio": {
+          "changes": 9,
+          "decreases": 6,
+          "increases": 3,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adjectives_ambiguity": {
+          "changes": 10763,
+          "decreases": 10760,
+          "increases": 3,
+          "mass": 11834.58879392213,
+          "numeric": 145690,
+          "sample": 27
+        },
+        "adjectives_max": {
+          "changes": 5079,
+          "decreases": 4,
+          "increases": 5075,
+          "mass": 3952.079613801837,
+          "numeric": 145690,
+          "sample": 9
+        },
+        "adjectives_min": {
+          "changes": 2437,
+          "decreases": 3,
+          "increases": 2434,
+          "mass": 2192.3923710034824,
+          "numeric": 145690,
+          "sample": 5
+        },
+        "adjectives_standard_deviation": {
+          "changes": 3077,
+          "decreases": 2,
+          "increases": 3075,
+          "mass": 2199.6090534979426,
+          "numeric": 145690,
+          "sample": 5
+        },
+        "adverbs": {
+          "changes": 3,
+          "decreases": 1,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adverbs_ambiguity": {
+          "changes": 3529,
+          "decreases": 3529,
+          "increases": 0,
+          "mass": 3057.802627413739,
+          "numeric": 145690,
+          "sample": 7
+        },
+        "adverbs_diversity_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "adverbs_max": {
+          "changes": 4846,
+          "decreases": 1,
+          "increases": 4845,
+          "mass": 3944.862931307376,
+          "numeric": 145690,
+          "sample": 9
+        },
+        "adverbs_min": {
+          "changes": 2370,
+          "decreases": 1,
+          "increases": 2369,
+          "mass": 1752.4705603038938,
+          "numeric": 145690,
+          "sample": 4
+        },
+        "adverbs_standard_deviation": {
+          "changes": 2973,
+          "decreases": 0,
+          "increases": 2973,
+          "mass": 2192.3923710034824,
+          "numeric": 145690,
+          "sample": 5
+        },
+        "anaphoric_refs": {
+          "changes": 46,
+          "decreases": 1,
+          "increases": 45,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "and_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "arg_ovl": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "brunet": {
+          "changes": 3,
+          "decreases": 1,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "cau_neg_conn_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "cau_pos_conn_ratio": {
+          "changes": 2,
+          "decreases": 2,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "concretude_1_25_ratio": {
+          "changes": 219,
+          "decreases": 162,
+          "increases": 57,
+          "mass": 439.9218106995885,
+          "numeric": 145690,
+          "sample": 1
+        },
+        "concretude_25_4_ratio": {
+          "changes": 30828,
+          "decreases": 1975,
+          "increases": 28853,
+          "mass": 33825.87393162393,
+          "numeric": 145690,
+          "sample": 78
+        },
+        "concretude_4_55_ratio": {
+          "changes": 30963,
+          "decreases": 28543,
+          "increases": 2420,
+          "mass": 34781.7175530231,
+          "numeric": 145690,
+          "sample": 81
+        },
+        "concretude_55_7_ratio": {
+          "changes": 7559,
+          "decreases": 4331,
+          "increases": 3228,
+          "mass": 7203.76044634378,
+          "numeric": 145690,
+          "sample": 18
+        },
+        "concretude_mean": {
+          "changes": 39804,
+          "decreases": 34312,
+          "increases": 5492,
+          "mass": 42565.788224121556,
+          "numeric": 145690,
+          "sample": 99
+        },
+        "concretude_std": {
+          "changes": 39745,
+          "decreases": 14490,
+          "increases": 25255,
+          "mass": 42565.788224121556,
+          "numeric": 145690,
+          "sample": 99
+        },
+        "conn_ratio": {
+          "changes": 2,
+          "decreases": 2,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "content_density": {
+          "changes": 14,
+          "decreases": 9,
+          "increases": 5,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "content_word_diversity": {
+          "changes": 6,
+          "decreases": 5,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "content_word_max": {
+          "changes": 121441,
+          "decreases": 1,
+          "increases": 121440,
+          "mass": 124545.64704020259,
+          "numeric": 145690,
+          "sample": 289
+        },
+        "content_word_min": {
+          "changes": 125973,
+          "decreases": 0,
+          "increases": 125973,
+          "mass": 129019.44325735993,
+          "numeric": 145690,
+          "sample": 300
+        },
+        "content_word_standard_deviation": {
+          "changes": 67644,
+          "decreases": 25006,
+          "increases": 42638,
+          "mass": 59669.73369737259,
+          "numeric": 145690,
+          "sample": 141
+        },
+        "content_words": {
+          "changes": 14,
+          "decreases": 9,
+          "increases": 5,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "content_words_ambiguity": {
+          "changes": 91162,
+          "decreases": 6847,
+          "increases": 84315,
+          "mass": 95358.40764482431,
+          "numeric": 145690,
+          "sample": 225
+        },
+        "coreference_pronoun_ratio": {
+          "changes": 31,
+          "decreases": 1,
+          "increases": 30,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "cross_entropy": {
+          "changes": 2,
+          "decreases": 0,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "cw_freq": {
+          "changes": 44,
+          "decreases": 37,
+          "increases": 7,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "cw_freq_bra": {
+          "changes": 44,
+          "decreases": 37,
+          "increases": 7,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "cw_freq_brwac": {
+          "changes": 27514,
+          "decreases": 30,
+          "increases": 27484,
+          "mass": 26710.60066476733,
+          "numeric": 145690,
+          "sample": 66
+        },
+        "dalechall_adapted": {
+          "changes": 116184,
+          "decreases": 115802,
+          "increases": 382,
+          "mass": 111306.32605254828,
+          "numeric": 145690,
+          "sample": 261
+        },
+        "demonstrative_pronoun_ratio": {
+          "changes": 228,
+          "decreases": 8,
+          "increases": 220,
+          "mass": 432.70512820512823,
+          "numeric": 145690,
+          "sample": 1
+        },
+        "dep_distance": {
+          "changes": 27,
+          "decreases": 17,
+          "increases": 10,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "dialog_pronoun_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "easy_conjunctions_ratio": {
+          "changes": 8265,
+          "decreases": 121,
+          "increases": 8144,
+          "mass": 10841.873298512188,
+          "numeric": 145690,
+          "sample": 25
+        },
+        "familiaridade_1_25_ratio": {
+          "changes": 360,
+          "decreases": 157,
+          "increases": 203,
+          "mass": 355.9166666666667,
+          "numeric": 145690,
+          "sample": 1
+        },
+        "familiaridade_25_4_ratio": {
+          "changes": 10781,
+          "decreases": 5721,
+          "increases": 5060,
+          "mass": 11079.840060145618,
+          "numeric": 145690,
+          "sample": 26
+        },
+        "familiaridade_4_55_ratio": {
+          "changes": 24411,
+          "decreases": 8442,
+          "increases": 15969,
+          "mass": 25169.176321620766,
+          "numeric": 145690,
+          "sample": 58
+        },
+        "familiaridade_55_7_ratio": {
+          "changes": 20446,
+          "decreases": 14399,
+          "increases": 6047,
+          "mass": 22969.56726812282,
+          "numeric": 145690,
+          "sample": 53
+        },
+        "familiaridade_mean": {
+          "changes": 39317,
+          "decreases": 29198,
+          "increases": 10119,
+          "mass": 42133.08309591643,
+          "numeric": 145690,
+          "sample": 98
+        },
+        "familiaridade_std": {
+          "changes": 39259,
+          "decreases": 23100,
+          "increases": 16159,
+          "mass": 42133.08309591643,
+          "numeric": 145690,
+          "sample": 98
+        },
+        "first_person_pronouns": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "flesch": {
+          "changes": 3,
+          "decreases": 3,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "frazier": {
+          "changes": 9407,
+          "decreases": 7756,
+          "increases": 1651,
+          "mass": 10996.291310541312,
+          "numeric": 145690,
+          "sample": 26
+        },
+        "freq_bra": {
+          "changes": 44,
+          "decreases": 43,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "freq_brwac": {
+          "changes": 27513,
+          "decreases": 34,
+          "increases": 27479,
+          "mass": 26710.60066476733,
+          "numeric": 145690,
+          "sample": 66
+        },
+        "function_word_diversity": {
+          "changes": 5,
+          "decreases": 2,
+          "increases": 3,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "function_words": {
+          "changes": 14,
+          "decreases": 5,
+          "increases": 9,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "gunning_fox": {
+          "changes": 3,
+          "decreases": 0,
+          "increases": 3,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "hard_conjunctions_ratio": {
+          "changes": 268,
+          "decreases": 225,
+          "increases": 43,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "honore": {
+          "changes": 3,
+          "decreases": 2,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "hypernyms_verbs": {
+          "changes": 53828,
+          "decreases": 14376,
+          "increases": 39452,
+          "mass": 54319.755381449824,
+          "numeric": 145690,
+          "sample": 125
+        },
+        "idade_aquisicao_1_25_ratio": {
+          "changes": 25205,
+          "decreases": 20488,
+          "increases": 4717,
+          "mass": 28561.24556821779,
+          "numeric": 145690,
+          "sample": 66
+        },
+        "idade_aquisicao_25_4_ratio": {
+          "changes": 28033,
+          "decreases": 8745,
+          "increases": 19288,
+          "mass": 34251.362377334604,
+          "numeric": 145690,
+          "sample": 79
+        },
+        "idade_aquisicao_4_55_ratio": {
+          "changes": 21796,
+          "decreases": 13293,
+          "increases": 8503,
+          "mass": 24121.322412155747,
+          "numeric": 145690,
+          "sample": 56
+        },
+        "idade_aquisicao_55_7_ratio": {
+          "changes": 60100,
+          "decreases": 5529,
+          "increases": 54571,
+          "mass": 56972.07589427034,
+          "numeric": 145690,
+          "sample": 133
+        },
+        "idade_aquisicao_mean": {
+          "changes": 75001,
+          "decreases": 47169,
+          "increases": 27832,
+          "mass": 71911.60058562836,
+          "numeric": 145690,
+          "sample": 168
+        },
+        "idade_aquisicao_std": {
+          "changes": 74787,
+          "decreases": 62046,
+          "increases": 12741,
+          "mass": 71911.60058562836,
+          "numeric": 145690,
+          "sample": 168
+        },
+        "if_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "imageabilidade_1_25_ratio": {
+          "changes": 8,
+          "decreases": 7,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "imageabilidade_25_4_ratio": {
+          "changes": 29865,
+          "decreases": 3893,
+          "increases": 25972,
+          "mass": 33378.73543842988,
+          "numeric": 145690,
+          "sample": 77
+        },
+        "imageabilidade_4_55_ratio": {
+          "changes": 30293,
+          "decreases": 26088,
+          "increases": 4205,
+          "mass": 34767.28418803419,
+          "numeric": 145690,
+          "sample": 81
+        },
+        "imageabilidade_55_7_ratio": {
+          "changes": 5728,
+          "decreases": 3461,
+          "increases": 2267,
+          "mass": 6771.055318138651,
+          "numeric": 145690,
+          "sample": 17
+        },
+        "imageabilidade_mean": {
+          "changes": 39318,
+          "decreases": 32850,
+          "increases": 6468,
+          "mass": 42133.08309591643,
+          "numeric": 145690,
+          "sample": 98
+        },
+        "imageabilidade_std": {
+          "changes": 39262,
+          "decreases": 22665,
+          "increases": 16597,
+          "mass": 42133.08309591643,
+          "numeric": 145690,
+          "sample": 98
+        },
+        "indefinite_pronoun_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "indefinite_pronouns_diversity": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "log_neg_conn_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "log_pos_conn_ratio": {
+          "changes": 2,
+          "decreases": 2,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "logic_operators": {
+          "changes": 1201,
+          "decreases": 0,
+          "increases": 1201,
+          "mass": 2177.959006014562,
+          "numeric": 145690,
+          "sample": 5
+        },
+        "long_sentence_ratio": {
+          "changes": 1,
+          "decreases": 0,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_adj_mean": {
+          "changes": 29,
+          "decreases": 14,
+          "increases": 15,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_adj_std": {
+          "changes": 20,
+          "decreases": 8,
+          "increases": 12,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_all_mean": {
+          "changes": 30,
+          "decreases": 13,
+          "increases": 17,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_all_std": {
+          "changes": 1616,
+          "decreases": 69,
+          "increases": 1547,
+          "mass": 2316.525641025641,
+          "numeric": 145690,
+          "sample": 8
+        },
+        "lsa_givenness_mean": {
+          "changes": 30,
+          "decreases": 16,
+          "increases": 14,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_givenness_std": {
+          "changes": 21,
+          "decreases": 7,
+          "increases": 14,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_paragraph_mean": {
+          "changes": 2,
+          "decreases": 1,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_paragraph_std": {
+          "changes": 1,
+          "decreases": 1,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "lsa_span_mean": {
+          "changes": 1183,
+          "decreases": 626,
+          "increases": 557,
+          "mass": 439.9218106995885,
+          "numeric": 145690,
+          "sample": 1
+        },
+        "lsa_span_std": {
+          "changes": 371,
+          "decreases": 164,
+          "increases": 207,
+          "mass": 439.9218106995885,
+          "numeric": 145690,
+          "sample": 1
+        },
+        "max_noun_phrase": {
+          "changes": 8016,
+          "decreases": 3204,
+          "increases": 4812,
+          "mass": 10996.29131054131,
+          "numeric": 145690,
+          "sample": 26
+        },
+        "mean_noun_phrase": {
+          "changes": 11708,
+          "decreases": 5009,
+          "increases": 6699,
+          "mass": 13544.600348211461,
+          "numeric": 145690,
+          "sample": 32
+        },
+        "medium_long_sentence_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "medium_short_sentence_ratio": {
+          "changes": 1,
+          "decreases": 1,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "min_cw_freq": {
+          "changes": 29,
+          "decreases": 27,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "min_cw_freq_bra": {
+          "changes": 32,
+          "decreases": 30,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "min_cw_freq_brwac": {
+          "changes": 16367,
+          "decreases": 28,
+          "increases": 16339,
+          "mass": 14221.859370053817,
+          "numeric": 145690,
+          "sample": 35
+        },
+        "min_freq_bra": {
+          "changes": 31,
+          "decreases": 31,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "min_freq_brwac": {
+          "changes": 15740,
+          "decreases": 30,
+          "increases": 15710,
+          "mass": 13781.937559354228,
+          "numeric": 145690,
+          "sample": 34
+        },
+        "min_noun_phrase": {
+          "changes": 4897,
+          "decreases": 1933,
+          "increases": 2964,
+          "mass": 8272.755302310858,
+          "numeric": 145690,
+          "sample": 20
+        },
+        "negation_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "negative_words": {
+          "changes": 107671,
+          "decreases": 104737,
+          "increases": 2934,
+          "mass": 106900.60802469135,
+          "numeric": 145690,
+          "sample": 251
+        },
+        "noun_diversity": {
+          "changes": 8,
+          "decreases": 4,
+          "increases": 4,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "noun_ratio": {
+          "changes": 18,
+          "decreases": 6,
+          "increases": 12,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "nouns_ambiguity": {
+          "changes": 53147,
+          "decreases": 53138,
+          "increases": 9,
+          "mass": 54574.44626464072,
+          "numeric": 145690,
+          "sample": 130
+        },
+        "nouns_max": {
+          "changes": 6899,
+          "decreases": 0,
+          "increases": 6899,
+          "mass": 5704.550174105731,
+          "numeric": 145690,
+          "sample": 13
+        },
+        "nouns_min": {
+          "changes": 5030,
+          "decreases": 0,
+          "increases": 5030,
+          "mass": 4824.706552706553,
+          "numeric": 145690,
+          "sample": 11
+        },
+        "nouns_standard_deviation": {
+          "changes": 3985,
+          "decreases": 4,
+          "increases": 3981,
+          "mass": 3072.2359924026596,
+          "numeric": 145690,
+          "sample": 7
+        },
+        "oblique_pronouns_ratio": {
+          "changes": 7543,
+          "decreases": 1540,
+          "increases": 6003,
+          "mass": 5264.628363406142,
+          "numeric": 145690,
+          "sample": 12
+        },
+        "or_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "paragraphs": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "personal_pronouns": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "positive_words": {
+          "changes": 136729,
+          "decreases": 124169,
+          "increases": 12560,
+          "mass": 137264.9126305793,
+          "numeric": 145690,
+          "sample": 320
+        },
+        "preposition_diversity": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "pronoun_diversity": {
+          "changes": 1,
+          "decreases": 1,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "pronoun_ratio": {
+          "changes": 2,
+          "decreases": 2,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "pronouns_max": {
+          "changes": 3878,
+          "decreases": 2,
+          "increases": 3876,
+          "mass": 3072.2359924026596,
+          "numeric": 145690,
+          "sample": 7
+        },
+        "pronouns_min": {
+          "changes": 1781,
+          "decreases": 1,
+          "increases": 1780,
+          "mass": 1752.4705603038938,
+          "numeric": 145690,
+          "sample": 4
+        },
+        "pronouns_standard_deviation": {
+          "changes": 2409,
+          "decreases": 1,
+          "increases": 2408,
+          "mass": 1319.7654320987654,
+          "numeric": 145690,
+          "sample": 3
+        },
+        "punctuation_diversity": {
+          "changes": 2082,
+          "decreases": 525,
+          "increases": 1557,
+          "mass": 2813.0038778094336,
+          "numeric": 145690,
+          "sample": 7
+        },
+        "punctuation_ratio": {
+          "changes": 2288,
+          "decreases": 2243,
+          "increases": 45,
+          "mass": 1940.3769389047168,
+          "numeric": 145690,
+          "sample": 5
+        },
+        "ratio_function_to_content_words": {
+          "changes": 14,
+          "decreases": 5,
+          "increases": 9,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "second_person_pronouns": {
+          "changes": 793,
+          "decreases": 0,
+          "increases": 793,
+          "mass": 1319.7654320987654,
+          "numeric": 145690,
+          "sample": 3
+        },
+        "sentence_length_max": {
+          "changes": 2,
+          "decreases": 0,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "sentence_length_min": {
+          "changes": 2,
+          "decreases": 0,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "sentence_length_standard_deviation": {
+          "changes": 1,
+          "decreases": 0,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "sentences": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "sentences_per_paragraph": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "short_sentence_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "simple_word_ratio": {
+          "changes": 35540,
+          "decreases": 7395,
+          "increases": 28145,
+          "mass": 31601.01622348845,
+          "numeric": 145690,
+          "sample": 74
+        },
+        "std_noun_phrase": {
+          "changes": 10650,
+          "decreases": 4991,
+          "increases": 5659,
+          "mass": 12232.051598607155,
+          "numeric": 145690,
+          "sample": 29
+        },
+        "stem_ovl": {
+          "changes": 3036,
+          "decreases": 432,
+          "increases": 2604,
+          "mass": 2632.314181703071,
+          "numeric": 145690,
+          "sample": 6
+        },
+        "subtitles": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "syllables_per_content_word": {
+          "changes": 12,
+          "decreases": 7,
+          "increases": 5,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "third_person_pronouns": {
+          "changes": 793,
+          "decreases": 793,
+          "increases": 0,
+          "mass": 1319.7654320987654,
+          "numeric": 145690,
+          "sample": 3
+        },
+        "tmp_neg_conn_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "tmp_pos_conn_ratio": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "ttr": {
+          "changes": 3,
+          "decreases": 3,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "verb_diversity": {
+          "changes": 3,
+          "decreases": 2,
+          "increases": 1,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "verbs": {
+          "changes": 13,
+          "decreases": 13,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "verbs_ambiguity": {
+          "changes": 29506,
+          "decreases": 24343,
+          "increases": 5163,
+          "mass": 35245.10090218423,
+          "numeric": 145690,
+          "sample": 82
+        },
+        "verbs_max": {
+          "changes": 6504,
+          "decreases": 4,
+          "increases": 6500,
+          "mass": 5704.550174105731,
+          "numeric": 145690,
+          "sample": 13
+        },
+        "verbs_min": {
+          "changes": 4465,
+          "decreases": 4,
+          "increases": 4461,
+          "mass": 4824.706552706553,
+          "numeric": 145690,
+          "sample": 11
+        },
+        "verbs_standard_deviation": {
+          "changes": 3843,
+          "decreases": 2,
+          "increases": 3841,
+          "mass": 3072.2359924026596,
+          "numeric": 145690,
+          "sample": 7
+        },
+        "words": {
+          "changes": 3,
+          "decreases": 1,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "words_per_sentence": {
+          "changes": 3,
+          "decreases": 1,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145690,
+          "sample": 0
+        },
+        "yngve": {
+          "changes": 13067,
+          "decreases": 10697,
+          "increases": 2370,
+          "mass": 15289.854226020894,
+          "numeric": 145690,
+          "sample": 36
+        }
+      },
+      "core": {
+        "histogram": {
+          "0": 254,
+          "1": 1069,
+          "10": 9611,
+          "11": 7445,
+          "12": 4981,
+          "13": 3301,
+          "14": 2762,
+          "15": 2473,
+          "16": 2234,
+          "17": 1984,
+          "18": 1926,
+          "19": 2003,
+          "2": 2089,
+          "20": 2320,
+          "21": 3005,
+          "22": 3155,
+          "23": 3328,
+          "24": 3310,
+          "25": 3033,
+          "26": 2753,
+          "27": 2636,
+          "28": 2364,
+          "29": 2103,
+          "3": 3623,
+          "30": 1710,
+          "31": 1342,
+          "32": 1043,
+          "33": 712,
+          "34": 511,
+          "35": 336,
+          "36": 208,
+          "37": 160,
+          "38": 109,
+          "39": 103,
+          "4": 6750,
+          "40": 91,
+          "41": 57,
+          "42": 69,
+          "43": 44,
+          "44": 33,
+          "45": 20,
+          "46": 16,
+          "47": 9,
+          "48": 4,
+          "49": 5,
+          "5": 10705,
+          "50": 2,
+          "51": 2,
+          "52": 3,
+          "53": 1,
+          "54": 1,
+          "56": 3,
+          "58": 1,
+          "59": 1,
+          "6": 13071,
+          "62": 4,
+          "7": 12665,
+          "73": 1,
+          "74": 1,
+          "8": 11330,
+          "9": 10805
+        },
+        "n_cells": 1847245,
+        "n_changed": 145436,
+        "n_metrics": 120
+      },
+      "core_sample": 341,
+      "empty_b": 0,
+      "full": {
+        "histogram": {
+          "0": 252,
+          "1": 1043,
+          "10": 9472,
+          "11": 7696,
+          "12": 5713,
+          "13": 4014,
+          "14": 3505,
+          "15": 3115,
+          "16": 2760,
+          "17": 2307,
+          "18": 2110,
+          "19": 2078,
+          "2": 2004,
+          "20": 2349,
+          "21": 2832,
+          "22": 3025,
+          "23": 3178,
+          "24": 3135,
+          "25": 3069,
+          "26": 2766,
+          "27": 2670,
+          "28": 2407,
+          "29": 2187,
+          "3": 3425,
+          "30": 1795,
+          "31": 1456,
+          "32": 1200,
+          "33": 860,
+          "34": 670,
+          "35": 473,
+          "36": 312,
+          "37": 228,
+          "38": 155,
+          "39": 128,
+          "4": 6326,
+          "40": 103,
+          "41": 67,
+          "42": 71,
+          "43": 44,
+          "44": 32,
+          "45": 29,
+          "46": 20,
+          "47": 16,
+          "48": 10,
+          "49": 8,
+          "5": 9994,
+          "50": 1,
+          "51": 5,
+          "52": 1,
+          "53": 1,
+          "54": 2,
+          "55": 2,
+          "56": 1,
+          "57": 1,
+          "58": 1,
+          "6": 12076,
+          "60": 1,
+          "61": 3,
+          "64": 4,
+          "7": 11731,
+          "77": 1,
+          "8": 10638,
+          "81": 1,
+          "9": 10111
+        },
+        "n_cells": 1905017,
+        "n_changed": 145438,
+        "n_metrics": 127
+      },
+      "full_sample": 341,
+      "invalid_b": 0,
+      "n": 145690,
+      "observed": 341,
+      "partial_a": 0,
+      "upper": 213,
+      "weights": 145690.0
+    },
+    {
+      "columns": {
+        "abstract_nouns_ratio": {
+          "changes": 45049,
+          "decreases": 251,
+          "increases": 44798,
+          "mass": 43052.52734698812,
+          "numeric": 145677,
+          "sample": 123
+        },
+        "add_neg_conn_ratio": {
+          "changes": 283,
+          "decreases": 250,
+          "increases": 33,
+          "mass": 266.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "add_pos_conn_ratio": {
+          "changes": 387,
+          "decreases": 372,
+          "increases": 15,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "adj_arg_ovl": {
+          "changes": 139,
+          "decreases": 57,
+          "increases": 82,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "adj_cw_ovl": {
+          "changes": 129,
+          "decreases": 58,
+          "increases": 71,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "adj_stem_ovl": {
+          "changes": 83819,
+          "decreases": 8119,
+          "increases": 75700,
+          "mass": 80935.73817583125,
+          "numeric": 145677,
+          "sample": 215
+        },
+        "adjacent_refs": {
+          "changes": 1243,
+          "decreases": 26,
+          "increases": 1217,
+          "mass": 2655.1424512987014,
+          "numeric": 145677,
+          "sample": 7
+        },
+        "adjective_diversity_ratio": {
+          "changes": 34,
+          "decreases": 18,
+          "increases": 16,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "adjective_ratio": {
+          "changes": 427,
+          "decreases": 391,
+          "increases": 36,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "adjectives_ambiguity": {
+          "changes": 48816,
+          "decreases": 48786,
+          "increases": 30,
+          "mass": 51963.987695150594,
+          "numeric": 145677,
+          "sample": 141
+        },
+        "adjectives_max": {
+          "changes": 3475,
+          "decreases": 29,
+          "increases": 3446,
+          "mass": 2263.624942433453,
+          "numeric": 145677,
+          "sample": 8
+        },
+        "adjectives_min": {
+          "changes": 324,
+          "decreases": 2,
+          "increases": 322,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "adjectives_standard_deviation": {
+          "changes": 3562,
+          "decreases": 183,
+          "increases": 3379,
+          "mass": 2264.624942433453,
+          "numeric": 145677,
+          "sample": 9
+        },
+        "adverbs": {
+          "changes": 401,
+          "decreases": 371,
+          "increases": 30,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "adverbs_ambiguity": {
+          "changes": 36561,
+          "decreases": 36558,
+          "increases": 3,
+          "mass": 41108.61781569494,
+          "numeric": 145677,
+          "sample": 106
+        },
+        "adverbs_diversity_ratio": {
+          "changes": 31,
+          "decreases": 15,
+          "increases": 16,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "adverbs_max": {
+          "changes": 3520,
+          "decreases": 21,
+          "increases": 3499,
+          "mass": 2263.624942433453,
+          "numeric": 145677,
+          "sample": 8
+        },
+        "adverbs_min": {
+          "changes": 386,
+          "decreases": 0,
+          "increases": 386,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "adverbs_standard_deviation": {
+          "changes": 3534,
+          "decreases": 133,
+          "increases": 3401,
+          "mass": 2264.624942433453,
+          "numeric": 145677,
+          "sample": 9
+        },
+        "anaphoric_refs": {
+          "changes": 2997,
+          "decreases": 69,
+          "increases": 2928,
+          "mass": 5166.890827922078,
+          "numeric": 145677,
+          "sample": 13
+        },
+        "and_ratio": {
+          "changes": 405,
+          "decreases": 387,
+          "increases": 18,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "arg_ovl": {
+          "changes": 453,
+          "decreases": 169,
+          "increases": 284,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "brunet": {
+          "changes": 620,
+          "decreases": 352,
+          "increases": 268,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "cau_neg_conn_ratio": {
+          "changes": 73,
+          "decreases": 71,
+          "increases": 2,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "cau_pos_conn_ratio": {
+          "changes": 388,
+          "decreases": 364,
+          "increases": 24,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "concretude_1_25_ratio": {
+          "changes": 21472,
+          "decreases": 12690,
+          "increases": 8782,
+          "mass": 24172.88103009579,
+          "numeric": 145677,
+          "sample": 64
+        },
+        "concretude_25_4_ratio": {
+          "changes": 129825,
+          "decreases": 4042,
+          "increases": 125783,
+          "mass": 128318.86434155382,
+          "numeric": 145677,
+          "sample": 348
+        },
+        "concretude_4_55_ratio": {
+          "changes": 129694,
+          "decreases": 123358,
+          "increases": 6336,
+          "mass": 128558.43901687849,
+          "numeric": 145677,
+          "sample": 348
+        },
+        "concretude_55_7_ratio": {
+          "changes": 94735,
+          "decreases": 65310,
+          "increases": 29425,
+          "mass": 93132.74366480151,
+          "numeric": 145677,
+          "sample": 249
+        },
+        "concretude_mean": {
+          "changes": 134187,
+          "decreases": 128777,
+          "increases": 5410,
+          "mass": 132399.46248100302,
+          "numeric": 145677,
+          "sample": 359
+        },
+        "concretude_std": {
+          "changes": 134143,
+          "decreases": 34908,
+          "increases": 99235,
+          "mass": 132399.46248100302,
+          "numeric": 145677,
+          "sample": 359
+        },
+        "conn_ratio": {
+          "changes": 389,
+          "decreases": 338,
+          "increases": 51,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "content_density": {
+          "changes": 1004,
+          "decreases": 167,
+          "increases": 837,
+          "mass": 708.3246753246754,
+          "numeric": 145677,
+          "sample": 3
+        },
+        "content_word_diversity": {
+          "changes": 1055,
+          "decreases": 306,
+          "increases": 749,
+          "mass": 442.3246753246753,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "content_word_max": {
+          "changes": 127864,
+          "decreases": 0,
+          "increases": 127864,
+          "mass": 130407.99816362714,
+          "numeric": 145677,
+          "sample": 325
+        },
+        "content_word_min": {
+          "changes": 142494,
+          "decreases": 0,
+          "increases": 142494,
+          "mass": 142542.93222402595,
+          "numeric": 145677,
+          "sample": 378
+        },
+        "content_word_standard_deviation": {
+          "changes": 141940,
+          "decreases": 32414,
+          "increases": 109526,
+          "mass": 142263.05830339872,
+          "numeric": 145677,
+          "sample": 390
+        },
+        "content_words": {
+          "changes": 1004,
+          "decreases": 167,
+          "increases": 837,
+          "mass": 708.3246753246754,
+          "numeric": 145677,
+          "sample": 3
+        },
+        "content_words_ambiguity": {
+          "changes": 144850,
+          "decreases": 499,
+          "increases": 144351,
+          "mass": 144827.6808510638,
+          "numeric": 145677,
+          "sample": 396
+        },
+        "coreference_pronoun_ratio": {
+          "changes": 1008,
+          "decreases": 22,
+          "increases": 986,
+          "mass": 1947.8177759740258,
+          "numeric": 145677,
+          "sample": 5
+        },
+        "cross_entropy": {
+          "changes": 342,
+          "decreases": 101,
+          "increases": 241,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "cw_freq": {
+          "changes": 5133,
+          "decreases": 4930,
+          "increases": 203,
+          "mass": 5711.028003246753,
+          "numeric": 145677,
+          "sample": 17
+        },
+        "cw_freq_bra": {
+          "changes": 5196,
+          "decreases": 5055,
+          "increases": 141,
+          "mass": 6152.3526785714275,
+          "numeric": 145677,
+          "sample": 18
+        },
+        "cw_freq_brwac": {
+          "changes": 134588,
+          "decreases": 50,
+          "increases": 134538,
+          "mass": 134163.51929630653,
+          "numeric": 145677,
+          "sample": 368
+        },
+        "dalechall_adapted": {
+          "changes": 145491,
+          "decreases": 145460,
+          "increases": 31,
+          "mass": 145654.0,
+          "numeric": 145677,
+          "sample": 397
+        },
+        "demonstrative_pronoun_ratio": {
+          "changes": 7837,
+          "decreases": 1188,
+          "increases": 6649,
+          "mass": 6811.815902182923,
+          "numeric": 145677,
+          "sample": 20
+        },
+        "dialog_pronoun_ratio": {
+          "changes": 8,
+          "decreases": 8,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "easy_conjunctions_ratio": {
+          "changes": 76855,
+          "decreases": 591,
+          "increases": 76264,
+          "mass": 78392.85789985722,
+          "numeric": 145677,
+          "sample": 210
+        },
+        "familiaridade_1_25_ratio": {
+          "changes": 35525,
+          "decreases": 18483,
+          "increases": 17042,
+          "mass": 33549.92153679654,
+          "numeric": 145677,
+          "sample": 99
+        },
+        "familiaridade_25_4_ratio": {
+          "changes": 114010,
+          "decreases": 69701,
+          "increases": 44309,
+          "mass": 111497.16746396334,
+          "numeric": 145677,
+          "sample": 305
+        },
+        "familiaridade_4_55_ratio": {
+          "changes": 118366,
+          "decreases": 65185,
+          "increases": 53181,
+          "mass": 118637.94144906511,
+          "numeric": 145677,
+          "sample": 325
+        },
+        "familiaridade_55_7_ratio": {
+          "changes": 109143,
+          "decreases": 38512,
+          "increases": 70631,
+          "mass": 108992.69637676152,
+          "numeric": 145677,
+          "sample": 297
+        },
+        "familiaridade_mean": {
+          "changes": 134036,
+          "decreases": 60700,
+          "increases": 73336,
+          "mass": 131974.80290653495,
+          "numeric": 145677,
+          "sample": 358
+        },
+        "familiaridade_std": {
+          "changes": 134002,
+          "decreases": 79572,
+          "increases": 54430,
+          "mass": 131974.80290653495,
+          "numeric": 145677,
+          "sample": 358
+        },
+        "first_person_pronouns": {
+          "changes": 10,
+          "decreases": 10,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "flesch": {
+          "changes": 389,
+          "decreases": 77,
+          "increases": 312,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "freq_bra": {
+          "changes": 5316,
+          "decreases": 5144,
+          "increases": 172,
+          "mass": 6418.3526785714275,
+          "numeric": 145677,
+          "sample": 19
+        },
+        "freq_brwac": {
+          "changes": 134588,
+          "decreases": 54,
+          "increases": 134534,
+          "mass": 134163.51929630653,
+          "numeric": 145677,
+          "sample": 368
+        },
+        "function_word_diversity": {
+          "changes": 788,
+          "decreases": 546,
+          "increases": 242,
+          "mass": 708.3246753246754,
+          "numeric": 145677,
+          "sample": 3
+        },
+        "function_words": {
+          "changes": 1004,
+          "decreases": 837,
+          "increases": 167,
+          "mass": 708.3246753246754,
+          "numeric": 145677,
+          "sample": 3
+        },
+        "gunning_fox": {
+          "changes": 389,
+          "decreases": 338,
+          "increases": 51,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "hard_conjunctions_ratio": {
+          "changes": 5358,
+          "decreases": 4998,
+          "increases": 360,
+          "mass": 6603.734327507599,
+          "numeric": 145677,
+          "sample": 18
+        },
+        "honore": {
+          "changes": 624,
+          "decreases": 181,
+          "increases": 443,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "hypernyms_verbs": {
+          "changes": 101315,
+          "decreases": 62731,
+          "increases": 38584,
+          "mass": 94685.83247559179,
+          "numeric": 145677,
+          "sample": 265
+        },
+        "idade_aquisicao_1_25_ratio": {
+          "changes": 118870,
+          "decreases": 95910,
+          "increases": 22960,
+          "mass": 117966.63339608087,
+          "numeric": 145677,
+          "sample": 317
+        },
+        "idade_aquisicao_25_4_ratio": {
+          "changes": 122432,
+          "decreases": 19521,
+          "increases": 102911,
+          "mass": 121274.71133830707,
+          "numeric": 145677,
+          "sample": 325
+        },
+        "idade_aquisicao_4_55_ratio": {
+          "changes": 118573,
+          "decreases": 64369,
+          "increases": 54204,
+          "mass": 115973.91891464032,
+          "numeric": 145677,
+          "sample": 314
+        },
+        "idade_aquisicao_55_7_ratio": {
+          "changes": 138572,
+          "decreases": 5216,
+          "increases": 133356,
+          "mass": 139064.28244450584,
+          "numeric": 145677,
+          "sample": 378
+        },
+        "idade_aquisicao_mean": {
+          "changes": 142095,
+          "decreases": 101140,
+          "increases": 40955,
+          "mass": 142622.5527770102,
+          "numeric": 145677,
+          "sample": 387
+        },
+        "idade_aquisicao_std": {
+          "changes": 142099,
+          "decreases": 135398,
+          "increases": 6701,
+          "mass": 142622.5527770102,
+          "numeric": 145677,
+          "sample": 387
+        },
+        "if_ratio": {
+          "changes": 125,
+          "decreases": 122,
+          "increases": 3,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "imageabilidade_1_25_ratio": {
+          "changes": 2555,
+          "decreases": 1492,
+          "increases": 1063,
+          "mass": 3635.689393939394,
+          "numeric": 145677,
+          "sample": 11
+        },
+        "imageabilidade_25_4_ratio": {
+          "changes": 128338,
+          "decreases": 6365,
+          "increases": 121973,
+          "mass": 129151.51838963342,
+          "numeric": 145677,
+          "sample": 350
+        },
+        "imageabilidade_4_55_ratio": {
+          "changes": 128405,
+          "decreases": 120374,
+          "increases": 8031,
+          "mass": 128268.86903898406,
+          "numeric": 145677,
+          "sample": 348
+        },
+        "imageabilidade_55_7_ratio": {
+          "changes": 86113,
+          "decreases": 56119,
+          "increases": 29994,
+          "mass": 83725.32521932854,
+          "numeric": 145677,
+          "sample": 223
+        },
+        "imageabilidade_mean": {
+          "changes": 134032,
+          "decreases": 122235,
+          "increases": 11797,
+          "mass": 131974.80290653495,
+          "numeric": 145677,
+          "sample": 358
+        },
+        "imageabilidade_std": {
+          "changes": 134000,
+          "decreases": 91858,
+          "increases": 42142,
+          "mass": 131974.80290653495,
+          "numeric": 145677,
+          "sample": 358
+        },
+        "indefinite_pronoun_ratio": {
+          "changes": 77,
+          "decreases": 64,
+          "increases": 13,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "indefinite_pronouns_diversity": {
+          "changes": 10,
+          "decreases": 7,
+          "increases": 3,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "log_neg_conn_ratio": {
+          "changes": 197,
+          "decreases": 192,
+          "increases": 5,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "log_pos_conn_ratio": {
+          "changes": 386,
+          "decreases": 372,
+          "increases": 14,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "logic_operators": {
+          "changes": 5732,
+          "decreases": 364,
+          "increases": 5368,
+          "mass": 4672.581652390162,
+          "numeric": 145677,
+          "sample": 13
+        },
+        "long_sentence_ratio": {
+          "changes": 50,
+          "decreases": 20,
+          "increases": 30,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "lsa_adj_mean": {
+          "changes": 4597,
+          "decreases": 2689,
+          "increases": 1908,
+          "mass": 5711.028003246753,
+          "numeric": 145677,
+          "sample": 17
+        },
+        "lsa_adj_std": {
+          "changes": 4380,
+          "decreases": 1875,
+          "increases": 2505,
+          "mass": 4380.284902597403,
+          "numeric": 145677,
+          "sample": 13
+        },
+        "lsa_all_mean": {
+          "changes": 4528,
+          "decreases": 2475,
+          "increases": 2053,
+          "mass": 5288.934253246753,
+          "numeric": 145677,
+          "sample": 16
+        },
+        "lsa_all_std": {
+          "changes": 26604,
+          "decreases": 4986,
+          "increases": 21618,
+          "mass": 26928.922077922078,
+          "numeric": 145677,
+          "sample": 124
+        },
+        "lsa_givenness_mean": {
+          "changes": 4358,
+          "decreases": 2373,
+          "increases": 1985,
+          "mass": 4866.840503246753,
+          "numeric": 145677,
+          "sample": 15
+        },
+        "lsa_givenness_std": {
+          "changes": 4174,
+          "decreases": 1896,
+          "increases": 2278,
+          "mass": 3999.9220779220777,
+          "numeric": 145677,
+          "sample": 12
+        },
+        "lsa_paragraph_mean": {
+          "changes": 585,
+          "decreases": 365,
+          "increases": 220,
+          "mass": 875.6875,
+          "numeric": 145677,
+          "sample": 6
+        },
+        "lsa_paragraph_std": {
+          "changes": 490,
+          "decreases": 209,
+          "increases": 281,
+          "mass": 1297.78125,
+          "numeric": 145677,
+          "sample": 7
+        },
+        "lsa_span_mean": {
+          "changes": 5116,
+          "decreases": 2804,
+          "increases": 2312,
+          "mass": 4941.942911255412,
+          "numeric": 145677,
+          "sample": 16
+        },
+        "lsa_span_std": {
+          "changes": 4792,
+          "decreases": 1991,
+          "increases": 2801,
+          "mass": 5262.000077714838,
+          "numeric": 145677,
+          "sample": 14
+        },
+        "medium_long_sentence_ratio": {
+          "changes": 48,
+          "decreases": 32,
+          "increases": 16,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "medium_short_sentence_ratio": {
+          "changes": 51,
+          "decreases": 33,
+          "increases": 18,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "min_cw_freq": {
+          "changes": 641,
+          "decreases": 630,
+          "increases": 11,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "min_cw_freq_bra": {
+          "changes": 949,
+          "decreases": 913,
+          "increases": 36,
+          "mass": 871.1875,
+          "numeric": 145677,
+          "sample": 4
+        },
+        "min_cw_freq_brwac": {
+          "changes": 118183,
+          "decreases": 211,
+          "increases": 117972,
+          "mass": 121744.03885166251,
+          "numeric": 145677,
+          "sample": 334
+        },
+        "min_freq_bra": {
+          "changes": 603,
+          "decreases": 566,
+          "increases": 37,
+          "mass": 423.09375,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "min_freq_brwac": {
+          "changes": 114660,
+          "decreases": 158,
+          "increases": 114502,
+          "mass": 116942.02855012893,
+          "numeric": 145677,
+          "sample": 323
+        },
+        "negation_ratio": {
+          "changes": 307,
+          "decreases": 297,
+          "increases": 10,
+          "mass": 266.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "negative_words": {
+          "changes": 145206,
+          "decreases": 144309,
+          "increases": 897,
+          "mass": 145630.0,
+          "numeric": 145677,
+          "sample": 395
+        },
+        "noun_diversity": {
+          "changes": 1084,
+          "decreases": 289,
+          "increases": 795,
+          "mass": 883.6493506493506,
+          "numeric": 145677,
+          "sample": 3
+        },
+        "noun_ratio": {
+          "changes": 1066,
+          "decreases": 192,
+          "increases": 874,
+          "mass": 1149.6493506493507,
+          "numeric": 145677,
+          "sample": 4
+        },
+        "nouns_ambiguity": {
+          "changes": 141519,
+          "decreases": 141517,
+          "increases": 2,
+          "mass": 140156.42553191487,
+          "numeric": 145677,
+          "sample": 385
+        },
+        "nouns_max": {
+          "changes": 3921,
+          "decreases": 12,
+          "increases": 3909,
+          "mass": 3192.2742930828035,
+          "numeric": 145677,
+          "sample": 12
+        },
+        "nouns_min": {
+          "changes": 2004,
+          "decreases": 23,
+          "increases": 1981,
+          "mass": 912.9842497927605,
+          "numeric": 145677,
+          "sample": 5
+        },
+        "nouns_standard_deviation": {
+          "changes": 4462,
+          "decreases": 220,
+          "increases": 4242,
+          "mass": 3459.2742930828035,
+          "numeric": 145677,
+          "sample": 14
+        },
+        "oblique_pronouns_ratio": {
+          "changes": 81622,
+          "decreases": 8901,
+          "increases": 72721,
+          "mass": 81666.81559708022,
+          "numeric": 145677,
+          "sample": 223
+        },
+        "or_ratio": {
+          "changes": 144,
+          "decreases": 137,
+          "increases": 7,
+          "mass": 266.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "paragraphs": {
+          "changes": 20,
+          "decreases": 0,
+          "increases": 20,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "personal_pronouns": {
+          "changes": 266,
+          "decreases": 195,
+          "increases": 71,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "positive_words": {
+          "changes": 145602,
+          "decreases": 144593,
+          "increases": 1009,
+          "mass": 145631.0,
+          "numeric": 145677,
+          "sample": 396
+        },
+        "preposition_diversity": {
+          "changes": 223,
+          "decreases": 85,
+          "increases": 138,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "pronoun_diversity": {
+          "changes": 86,
+          "decreases": 56,
+          "increases": 30,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "pronoun_ratio": {
+          "changes": 415,
+          "decreases": 345,
+          "increases": 70,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "pronouns_max": {
+          "changes": 3551,
+          "decreases": 24,
+          "increases": 3527,
+          "mass": 2263.624942433453,
+          "numeric": 145677,
+          "sample": 8
+        },
+        "pronouns_min": {
+          "changes": 364,
+          "decreases": 3,
+          "increases": 361,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "pronouns_standard_deviation": {
+          "changes": 3628,
+          "decreases": 170,
+          "increases": 3458,
+          "mass": 2530.624942433453,
+          "numeric": 145677,
+          "sample": 10
+        },
+        "punctuation_diversity": {
+          "changes": 39473,
+          "decreases": 2463,
+          "increases": 37010,
+          "mass": 38078.45982142857,
+          "numeric": 145677,
+          "sample": 106
+        },
+        "punctuation_ratio": {
+          "changes": 41311,
+          "decreases": 38583,
+          "increases": 2728,
+          "mass": 40593.35227272728,
+          "numeric": 145677,
+          "sample": 117
+        },
+        "ratio_function_to_content_words": {
+          "changes": 1004,
+          "decreases": 837,
+          "increases": 167,
+          "mass": 708.3246753246754,
+          "numeric": 145677,
+          "sample": 3
+        },
+        "second_person_pronouns": {
+          "changes": 2112,
+          "decreases": 3,
+          "increases": 2109,
+          "mass": 882.6493506493506,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "sentence_length_max": {
+          "changes": 64,
+          "decreases": 1,
+          "increases": 63,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "sentence_length_min": {
+          "changes": 29,
+          "decreases": 4,
+          "increases": 25,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "sentence_length_standard_deviation": {
+          "changes": 390,
+          "decreases": 187,
+          "increases": 203,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "sentences": {
+          "changes": 30,
+          "decreases": 3,
+          "increases": 27,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "sentences_per_paragraph": {
+          "changes": 30,
+          "decreases": 20,
+          "increases": 10,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "short_sentence_ratio": {
+          "changes": 50,
+          "decreases": 30,
+          "increases": 20,
+          "mass": 1.0,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "simple_word_ratio": {
+          "changes": 121060,
+          "decreases": 22346,
+          "increases": 98714,
+          "mass": 119005.35997513124,
+          "numeric": 145677,
+          "sample": 325
+        },
+        "stem_ovl": {
+          "changes": 112549,
+          "decreases": 9226,
+          "increases": 103323,
+          "mass": 112214.79573086486,
+          "numeric": 145677,
+          "sample": 305
+        },
+        "subtitles": {
+          "changes": 0,
+          "decreases": 0,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "syllables_per_content_word": {
+          "changes": 884,
+          "decreases": 836,
+          "increases": 48,
+          "mass": 442.3246753246753,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "third_person_pronouns": {
+          "changes": 2124,
+          "decreases": 2109,
+          "increases": 15,
+          "mass": 882.6493506493506,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "tmp_neg_conn_ratio": {
+          "changes": 4,
+          "decreases": 4,
+          "increases": 0,
+          "mass": 0,
+          "numeric": 145677,
+          "sample": 0
+        },
+        "tmp_pos_conn_ratio": {
+          "changes": 339,
+          "decreases": 325,
+          "increases": 14,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "ttr": {
+          "changes": 588,
+          "decreases": 228,
+          "increases": 360,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "verb_diversity": {
+          "changes": 89,
+          "decreases": 68,
+          "increases": 21,
+          "mass": 442.3246753246753,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "verbs": {
+          "changes": 448,
+          "decreases": 415,
+          "increases": 33,
+          "mass": 708.3246753246754,
+          "numeric": 145677,
+          "sample": 3
+        },
+        "verbs_ambiguity": {
+          "changes": 109398,
+          "decreases": 89031,
+          "increases": 20367,
+          "mass": 105022.87883681034,
+          "numeric": 145677,
+          "sample": 276
+        },
+        "verbs_max": {
+          "changes": 3634,
+          "decreases": 35,
+          "increases": 3599,
+          "mass": 2263.624942433453,
+          "numeric": 145677,
+          "sample": 8
+        },
+        "verbs_min": {
+          "changes": 1563,
+          "decreases": 14,
+          "increases": 1549,
+          "mass": 441.3246753246753,
+          "numeric": 145677,
+          "sample": 1
+        },
+        "verbs_standard_deviation": {
+          "changes": 3795,
+          "decreases": 202,
+          "increases": 3593,
+          "mass": 2530.624942433453,
+          "numeric": 145677,
+          "sample": 10
+        },
+        "words": {
+          "changes": 389,
+          "decreases": 10,
+          "increases": 379,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        },
+        "words_per_sentence": {
+          "changes": 389,
+          "decreases": 29,
+          "increases": 360,
+          "mass": 267.0,
+          "numeric": 145677,
+          "sample": 2
+        }
+      },
+      "core": {
+        "histogram": {
+          "1": 2,
+          "10": 688,
+          "100": 5,
+          "101": 8,
+          "102": 7,
+          "103": 2,
+          "104": 6,
+          "105": 2,
+          "106": 3,
+          "107": 2,
+          "108": 5,
+          "11": 902,
+          "110": 2,
+          "111": 2,
+          "117": 1,
+          "118": 2,
+          "119": 1,
+          "12": 1059,
+          "13": 1200,
+          "14": 1046,
+          "15": 1011,
+          "16": 965,
+          "17": 931,
+          "18": 759,
+          "19": 635,
+          "2": 5,
+          "20": 551,
+          "21": 507,
+          "22": 521,
+          "23": 597,
+          "24": 739,
+          "25": 942,
+          "26": 1121,
+          "27": 1301,
+          "28": 1461,
+          "29": 1930,
+          "3": 13,
+          "30": 2377,
+          "31": 2964,
+          "32": 3448,
+          "33": 4027,
+          "34": 4719,
+          "35": 5550,
+          "36": 6659,
+          "37": 8142,
+          "38": 10134,
+          "39": 12039,
+          "4": 25,
+          "40": 13422,
+          "41": 13815,
+          "42": 12340,
+          "43": 9032,
+          "44": 5602,
+          "45": 2929,
+          "46": 1393,
+          "47": 688,
+          "48": 518,
+          "49": 527,
+          "5": 49,
+          "50": 586,
+          "51": 645,
+          "52": 631,
+          "53": 703,
+          "54": 588,
+          "55": 466,
+          "56": 342,
+          "57": 181,
+          "58": 112,
+          "59": 73,
+          "6": 51,
+          "60": 79,
+          "61": 69,
+          "62": 69,
+          "63": 72,
+          "64": 79,
+          "65": 87,
+          "66": 45,
+          "67": 40,
+          "68": 23,
+          "69": 17,
+          "7": 156,
+          "70": 15,
+          "71": 10,
+          "72": 5,
+          "73": 6,
+          "74": 8,
+          "75": 5,
+          "76": 4,
+          "77": 5,
+          "78": 8,
+          "79": 4,
+          "8": 345,
+          "80": 8,
+          "81": 13,
+          "82": 14,
+          "83": 14,
+          "84": 12,
+          "85": 11,
+          "86": 17,
+          "87": 25,
+          "88": 21,
+          "89": 24,
+          "9": 498,
+          "90": 20,
+          "91": 17,
+          "92": 17,
+          "93": 18,
+          "94": 23,
+          "95": 12,
+          "96": 17,
+          "97": 19,
+          "98": 7,
+          "99": 8
+        },
+        "n_cells": 5387689,
+        "n_changed": 145677,
+        "n_metrics": 144
+      },
+      "core_sample": 398,
+      "empty_b": 0,
+      "n": 145677,
+      "observed": 398,
+      "upper": 2888,
+      "weights": 145677.0
+    }
+  ],
+  "binaries": {
+    "6a15be29ca78c7ed45408cf3d10ab47f9cb7164a": "20f347e95bcc12b8ff9dd24af81dbcc128f4a42601c76fff77aa44190f3279a7",
+    "9982d77cf2c366c6fd95d9073779aee178b00011": "a105484190a4803f98abf3b1ca8a1461e5263be0b381a29e33908951a72fdc38"
+  },
+  "inputs": "50c9418095733688a725599935704f87456eeefdc4c82a6199cb281ac329354d",
+  "receipts": "df8d6cb53a99b95cde44c9e38ce74c0d999bcad0e041a58c244af842cb8d59be",
+  "reference_frame": "2975b7e26cc8ab1f6028419792b5067d6032c5b69bb1b5412a2f33c654591423"
+}

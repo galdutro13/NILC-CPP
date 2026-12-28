@@ -1,0 +1,15 @@
+{
+  "checksums": {
+    "cost10r-04-api-full-t4": "51253c26ccfa3159be81615ab69689021f78113f420c2e2f413ca43f7d18f0d2",
+    "cost10r-08-api-full-t4": "b25205cfdceec484d5bf596fc2cc29a5df1dcde100820b43a910752e70506316",
+    "cost10r-10-api-full-t4": "e71ce6230f9e9e49d96d341d2cffe9a6658f89ee0d96dd30aecee31feb6537ff",
+    "long10r-19-api-full-t10": "44fe5e360e89afdf5e108714265aa8158b6fef2d1d9e2805b2405fcc6469bedb",
+    "pri10r-06-api-full-t1": "e9612054533cb42fdda962851b3080fb7be4cafaeb567d1258de26acc77cd3dc",
+    "tail10r-03-cli-full-t4": "ad92a564eaf30d3b7fea0cfd605c6c9674ba00da7147184bc22e2aa5a323c9d8"
+  },
+  "reports": {
+    "results.csv": "01cb8ed0ea9a4802b937e846800603dcf7534c169f437fe3f73bf5790fbb2eda",
+    "scaling.csv": "d161021303417a849a32b85adc3c03a96f4e55682b4c0f53b8d7dfe0cfedda61",
+    "trials.csv": "5f8f67dec8b853a77ef1d40e9f14cb8e3008a63ab744fc0be5b6767c1ef0da39"
+  }
+}

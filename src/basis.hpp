@@ -12,18 +12,15 @@ struct Basis {
       }
     return sqrt(dot(x, x));
   }
-  double project(const Vec &x, bool insert, bool single = false,
-                 double cutoff = 1e-12) {
+  double project(const Vec &x, bool insert, double cutoff = 1e-12) {
     uncertain = false;
     remainder = 0.;
     double n = sqrt(dot(x, x));
     if (!n)
       return 0;
-    // With a mixed matrix the projection is double but the norm of a
-    // single-precision target was rounded to float32. Even a complete
-    // projection can be a few float32 ULPs away from one.
+    // The target and the projection both use the double norm.
     if (q.size() == 300)
-      return single ? n / sqrt(sdot(x, x)) : 1.;
+      return 1.;
     Vec y = x;
     double rem = residual(y);
     remainder = rem;
@@ -36,7 +33,7 @@ struct Basis {
     }
     for (int j = 0; j < 300; j++)
       y[j] = x[j] - y[j];
-    double den = sqrt(dot(y, y)) * (single ? sqrt(sdot(x, x)) : n);
+    double den = sqrt(dot(y, y)) * n;
     return den ? dot(x, y) / den : 0;
   }
 };

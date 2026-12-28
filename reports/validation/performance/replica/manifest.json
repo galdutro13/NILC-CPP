@@ -1,0 +1,10 @@
+{
+  "checksums": {
+    "pri8r-04-cli-core-t1": "7d27ba72afa8d1d26204582dbfd870a2ff0364456081589d742d0038610da5c2"
+  },
+  "reports": {
+    "results.csv": "b000351a09d41ebdc0ff3591a7ce491f832a65279efce7e015222562aee7d55b",
+    "scaling.csv": "5e517c4d4510dcf4f31a0f9c741897a9bbb5d5133aee508b9721d7b214080d7e",
+    "trials.csv": "8eeaf4ae8e3aa72cfc0199b82ed3820f207176cec72501990a075759c6b54e2c"
+  }
+}

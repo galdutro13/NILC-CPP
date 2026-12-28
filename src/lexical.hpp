@@ -22,11 +22,12 @@ struct Dictionaries : Language {
     };
     fill(indef, "indef");
     fill(personal, "personal");
+    static const Regex spaces(R"(\s+)");
     for (int i = 0; i < 2; i++) {
       vector<string> list;
       fill(list, i ? "hard" : "easy");
       for (auto &c : list)
-        conjunctions.add(c, i);
+        conjunctions.add(spaces.sub(lower(c), " "), i);
     }
     json_object_object_foreach(at(doc.get(), "patterns"), k, v) {
       names.push_back(k);
@@ -41,6 +42,11 @@ struct Dictionaries : Language {
               term.tags.push_back(str(item(a, z)));
           } else if (str(a) != "NO_POS")
             term.tags.push_back(str(a));
+          // Older exports transposed two letters in this one rule.
+          if (names.back() == "logic_operators" && term.word == "nenhum")
+            for (auto &tag : term.tags)
+              if (tag == "PROAJD")
+                tag = "PROADJ";
           pat.push_back(move(term));
         }
         auto key = pat.at(0).word;

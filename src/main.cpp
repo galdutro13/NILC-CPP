@@ -33,6 +33,7 @@ nilc-cpp extract --input FILE --output FILE --models DIR
   [--batch-size N]        1 to 8192 documents (core 8192, full 2048)
   [--prefetch 0|1]        overlap Parquet I/O (core 1, full 0)
   [--span-solver adaptive|reference]  reference solves every LSA prefix
+  [--experimental-obliques mesoclisis|infinitive|both]  opt-in, default off
   [--audit 0|1]           LX diagnostics for full only
 Input must be Parquet with non-null UTF-8 document_id and text columns.
 Output must be a new path. Rows keep the original order.
@@ -44,7 +45,8 @@ Output must be a new path. Rows keep the original order.
   const set<string> allowed = {"--input",      "--output",     "--threads",
                                "--models",     "--profile",    "--devices",
                                "--batch-size", "--prefetch",   "--audit",
-                               "--index",      "--span-solver"};
+                               "--index",      "--span-solver",
+                               "--experimental-obliques"};
   if (argc % 2)
     throw invalid_argument("missing option value");
   for (int i = 2; i + 1 < argc; i += 2) {
@@ -107,12 +109,26 @@ Output must be a new path. Rows keep the original order.
       args.contains("--span-solver") ? args.at("--span-solver") : "adaptive";
   if (solver != "adaptive" && solver != "reference")
     throw invalid_argument("span solver");
+  auto experiment = nilc::ExperimentalObliques::off;
+  if (args.contains("--experimental-obliques")) {
+    const auto &mode = args.at("--experimental-obliques");
+    if (mode == "mesoclisis")
+      experiment = nilc::ExperimentalObliques::mesoclisis;
+    else if (mode == "infinitive")
+      experiment = nilc::ExperimentalObliques::infinitive;
+    else if (mode == "both")
+      experiment = nilc::ExperimentalObliques::both;
+    else
+      throw invalid_argument("experimental obliques");
+    cerr << "experimental oblique_pronouns_ratio: " << mode << "\n";
+  }
   nilc::Engine engine(args["--models"], devices,
                       profile == "full" ? nilc::Profile::full
                                         : nilc::Profile::core,
                       args["--index"],
                       solver == "reference" ? nilc::SpanSolver::reference
-                                            : nilc::SpanSolver::adaptive);
+                                            : nilc::SpanSolver::adaptive,
+                      experiment);
   auto file = get(io::ReadableFile::Open(args["--input"]));
   auto reader = get(parquet::arrow::OpenFile(file, default_memory_pool()));
   reader->set_batch_size(batchSize);
@@ -163,7 +179,16 @@ Output must be a new path. Rows keep the original order.
       continue;
     double begin = omp_get_wtime();
     vector<nilc::Diagnostics> diagnostics;
-    auto results = engine.process_dense(texts, audit ? &diagnostics : nullptr);
+    auto results = engine.process_dense(
+        texts, profile == "full" ? &diagnostics : nullptr);
+    for (size_t i = 0; i < diagnostics.size(); ++i) {
+      const auto &d = diagnostics[i];
+      if (d.lx_omitted || d.lx_incomplete || d.dep_incomplete)
+        cerr << "syntax error row " << count + i + 1
+             << " lx_limit=" << d.lx_omitted
+             << " lx_incomplete=" << d.lx_incomplete
+             << " dep_incomplete=" << d.dep_incomplete << "\n";
+    }
     work += omp_get_wtime() - begin;
     if (writing.valid())
       writing.get();
@@ -182,7 +207,8 @@ Output must be a new path. Rows keep the original order.
         check(values.Reserve(results.rows));
         for (size_t j = 0; j < results.rows; j++) {
           auto x = results.values[j * cols + k];
-          if ((nullable && isnan(x)) || nilc::is_query_error(x))
+          if ((nullable && isnan(x)) || nilc::is_query_error(x) ||
+              nilc::is_syntax_error(x) || nilc::is_missing(x))
             values.UnsafeAppendNull();
           else
             values.UnsafeAppend(x);

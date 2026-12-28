@@ -59,7 +59,7 @@ struct Registry {
       if (used / block == pool.chunks.size())
         pool.chunks.emplace_back(make_unique<Item[]>(block));
       if (used >= mask)
-        throw length_error("LX agenda capacity");
+        throw Incomplete{};
       cell = (key << 20) | ++used;
     }
     return at((cell & mask) - 1);

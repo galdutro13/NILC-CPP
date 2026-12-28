@@ -1,9 +1,15 @@
 #if defined(__AVX512F__)
 #include <immintrin.h>
 #endif
+#ifdef NILC_CUDA
+#include <future>
+#endif
 #include "byte_set.hpp"
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"
+#ifdef NILC_APPLE_MOMENTS
+#include "moment_apple.hpp"
+#endif
 #include "gpu_pool.hpp"
 #include "gpu_span.hpp"
 #include "gram.hpp"
@@ -14,6 +20,7 @@
 #include <python/score_sentence.hh>
 #include "nilc/engine.hpp"
 #include "index.hpp"
+#include "rounding.hpp"
 #include "standard.hpp"
 #include <json-c/json.h>
 #include <unicode/locid.h>
@@ -147,9 +154,9 @@ struct Model {
     if (skipped)
       cerr << "LX omitted " << skipped << " sentences above chart capacity\n";
   }
-  void parse(const vector<string> &tokens, Syntax &syntax,
+  void parse(const vector<string> &input, Syntax &syntax,
              Diagnostics &audit) const {
-    if (tokens.empty())
+    if (input.empty())
       return;
     struct Cache {
       unsigned long long revision{};
@@ -162,36 +169,57 @@ struct Model {
       cache.bytes = 0;
       cache.revision = net.revision;
     }
-    string key;
-    for (auto &token : tokens) {
-      key += token;
-      key += ' ';
-    }
+    auto join = [](const vector<string> &words) {
+      string key;
+      for (auto &word : words) {
+        key += word;
+        key += ' ';
+      }
+      return key;
+    };
+    auto key = join(input);
+    auto split = PTB::split(key);
+    const auto &tokens = split ? *split : input;
+    if (split)
+      key = join(tokens);
     if (measure)
       total++;
-    auto observe = [&](const LX::Tree &tree) {
-      audit.lx_max_tokens = max(audit.lx_max_tokens, uint32_t(tree.tokens));
-      audit.lx_trees += !tree.children.empty();
-      audit.lx_omitted += tree.label == "LIMIT";
+    // A cache hit must satisfy the same alignment and coverage checks.
+    audit.lx_max_tokens = max(audit.lx_max_tokens, uint32_t(tokens.size()));
+    auto accept = [&](const LX::Tree &tree) {
+      if (tree.tokens != int(tokens.size()))
+        throw LX::Incomplete{};
+      syntax.add(tree);
+      ++audit.lx_trees;
     };
-    if (auto it = cache.data.find(key); it != cache.data.end()) {
-      if (measure)
-        hits++;
-      observe(it->second);
-      syntax.add(it->second);
-      return;
-    }
-    auto tree = lx.parse(tokens);
-    observe(tree);
-    if (tree.children.empty()) {
-      if (tree.label == "LIMIT")
+    const bool useCache = tokens.size() <= 180 && !getenv("NILC_NO_CACHE");
+    try {
+      // A nonempty Penn sentence that loses every token has no LX tree.
+      if (tokens.empty())
+        throw LX::Incomplete{};
+      if (useCache) {
+        if (auto it = cache.data.find(key); it != cache.data.end()) {
+          if (measure)
+            hits++;
+          accept(it->second);
+          return;
+        }
+      }
+      auto tree = lx.parse(tokens);
+      if (tree.label == "LIMIT") {
+        ++audit.lx_omitted;
         skipped++;
-      return;
-    }
-    syntax.add(tree);
-    if (tokens.size() <= 180 && !getenv("NILC_NO_CACHE")) {
-      cache.bytes += key.size() + tokens.size() * 300 + 512;
-      cache.data.emplace(move(key), move(tree));
+        return;
+      }
+      accept(tree);
+      if (useCache) {
+        cache.bytes += key.size() + tokens.size() * 300 + 512;
+        cache.data.emplace(move(key), move(tree));
+      }
+    } catch (const LX::Incomplete &) {
+      if (getenv("NILC_STRICT_LX"))
+        throw runtime_error("Incomplete LX tree");
+      ++audit.lx_incomplete;
     }
   }
   Profile profile;
@@ -211,14 +239,14 @@ struct Model {
   vector<PartOfSpeech> classes;
   vector<shared_ptr<PairDevice>> pairDevices;
   vector<shared_ptr<SpanDevice>> spanDevices;
-  Punkt pt, en;
+  Punkt pt;
   Normalizer normalizer;
   Penn penn;
   Regex trim{R"(^\s+|\s+$)"}, realign{R"(^["')\]}]+?(?:\s+|(?=--)|$))"},
       dash{R"(^[—–―-]+$)"};
   Regex end{""}, word{""};
   Model(string dir, vector<int> devices, Profile p, const string &index,
-        SpanSolver solver)
+        SpanSolver solver, ExperimentalObliques experiment)
       : referenceSpan(solver == SpanSolver::reference ||
                       getenv("NILC_SOLVE_ALL")),
         profile(p) {
@@ -251,6 +279,10 @@ struct Model {
     auto j = doc.get();
     if (!j)
       throw runtime_error("Missing model config");
+    lex.mesoclisis = experiment == ExperimentalObliques::mesoclisis ||
+                     experiment == ExperimentalObliques::both;
+    lex.infinitive = experiment == ExperimentalObliques::infinitive ||
+                     experiment == ExperimentalObliques::both;
     lex.load(dir, index, core);
 #ifdef NILC_CUDA
     if (auto *v = getenv("NILC_CUDA_POOL"); v && (poolMinimum = stoul(v))) {
@@ -271,7 +303,6 @@ struct Model {
       malt.load(dir);
       lx.load(dir);
     }
-    language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
     if (core)
       gramMode = devices.empty() ? 2 : 3;
     if (auto *m = getenv("NILC_GRAM")) {
@@ -279,6 +310,12 @@ struct Model {
       if (gramMode < 0 || gramMode > 3)
         throw invalid_argument("unknown trigram mode");
     }
+    // Keep the Linux prefault behavior. On systems without MAP_POPULATE
+    // let the reader fault in only the pages it uses. This also avoids
+    // a redundant heap copy when the optimized scorer maps its own tables.
+    lm::ngram::Config config;
+    config.load_method = util::POPULATE_OR_LAZY;
+    language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str(), config));
     if (gramMode)
       trigrams.load(dir + "/lm.bin", *language);
     if (gramMode == 3) {
@@ -304,7 +341,6 @@ struct Model {
     for (const auto &t : net.tags)
       classes.emplace_back(t);
     pt.load(at(j, "pt"));
-    en.load(at(j, "en"));
     end = Regex(str(at(j, "end")));
     word = Regex(str(at(j, "word")));
     for (auto name : {"repls", "rules"}) {
@@ -428,11 +464,10 @@ struct Model {
       };
       sentences(line, original(line), pt, [&](string_view sent) {
         auto &tokens = group.emplace_back();
-        sentences(sent, original(sent), en, [&](string_view part) {
-          phase.mark(Detail::Segment);
-          penn.append(part, tokens);
-          phase.mark(Detail::Tokenize);
-        });
+        // Punkt has already segmented the Portuguese sentence.
+        phase.mark(Detail::Segment);
+        penn.append(sent, tokens);
+        phase.mark(Detail::Tokenize);
         doc.original.push_back(original(sent));
       });
       doc.ends.push_back(doc.original.size());
@@ -553,7 +588,7 @@ struct Model {
           lsa.delayed, lsa.endings, lsa.differentLengths);
     }
     if (!pairDevices.empty())
-      extra.lsa.within.device =
+      extra.lsa.pairDevice =
           pairDevices[omp_get_thread_num() % pairDevices.size()].get();
     auto &entropy = doc.entropy;
     Mean dependencies;
@@ -573,7 +608,13 @@ struct Model {
       if (profile == Profile::full) {
         parse(tokens, syntax, audit);
         mark(3);
-        dependencies.add(malt.distance(tokens));
+        try {
+          dependencies.add(malt.distance(tokens));
+        } catch (const Malt::Incomplete &) {
+          if (getenv("NILC_STRICT_LX"))
+            throw runtime_error("Incomplete dependency analysis");
+          ++audit.dep_incomplete;
+        }
         mark(4);
       }
       extra.sentence(lex, tokens, labels, net.tags, classes,
@@ -599,11 +640,11 @@ struct Model {
         auto id = stats.vocabulary.intern(key, w.form);
         const auto &row = lex.index.words[key];
         auto features = lex.tagged(key, row, labels[i], tag);
-        extra.add(lex, stats.vocabulary, id, row, tokens[i], w, tag, features);
+        extra.add(stats.vocabulary, id, row, w, tag, features);
         stats.add(lex, id, features, w, tag);
       }
       lap.mark(Detail::Words);
-      stats.finish(tokens.size());
+      stats.finish(lex.conjunctions);
       extra.finish();
       close(idx + 1);
       lap.mark(Detail::Finish);
@@ -645,21 +686,19 @@ struct Model {
     if (late)
       *late = move(static_cast<SpanAnalysis &>(extra.lsa));
     lap.mark(Detail::ExtraPublish);
-    for (auto &[k, v] : m) {
-      if ((k.ends_with("_std") && k.starts_with("lsa_")) ||
-          k == "personal_pronouns" || k == "mean_noun_phrase" ||
-          k == "std_noun_phrase" || k == "lsa_span_mean" ||
-          k.contains("diversity") || k == "ttr" || k.ends_with("_min") ||
-          k.ends_with("_max") || k.ends_with("_standard_deviation")) {
-        v = nearbyint(v * 1e5) / 1e5;
-        continue;
-      }
-      char buf[64];
-      auto r = to_chars(buf, buf + 64, v, chars_format::fixed, 5);
-      from_chars(buf, r.ptr, v);
-    }
+    for (auto &[k, v] : m)
+      if (!is_missing(v))
+        v = publication::roundMetric(k, v);
     if (doc.hasNul)
       errors.publish(m, group.size());
+    // Preserve the error payload across the decimal conversion above.
+    if (audit.lx_omitted || audit.lx_incomplete)
+      for (auto name : {"yngve", "frazier", "min_noun_phrase",
+                        "max_noun_phrase", "mean_noun_phrase",
+                        "std_noun_phrase"})
+        m.at(name) = syntax_error;
+    if (audit.dep_incomplete)
+      m.at("dep_distance") = syntax_error;
     lap.mark(Detail::Round);
     mark(5);
     detail.write(raw.size(), ns, extra.tokens);
@@ -668,7 +707,12 @@ struct Model {
 };
 Engine::Engine(string dir, vector<int> devices, Profile p, string index,
                SpanSolver solver)
-    : model(make_shared<Model>(dir, move(devices), p, index, solver)) {}
+    : Engine(move(dir), move(devices), p, move(index), solver,
+             ExperimentalObliques::off) {}
+Engine::Engine(string dir, vector<int> devices, Profile p, string index,
+               SpanSolver solver, ExperimentalObliques experiment)
+    : model(make_shared<Model>(dir, move(devices), p, index, solver,
+                               experiment)) {}
 template <class Inputs, class F>
 static void run(const Model &model, const Inputs &texts,
                 vector<Diagnostics> *diagnostics, F write) {

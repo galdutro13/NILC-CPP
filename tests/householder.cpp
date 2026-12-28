@@ -1,6 +1,24 @@
 #include "span_data.hpp"
 
 int main(int argc, char **argv) {
+  for (bool fullRank : {false, true}) {
+    Series axes(304, 0);
+    for (size_t i = 0; i < axes.v.size(); ++i) {
+      auto &v = axes.v[i];
+      v.x.fill(0);
+      v.x[i >= 300 ? 0 : (fullRank ? i : min(i, size_t(1)))] = 1;
+      v.measure();
+      axes.raw[i] = v.x;
+    }
+    vector<double> scores(303);
+    if (!axes.run(scores))
+      return 4;
+    for (size_t i = 1; i < axes.v.size(); ++i) {
+      double expected = i >= (fullRank ? 300 : 2);
+      if (abs(scores[i - 1] - expected) > 1e-12)
+        return 5;
+    }
+  }
 #ifdef __AVX512F__
   std::mt19937_64 gen(301);
   std::uniform_real_distribution<> uniform(-.01, .01);

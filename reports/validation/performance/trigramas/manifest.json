@@ -1,0 +1,18 @@
+{
+  "checksums": {
+    "long5-00-cli-core-t4": "5bbb7380020e053dcf427712633e205e9f509729a3aaeb95a61159653f9f535a",
+    "long5-02-api-core-t4": "741d92bb8180b5d91b6084eab0c46b2d12ac8186e55f97d0ca64078449a32756",
+    "long5-04-cli-core-t1": "f441e0f823d371d3da480835e6d2372a62b367683647b221cfcd9113299bc6e5",
+    "long5-06-api-core-t1": "b5ebd9cdf746a71f8c83babbf00609106f02401dfe00123fca25a2711fd14bc4",
+    "pri5-00-cli-core-t4": "03886c4ab8b757bbc0e939ac1fdc69f0cbf7a2906a168b27209bbf55e7bded63",
+    "pri5-01-api-core-t4": "87799d3bdbf4b1a02691bcb9bacacd4fb72d98a9b486d68227a6f648a0b68ac6",
+    "pri5-02-api-full-t4": "ec93ba0e0439f73f25a7cc463829e5fdb89e730cf8595fd5bfa82c6024be16eb",
+    "pri5-04-cli-core-t1": "794c0a512388d158569ff2e6c413e171b48cee739f0e46278eeb48601df06bbb",
+    "pri5-05-api-core-t1": "cdfe6ab34cfb488cb0812199d9a4d4aad0a87471134cf442d125dcd27a2fc26c"
+  },
+  "reports": {
+    "results.csv": "f6fe278d2ef26e8baa6c70048ea9a3c9a6cbc8cdc2b1dcbd35586087f827babf",
+    "scaling.csv": "47fb54a97baf58611cf58e16ae4ce843b22c5e2bccc0d726c199f18fca6cb777",
+    "trials.csv": "94f19cd7d6f94e5c5ee455afa235c96e92c92a9dab2551b5b4d4fd49bda972ab"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "baseline": "22a170475348d84d36b5819f07a0b7c60b4e4b46",
+  "binary": "501fb815ff9efc5e264cc76e8f55ca2b176bc1db8a3ec73f274f9f05e1c2aae5",
+  "candidate": "f1c08b9dd7bf8649d5d80ad5416d4909ae4a9caa",
+  "verified": {
+    "main-extreme-core": {
+      "byte_identical": true,
+      "diagnostics": 0,
+      "documents": 24,
+      "receipt": "1fa7a441a8ce6985dab64515485017cd1d164813de016ed3f395af6fe2afd8e8",
+      "values": 3480
+    },
+    "main-extreme-full": {
+      "byte_identical": true,
+      "diagnostics": 72,
+      "documents": 24,
+      "receipt": "15068dff7035818cf5d2b3f69686818c9a8e8194fc2cd65eeb31329d1d930893",
+      "values": 3648
+    },
+    "main-large-core": {
+      "byte_identical": true,
+      "diagnostics": 0,
+      "documents": 42,
+      "receipt": "2de74e8957b59d27e6f413cf61518f8f2ef4c580797b12f1af0f133108aa7242",
+      "values": 6090
+    },
+    "main-large-full": {
+      "byte_identical": true,
+      "diagnostics": 126,
+      "documents": 42,
+      "receipt": "5ae70dcfd152a5f51e47bd1709ac4fef442b3c0494ff0baa30d718341aaf72b3",
+      "values": 6384
+    },
+    "main-standard-core": {
+      "byte_identical": true,
+      "diagnostics": 0,
+      "documents": 1134,
+      "receipt": "640e1203b7548c1768d61ca8b9eb37d8ee3e27a37e546c3f1006809b65d58c18",
+      "values": 164430
+    },
+    "main-standard-full": {
+      "byte_identical": true,
+      "diagnostics": 3402,
+      "documents": 1134,
+      "receipt": "fb92cbc1b1836944af7e7bb7f1e75e593bbbcaed8bb6466d76eaf698ae944beb",
+      "values": 172368
+    }
+  }
+}

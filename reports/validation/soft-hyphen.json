@@ -1,0 +1,26 @@
+{
+  "binaries": {
+    "6a15be29ca78c7ed45408cf3d10ab47f9cb7164a": "20f347e95bcc12b8ff9dd24af81dbcc128f4a42601c76fff77aa44190f3279a7",
+    "9982d77cf2c366c6fd95d9073779aee178b00011": "a105484190a4803f98abf3b1ca8a1461e5263be0b381a29e33908951a72fdc38"
+  },
+  "cases": 5,
+  "equal": {
+    "dep_distance": 5,
+    "frazier": 5,
+    "max_noun_phrase": 5,
+    "mean_noun_phrase": 5,
+    "min_noun_phrase": 5,
+    "sentences": 5,
+    "std_noun_phrase": 5,
+    "words": 5,
+    "yngve": 5
+  },
+  "historical": "LX tree has no leaves",
+  "receipts": "0e1491f08c9b74c4308d008b2305c9e7fba7e470715aab05e840ad65a1385667",
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  }
+}

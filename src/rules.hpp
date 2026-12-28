@@ -4,12 +4,14 @@ using Vec = array<double, 300>;
 struct Language {
   lexical::Index index;
   unordered_map<string, int> refs[3];
+  unordered_map<string, int> paired;
+  static constexpr array<string_view, 4> articles = {"o", "a", "os", "as"};
   vector<pair<string, int>> suffix;
   unordered_map<int, int> letters;
   vector<string> table;
   struct Node {
     unordered_map<char, int> child;
-    int count[2][2]{};
+    Sentiment::Node match;
   };
   vector<Node> trie{1};
   Sentiment automaton;
@@ -51,8 +53,26 @@ struct Language {
       json_object_object_foreach(item(at(doc.get(), "refs"), i), k, v) {
         string s = k;
         s = s.substr(1, s.size() - 2);
-        int id = category(str(v));
-        if (s.starts_with(".*"))
+        auto code = str(v);
+        // Legacy codes were reversed and "sm" denoted two different
+        // inventories. Resolve by spelling, never by a global substitution.
+        if (i == 1) {
+          if (s == "naquilo" && code == "sm")
+            code = "ms";
+          if (s == "tal" && code == "sm")
+            code = "as";
+          if (s == "tais" && code == "sp")
+            code = "ap";
+        }
+        int id = category(code);
+        if (id >= 6)
+          throw runtime_error("unknown agreement category in rules.json");
+        if (auto sep = s.find(' '); i == 1 && sep != string::npos) {
+          // The second word encodes the gender and number of the article.
+          if (id >= 4 || s.substr(0, sep) != articles[id] ||
+              !paired.emplace(s.substr(sep + 1), id).second)
+            throw runtime_error("invalid demonstrative pair in rules.json");
+        } else if (s.starts_with(".*"))
           suffix.emplace_back(s.substr(2), id);
         else
           refs[i][s] = id;
@@ -61,18 +81,33 @@ struct Language {
     for (int i = 0; i < 2; i++) {
       J list = at(patterns, i ? "negative" : "positive");
       for (size_t j = 0; j < json_object_array_length(list); j++) {
-        string s = str(item(list, j));
-        bool wild = s.ends_with("[A-Za-z]*");
-        if (wild)
-          s.resize(s.size() - 9);
+        string pattern = str(item(list, j));
+        bool wild = false;
+        // Both exported suffixes mean zero or more Unicode letters. New
+        // exports also quote literal metacharacters such as a hyphen.
+        for (string_view end : {R"([^\W\d_]*)", "[A-Za-z]*"})
+          if (pattern.ends_with(end)) {
+            wild = true;
+            pattern.resize(pattern.size() - end.size());
+            break;
+          }
+        string literal;
+        for (size_t k = 0; k < pattern.size(); ++k) {
+          if (pattern[k] == '\\' && k + 1 < pattern.size())
+            ++k;
+          literal += pattern[k];
+        }
+        if (literal.empty())
+          throw runtime_error("empty LIWC stem");
         int pos = 0;
-        for (char c : s) {
+        for (char c : lower(literal)) {
           auto [it, newNode] = trie[pos].child.try_emplace(c, trie.size());
           pos = it->second;
           if (newNode)
             trie.emplace_back();
         }
-        trie[pos].count[i][wild]++;
+        auto &match = trie[pos].match;
+        (wild ? match.prefix : match.literal) |= 1 << i;
       }
     }
     prepareCeci();
@@ -82,40 +117,33 @@ struct Language {
   }
   void sentiment(const string &w, double *scores) const {
     automaton.count(w, scores);
-    if (verifyRules) {
-      double expected[2]{};
-      originalSentiment(w, expected);
-      if (!equal(expected, expected + 2, scores))
-        throw logic_error("sentiment mismatch");
-    }
-  }
-  void originalSentiment(const string &w, double *scores) const {
-    // Each findall is independent. Suppress overlapping hits of the same
-    // pattern only.
-    unordered_map<int, size_t> end;
-    for (size_t i = 0; i < w.size(); i++) {
-      int p = 0;
-      for (size_t j = i; j < w.size(); j++) {
-        auto it = trie[p].child.find(w[j]);
-        if (it == trie[p].child.end())
-          break;
-        p = it->second;
-        for (int wild = 0; wild < 2; wild++) {
-          auto &cnt = trie[p].count;
-          if (!(cnt[0][wild] + cnt[1][wild]))
-            continue;
-          auto &next = end[2 * p + wild];
-          if (next > i)
-            continue;
-          next = j + 1;
-          if (wild)
-            while (next < w.size() && isalpha((unsigned char)w[next]))
-              next++;
-          for (int k = 0; k < 2; k++)
-            scores[k] += cnt[k][wild];
+    if (!verifyRules)
+      return;
+    // Independent sparse traversal for the verification mode.
+    uint8_t expected = 0;
+    int p = 0;
+    for (size_t i = 0; i < w.size(); ++i) {
+      auto it = trie[p].child.find(w[i]);
+      if (it == trie[p].child.end())
+        break;
+      p = it->second;
+      const auto &match = trie[p].match;
+      if (i + 1 == w.size())
+        expected |= match.literal;
+      if (match.prefix) {
+        auto tail = icu::UnicodeString::fromUTF8(w.substr(i + 1));
+        bool letters = true;
+        for (int j = 0; j < tail.length();) {
+          UChar32 cp = tail.char32At(j);
+          letters &= u_isalpha(cp);
+          j += U16_LENGTH(cp);
         }
+        if (letters)
+          expected |= match.prefix;
       }
     }
+    if (expected != scores[0] + 2 * scores[1])
+      throw logic_error("sentiment mismatch");
   }
   int syllables(const string &word) const {
     // All input is already validated UTF-8. Two-byte Latin-1 scalars

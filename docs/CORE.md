@@ -2,7 +2,9 @@
 
 O perfil `core` calcula as [145 métricas](../tools/core) locais que dispensam LX-Parser e MaltParser. A lista é fixa. Uma linha representa um documento inteiro. O motor não amostra parágrafos, não corta sentenças e não substitui documentos por resultados de uma execução anterior.
 
-A referência é o NILC-Metrix na revisão `5416e430747530e0054a45259329a306d37c8b69`, com os recursos do experimento e o ambiente fixado em [tools/env.sh](../tools/env.sh). O modo adaptativo acelera a projeção LSA. Para uma validação conservadora, use `--span-solver reference`. O [relatório da fase 2](../reports/phase2/RELATORIO.md) separa os resultados do original, do controle C++ e das projeções.
+Para esta revisão, use os [controles corrigidos](CONTROLES.md), a referência NILC-Metrix `a0d1f26` e o [protocolo com saídas próprias para cada versão](BENCHMARK_CORRECOES.md). Gere outro índice após atualizar os recursos. O modo adaptativo acelera a projeção LSA. Para uma validação conservadora, use `--span-solver reference`.
+
+As campanhas históricas da [fase 2](../reports/phase2/RELATORIO.md) usaram o NILC-Metrix `5416e430747530e0054a45259329a306d37c8b69`, os recursos daquele experimento e o ambiente de [tools/env.sh](../tools/env.sh). As tabelas dessa fase se referem aos executáveis e às definições da época.
 
 ## 1. Compilar
 
@@ -107,6 +109,14 @@ REPEAT=3 bash tools/phase2/benchmark.sh ensaio p2oracle 8 2-9 0,1 p2stable
 ```
 
 O primeiro comando recompila a árvore `c5ac1684b2584c2fe7d85ee14d5cec5bba1c8f31` numa pasta separada se o binário inicial ainda não existir. O histórico Git precisa conter essa revisão. O segundo executa o inicial, a CPU atual e as placas indicadas no mesmo arquivo usando as variáveis exportadas `MODELS` e `INDEX`. A referência `p2stable.ref` deve ser criada antes por `tools/phase2/reference.py p2oracle p2stable` usando o mesmo estado de banco. Forneça `""` no lugar de `0,1` para CPU apenas. Se o antigo e o novo divergirem, o script exige um resultado do Python para aceitar o novo. Os relatórios contêm somente agregados. A GPU é consultada antes da execução e monitorada durante o ensaio. A variável `GPU_LIMIT` controla o limite de MiB amostrados por dispositivo para ceder a placa. Não use resultados instrumentados por verificadores como medida de vazão.
+
+### Origem dos resultados e retomada
+
+Mantenha o arquivo `.origin.json` ao lado de cada resultado congelado por `trial.py --freeze` e de cada referência. O aceite em `signoff.py` verifica o conteúdo integral do Parquet de entrada, o perfil, a identidade do produtor e o conteúdo das duas saídas antes e depois da comparação. Um Parquet regravado, mesmo com os mesmos IDs, exige nova execução. Os manifestos locais incluem parâmetros, caminhos e hashes dos recursos. Preserve-os em área privada. Eles permitem detectar trocas acidentais, sem comprovar a autenticidade de arquivos recebidos de terceiros.
+
+Para retomar, preserve juntos `.ref.tmp`, `.ref.tmp.origin.json` e `.ref.rows`. Repita a chamada de `reference.py` com `--resume` e os mesmos argumentos. Para campanhas `full`, use `tools/resume.py` com a mesma entrada, rótulo e número de processos. Uma linha final incompleta fica arquivada antes da retomada. Linhas completas sem registro correspondente, fragmentos antigos por rótulo e saídas sem manifesto exigem nova campanha. Mantenha a base restaurada sem alterações durante o ensaio. A identidade do arquivo de restauração não garante a imutabilidade do banco em execução.
+
+Execute `"$PY" tests/artifacts.py -v` para verificar concorrência, interrupções, troca de texto, alteração de recursos e retomada.
 
 O utilitário [trial.py](../tools/phase2/trial.py) também executa ensaios individuais. Ele cronometra o processo inteiro, registra tempos de CPU e pico de RSS e valida todas as colunas, a ordem dos IDs, os NaNs e a máscara de nulos. `rate` inclui a inicialização e a saída. `loaded_rate` usa o relógio interno após a carga. A amostragem das placas ocorre aproximadamente a cada 250 ms e pode perder picos curtos. Os resultados por execução ficam em `$Q/state/trials.csv`. O arquivo público `<etiqueta>-experiments.csv` inclui a configuração, hashes e a quantidade comparada. `compared=0` identifica a criação de um controle. Um mesmo documento processado em várias configurações não acrescenta cobertura independente.
 

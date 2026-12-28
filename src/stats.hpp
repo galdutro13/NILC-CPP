@@ -20,18 +20,18 @@ double mattr(const vector<string> &t) {
 }
 struct Stats {
   Vocabulary vocabulary;
-  vector<Conjunctions::Id> text;
+  vector<Conjunctions::Id> sentence;
+  array<double, 2> matches{};
   vector<uint8_t> personal;
   vector<uint32_t> words[8];
   vector<double> fractions[7], scores[4];
   size_t exactVerbs = 0;
   array<size_t, 8> last{};
   double persons[3] = {}, bins[4] = {};
-  bool zero = false;
   void add(const Lexicon &lex, uint32_t id, const TaggedFeatures &features,
            const Token &word, const PartOfSpeech &tag) {
     vocabulary.observe(id);
-    text.push_back(word.conjunction);
+    sentence.push_back(word.conjunction);
     personal.push_back(word.personal);
     for (int i = 0; i < tag.count; i++)
       words[tag.lists[i]].push_back(id);
@@ -44,27 +44,31 @@ struct Stats {
     auto psy = features.psy;
     if (psy)
       for (int i = 0; i < 4; i++)
-        scores[i].push_back(lex.index.scores[psy][i]);
+        // Preserve the raw prediction in the index. Means, population
+        // deviations and bins all consume the same bounded observation.
+        scores[i].push_back(clamp(lex.index.scores[psy][i], 1., 7.));
   }
-  void finish(size_t tokens) {
+  void finish(const Conjunctions &conjunctions) {
+    auto hits = conjunctions.count(sentence);
+    for (size_t i = 0; i < hits.size(); ++i)
+      matches[i] += hits[i];
+    sentence.clear();
     auto growth = [&](int i) {
       size_t total = words[i].size();
       return double(total - exchange(last[i], total));
     };
     double n = growth(7);
-    zero |= n == 0;
     bins[n < 12 ? 0 : n < 14 ? 1 : n < 16 ? 2 : 3]++;
-    // The original diversity includes participles and auxiliaries, but
-    // sentence frequency counts only V. Content includes punctuation in
-    // its denominator, even for an empty sentence (0/0).
-    fractions[0].push_back(n ? exactVerbs / n : 0);
-    exactVerbs = 0;
-    for (int i = 1; i < 5; i++) {
-      auto count = growth(i);
-      fractions[i].push_back(n ? count / n : 0);
-    }
-    fractions[5].push_back(growth(5) / tokens);
     fractions[6].push_back(n);
+    // Diversity includes participles and auxiliaries. Sentence frequency
+    // counts only V. No word means no observation for any class. A missing
+    // class in a sentence with words, on the other hand, contributes zero.
+    auto verbs = exchange(exactVerbs, 0);
+    if (!n)
+      return;
+    fractions[0].push_back(verbs / n);
+    for (int i = 1; i <= 5; i++)
+      fractions[i].push_back(growth(i) / n);
   }
   void publish(Result &m) {
     string divs[] = {"verb_diversity",
@@ -83,14 +87,10 @@ struct Stats {
     for (int i = 0; i < 7; i++) {
       auto &v = fractions[i];
       auto s = prefixes[i];
-      bool empty = zero && i < 5;
-      m[s + "_min"] = v.empty() ? NAN
-                      : empty   ? 0
-                                : *min_element(v.begin(), v.end());
-      m[s + "_max"] = v.empty() ? NAN
-                      : empty   ? 0
-                                : *max_element(v.begin(), v.end());
-      m[s + "_standard_deviation"] = v.empty() ? NAN : empty ? 0 : deviation(v);
+      double absent = i < 6 ? nilc::missing_value : NAN;
+      m[s + "_min"] = v.empty() ? absent : *min_element(v.begin(), v.end());
+      m[s + "_max"] = v.empty() ? absent : *max_element(v.begin(), v.end());
+      m[s + "_standard_deviation"] = v.empty() ? absent : deviation(v);
     }
     string pron[] = {"first", "second", "third"};
     auto total = persons[0] + persons[1] + persons[2];
@@ -109,8 +109,7 @@ struct Stats {
       m[s + "_std"] = deviation(v);
       double counts[4] = {};
       for (auto x : v)
-        if (x < 7)
-          counts[x < 2.5 ? 0 : x < 4 ? 1 : x < 5.5 ? 2 : 3]++;
+        counts[x < 2.5 ? 0 : x < 4 ? 1 : x < 5.5 ? 2 : 3]++;
       for (int j = 0; j < 4; j++)
         m[s + "_" + labels[j] + "_ratio"] =
             v.empty() ? 0 : counts[j] / v.size();

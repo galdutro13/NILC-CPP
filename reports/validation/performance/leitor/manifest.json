@@ -1,0 +1,13 @@
+{
+  "checksums": {
+    "cost6-00-index-core-t1": "b85ad7904f64981e556d505752c3f159cab13b2baedaca496155d153f8b4dcce",
+    "long6-03-api-full-t4": "748222daaab744d7fd34052c1304121f4a8466a63032af4e8dcecaef5076f5b0",
+    "long6-07-api-full-t1": "f35197093c0e6ba4914f217d07002a777c904c03b4aec585a8d3c0c40e66238d",
+    "pri6-02-api-full-t4": "14078d4b6080c6e3ad87a5db547bd435c8e3490a69e34b43183797c27d4496bd"
+  },
+  "reports": {
+    "results.csv": "2429db1072f50bfd1c4008b2cb16bdca35fdd0f0faadc6c5a22f34dde3a95fd0",
+    "scaling.csv": "ff934f376981c1edf603521c653e0990160a5b8a0c6573ff6ea569fde7b20d8f",
+    "trials.csv": "11084b5b836bd06cb90e9c5764bbfadb10e67f1beb5d454a8d46c695b58a19a0"
+  }
+}

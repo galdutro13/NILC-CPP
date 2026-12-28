@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import tempfile
 import struct
+from unittest.mock import patch
 import pyarrow.parquet as pq
 
 root = pathlib.Path(os.environ["D"])
@@ -31,6 +32,26 @@ with tempfile.TemporaryDirectory(dir=root / "state") as tmp:
     call("index", "--output", index)
     assert "exists" in call("index", "--output", index, fail=True)
     assert index.stat().st_size > 0
+    with index.open("r+b") as f:
+        magic = f.read(8)
+        f.seek(0)
+        # The previous format lost the gender and number of marked nouns.
+        f.write(b"NILCIDX4")
+        f.flush()
+        assert "format" in call(
+            "extract",
+            "--input",
+            root / "data/official.parquet",
+            "--output",
+            dest,
+            "--index",
+            index,
+            "--profile",
+            "core",
+            fail=True,
+        )
+        f.seek(0)
+        f.write(magic)
     for profile in ["core", "full"]:
         extract = [
             "extract",
@@ -49,6 +70,14 @@ with tempfile.TemporaryDirectory(dir=root / "state") as tmp:
         call(*extract, "--index", index)
         assert pq.read_table(dest).equals(plain)
         dest.unlink()
+        # The optimized trigram tables have their own mapping. Require
+        # bit-identical sentence scores against the original KenLM reader,
+        # both with prefetch and without, and an unchanged published table.
+        for mode in ("0", "1", "2"):
+            with patch.dict(os.environ, NILC_GRAM=mode, NILC_VERIFY_GRAM="1"):
+                call(*extract, "--index", index)
+                assert pq.read_table(dest).equals(plain), (profile, mode)
+                dest.unlink()
     # Compact LSA storage is valid only for lossless round trips.
     vectors = models / "lsa.vec"
     source = vectors.resolve()

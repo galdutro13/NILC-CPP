@@ -1,0 +1,43 @@
+{
+  "counts": {
+    "easy_conjunctions_ratio": {
+      "gain": 8265,
+      "unchanged_equal": 137425
+    },
+    "hard_conjunctions_ratio": {
+      "gain": 268,
+      "unchanged_equal": 145422
+    },
+    "negative_words": {
+      "gain": 107671,
+      "unchanged_equal": 38019
+    },
+    "positive_words": {
+      "gain": 136729,
+      "unchanged_equal": 8961
+    },
+    "punctuation_diversity": {
+      "gain": 2082,
+      "unchanged_equal": 143608
+    },
+    "punctuation_ratio": {
+      "gain": 2288,
+      "unchanged_equal": 143402
+    },
+    "sentences": {
+      "unchanged_equal": 145690
+    },
+    "words": {
+      "gain": 3,
+      "unchanged_equal": 145687
+    }
+  },
+  "receipts": "e03f89cb898826534e17efa6c343d1a47f5a8566596e8a5b02f5ef9e4e188946",
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "report": "b7f16e94a4af956bef7d0d3fead5d38875a14470f488bdf9144eda93e0d5f8bd"
+}

@@ -5,7 +5,10 @@ using namespace std;
 int main() {
   Conjunctions c;
   vector<string> phrases = {"e",    "e e",           "e",    "se",
-                            "se e", "a não ser que", "se e", "que se"};
+                            "se e", "a não ser que", "se e", "que se",
+                            "se", "e"};
+  c.add("\xef\xbb\xbf" "e", 0);
+  c.add("se\te", 0);
   for (size_t i = 0; i < phrases.size(); i++)
     c.add(phrases[i], i % 2);
   mt19937 gen(17);
@@ -19,10 +22,13 @@ int main() {
     }
     text += " ";
     array<double, 2> expected{};
+    set<pair<size_t, string>> seen;
     for (size_t i = 0; i < phrases.size(); i++) {
+      if (!seen.emplace(i % 2, phrases[i]).second)
+        continue;
       string pattern = " " + phrases[i] + " ";
       for (auto j = text.find(pattern); j != string::npos;
-           j = text.find(pattern, j + pattern.size()))
+           j = text.find(pattern, j + 1))
         expected[i % 2]++;
     }
     vector<uint32_t> codes;

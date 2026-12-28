@@ -1,0 +1,2151 @@
+{
+  "checks": {
+    "inf": {
+      "different": 2,
+      "n": 46775
+    },
+    "inf+meso": {
+      "different": 55,
+      "n": 46775
+    },
+    "meso": {
+      "different": 53,
+      "n": 46775
+    },
+    "reference": {
+      "different": 0,
+      "n": 46775
+    }
+  },
+  "cintil": {
+    "converted": 1751,
+    "unresolved": 3
+  },
+  "treebanks": {
+    "Alienista": {
+      "automatic": {
+        "inf": {
+          "all": {
+            "f1": 0.8140161725067385,
+            "fn": 118,
+            "fp": 20,
+            "precision": 0.937888198757764,
+            "recall": 0.719047619047619,
+            "tn": 18390,
+            "tp": 302
+          },
+          "coverage": {
+            "excluded_predictions": 156,
+            "se_expl": 152,
+            "se_expl_detected": 146,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.6801801801801802,
+            "fn": 118,
+            "fp": 166,
+            "precision": 0.6452991452991453,
+            "recall": 0.719047619047619,
+            "tn": 18396,
+            "tp": 302
+          },
+          "se_as_positive": {
+            "f1": 0.8615384615384616,
+            "fn": 124,
+            "fp": 20,
+            "precision": 0.9572649572649573,
+            "recall": 0.7832167832167832,
+            "tn": 18390,
+            "tp": 448
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.8156123822341858,
+            "fn": 117,
+            "fp": 20,
+            "precision": 0.9380804953560371,
+            "recall": 0.7214285714285714,
+            "tn": 18390,
+            "tp": 303
+          },
+          "coverage": {
+            "excluded_predictions": 156,
+            "se_expl": 152,
+            "se_expl_detected": 146,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.6816647919010124,
+            "fn": 117,
+            "fp": 166,
+            "precision": 0.6460554371002132,
+            "recall": 0.7214285714285714,
+            "tn": 18396,
+            "tp": 303
+          },
+          "se_as_positive": {
+            "f1": 0.8626320845341018,
+            "fn": 123,
+            "fp": 20,
+            "precision": 0.9573560767590619,
+            "recall": 0.784965034965035,
+            "tn": 18390,
+            "tp": 449
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.8156123822341858,
+            "fn": 117,
+            "fp": 20,
+            "precision": 0.9380804953560371,
+            "recall": 0.7214285714285714,
+            "tn": 18390,
+            "tp": 303
+          },
+          "coverage": {
+            "excluded_predictions": 156,
+            "se_expl": 152,
+            "se_expl_detected": 146,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.6816647919010124,
+            "fn": 117,
+            "fp": 166,
+            "precision": 0.6460554371002132,
+            "recall": 0.7214285714285714,
+            "tn": 18396,
+            "tp": 303
+          },
+          "se_as_positive": {
+            "f1": 0.8626320845341018,
+            "fn": 123,
+            "fp": 20,
+            "precision": 0.9573560767590619,
+            "recall": 0.784965034965035,
+            "tn": 18390,
+            "tp": 449
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 18,
+            "uncertain": 1
+          },
+          "filter": {
+            "f1": 0.8,
+            "fn": 0,
+            "fp": 1,
+            "precision": 0.6666666666666666,
+            "recall": 1.0,
+            "tn": 14,
+            "tp": 2
+          },
+          "filter_errors_next_ud_and_used": {
+            "fp/N/ADJ": 1
+          },
+          "literal": {
+            "f1": 0.21052631578947367,
+            "fn": 0,
+            "fp": 15,
+            "precision": 0.11764705882352941,
+            "recall": 1.0,
+            "tn": 0,
+            "tp": 2
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.8140161725067385,
+            "fn": 118,
+            "fp": 20,
+            "precision": 0.937888198757764,
+            "recall": 0.719047619047619,
+            "tn": 18390,
+            "tp": 302
+          },
+          "coverage": {
+            "excluded_predictions": 156,
+            "se_expl": 152,
+            "se_expl_detected": 146,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.6801801801801802,
+            "fn": 118,
+            "fp": 166,
+            "precision": 0.6452991452991453,
+            "recall": 0.719047619047619,
+            "tn": 18396,
+            "tp": 302
+          },
+          "se_as_positive": {
+            "f1": 0.8615384615384616,
+            "fn": 124,
+            "fp": 20,
+            "precision": 0.9572649572649573,
+            "recall": 0.7832167832167832,
+            "tn": 18390,
+            "tp": 448
+          }
+        }
+      },
+      "events": {
+        "add_positive": 1,
+        "fp_se_conjunction": 7,
+        "stay_negative": 20,
+        "stay_positive": 302,
+        "stay_unclear": 156
+      },
+      "fixed": {
+        "inf": {
+          "all": {
+            "f1": 0.9424724602203183,
+            "fn": 35,
+            "fp": 12,
+            "precision": 0.9697732997481109,
+            "recall": 0.9166666666666666,
+            "tn": 18398,
+            "tp": 385
+          },
+          "coverage": {
+            "excluded_predictions": 167,
+            "se_expl": 152,
+            "se_expl_detected": 152,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.7946336429308566,
+            "fn": 35,
+            "fp": 164,
+            "precision": 0.7012750455373407,
+            "recall": 0.9166666666666666,
+            "tn": 18398,
+            "tp": 385
+          },
+          "se_as_positive": {
+            "f1": 0.9580731489741302,
+            "fn": 35,
+            "fp": 12,
+            "precision": 0.9781420765027322,
+            "recall": 0.9388111888111889,
+            "tn": 18398,
+            "tp": 537
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.945054945054945,
+            "fn": 33,
+            "fp": 12,
+            "precision": 0.9699248120300752,
+            "recall": 0.9214285714285714,
+            "tn": 18398,
+            "tp": 387
+          },
+          "coverage": {
+            "excluded_predictions": 167,
+            "se_expl": 152,
+            "se_expl_detected": 152,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.7971163748712667,
+            "fn": 33,
+            "fp": 164,
+            "precision": 0.7023593466424682,
+            "recall": 0.9214285714285714,
+            "tn": 18398,
+            "tp": 387
+          },
+          "se_as_positive": {
+            "f1": 0.9599287622439893,
+            "fn": 33,
+            "fp": 12,
+            "precision": 0.9782214156079855,
+            "recall": 0.9423076923076923,
+            "tn": 18398,
+            "tp": 539
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.945054945054945,
+            "fn": 33,
+            "fp": 12,
+            "precision": 0.9699248120300752,
+            "recall": 0.9214285714285714,
+            "tn": 18398,
+            "tp": 387
+          },
+          "coverage": {
+            "excluded_predictions": 167,
+            "se_expl": 152,
+            "se_expl_detected": 152,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.7971163748712667,
+            "fn": 33,
+            "fp": 164,
+            "precision": 0.7023593466424682,
+            "recall": 0.9214285714285714,
+            "tn": 18398,
+            "tp": 387
+          },
+          "se_as_positive": {
+            "f1": 0.9599287622439893,
+            "fn": 33,
+            "fp": 12,
+            "precision": 0.9782214156079855,
+            "recall": 0.9423076923076923,
+            "tn": 18398,
+            "tp": 539
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 18,
+            "uncertain": 1
+          },
+          "filter": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 15,
+            "tp": 2
+          },
+          "filter_errors_next_ud_and_used": {},
+          "literal": {
+            "f1": 0.21052631578947367,
+            "fn": 0,
+            "fp": 15,
+            "precision": 0.11764705882352941,
+            "recall": 1.0,
+            "tn": 0,
+            "tp": 2
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.9424724602203183,
+            "fn": 35,
+            "fp": 12,
+            "precision": 0.9697732997481109,
+            "recall": 0.9166666666666666,
+            "tn": 18398,
+            "tp": 385
+          },
+          "coverage": {
+            "excluded_predictions": 167,
+            "se_expl": 152,
+            "se_expl_detected": 152,
+            "tokens": 19175,
+            "ud_pronouns": 1858,
+            "unaligned": 171,
+            "unaligned_pronouns": 0,
+            "uncertain": 174,
+            "uncertain_pronouns": 176
+          },
+          "se_as_negative": {
+            "f1": 0.7946336429308566,
+            "fn": 35,
+            "fp": 164,
+            "precision": 0.7012750455373407,
+            "recall": 0.9166666666666666,
+            "tn": 18398,
+            "tp": 385
+          },
+          "se_as_positive": {
+            "f1": 0.9580731489741302,
+            "fn": 35,
+            "fp": 12,
+            "precision": 0.9781420765027322,
+            "recall": 0.9388111888111889,
+            "tn": 18398,
+            "tp": 537
+          }
+        }
+      },
+      "lemma": {
+        "automatic": {
+          "binary": 67,
+          "frequency": 295,
+          "gained": 244,
+          "lost": 16,
+          "lost_foi_foram": 15,
+          "n": 348
+        },
+        "excluded_train": 0,
+        "fixed": {
+          "binary": 70,
+          "frequency": 299,
+          "gained": 245,
+          "lost": 16,
+          "lost_foi_foram": 15,
+          "n": 348
+        }
+      },
+      "rare": {
+        "automatic": {
+          "inf_removed": 0,
+          "meso_added": 1,
+          "meso_added_positive": 1,
+          "meso_candidates": 2,
+          "meso_positive": 2
+        },
+        "fixed": {
+          "inf_removed": 0,
+          "meso_added": 2,
+          "meso_added_positive": 2,
+          "meso_candidates": 2,
+          "meso_positive": 2
+        }
+      },
+      "sentences": 801
+    },
+    "CINTIL": {
+      "automatic": {
+        "inf": {
+          "all": {
+            "f1": 0.8012221423436376,
+            "fn": 283,
+            "fp": 823,
+            "precision": 0.7303407601572739,
+            "recall": 0.8873407643312102,
+            "tn": 437640,
+            "tp": 2229
+          },
+          "coverage": {
+            "excluded_predictions": 132,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8012221423436376,
+            "fn": 283,
+            "fp": 823,
+            "precision": 0.7303407601572739,
+            "recall": 0.8873407643312102,
+            "tn": 437640,
+            "tp": 2229
+          },
+          "se_as_positive": {
+            "f1": 0.8012221423436376,
+            "fn": 283,
+            "fp": 823,
+            "precision": 0.7303407601572739,
+            "recall": 0.8873407643312102,
+            "tn": 437640,
+            "tp": 2229
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.8039355992844365,
+            "fn": 265,
+            "fp": 831,
+            "precision": 0.7300194931773879,
+            "recall": 0.8945063694267515,
+            "tn": 437632,
+            "tp": 2247
+          },
+          "coverage": {
+            "excluded_predictions": 132,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8039355992844365,
+            "fn": 265,
+            "fp": 831,
+            "precision": 0.7300194931773879,
+            "recall": 0.8945063694267515,
+            "tn": 437632,
+            "tp": 2247
+          },
+          "se_as_positive": {
+            "f1": 0.8039355992844365,
+            "fn": 265,
+            "fp": 831,
+            "precision": 0.7300194931773879,
+            "recall": 0.8945063694267515,
+            "tn": 437632,
+            "tp": 2247
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.8036480686695279,
+            "fn": 265,
+            "fp": 833,
+            "precision": 0.7295454545454545,
+            "recall": 0.8945063694267515,
+            "tn": 437630,
+            "tp": 2247
+          },
+          "coverage": {
+            "excluded_predictions": 132,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8036480686695279,
+            "fn": 265,
+            "fp": 833,
+            "precision": 0.7295454545454545,
+            "recall": 0.8945063694267515,
+            "tn": 437630,
+            "tp": 2247
+          },
+          "se_as_positive": {
+            "f1": 0.8036480686695279,
+            "fn": 265,
+            "fp": 833,
+            "precision": 0.7295454545454545,
+            "recall": 0.8945063694267515,
+            "tn": 437630,
+            "tp": 2247
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 256,
+            "uncertain": 53
+          },
+          "filter": {
+            "f1": 0.0,
+            "fn": 0,
+            "fp": 12,
+            "precision": 0.0,
+            "recall": null,
+            "tn": 191,
+            "tp": 0
+          },
+          "filter_errors_next_ud_and_used": {
+            "fp/N/ADJ": 1,
+            "fp/NUM/NUM": 1,
+            "fp/PREP/PREP": 3,
+            "fp/PREP/PREP+ART": 4,
+            "fp/PU/PU": 3
+          },
+          "literal": {
+            "f1": 0.0,
+            "fn": 0,
+            "fp": 203,
+            "precision": 0.0,
+            "recall": null,
+            "tn": 0,
+            "tp": 0
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.8009342436219906,
+            "fn": 283,
+            "fp": 825,
+            "precision": 0.7298624754420432,
+            "recall": 0.8873407643312102,
+            "tn": 437638,
+            "tp": 2229
+          },
+          "coverage": {
+            "excluded_predictions": 132,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8009342436219906,
+            "fn": 283,
+            "fp": 825,
+            "precision": 0.7298624754420432,
+            "recall": 0.8873407643312102,
+            "tn": 437638,
+            "tp": 2229
+          },
+          "se_as_positive": {
+            "f1": 0.8009342436219906,
+            "fn": 283,
+            "fp": 825,
+            "precision": 0.7298624754420432,
+            "recall": 0.8873407643312102,
+            "tn": 437638,
+            "tp": 2229
+          }
+        }
+      },
+      "events": {
+        "add_negative": 8,
+        "add_positive": 18,
+        "fp_se_conjunction": 12,
+        "remove_negative": 2,
+        "stay_negative": 823,
+        "stay_positive": 2229,
+        "stay_unclear": 132
+      },
+      "fixed": {
+        "inf": {
+          "all": {
+            "f1": 0.8350061630568762,
+            "fn": 141,
+            "fp": 796,
+            "precision": 0.748658035996211,
+            "recall": 0.9438694267515924,
+            "tn": 437667,
+            "tp": 2371
+          },
+          "coverage": {
+            "excluded_predictions": 134,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8350061630568762,
+            "fn": 141,
+            "fp": 796,
+            "precision": 0.748658035996211,
+            "recall": 0.9438694267515924,
+            "tn": 437667,
+            "tp": 2371
+          },
+          "se_as_positive": {
+            "f1": 0.8350061630568762,
+            "fn": 141,
+            "fp": 796,
+            "precision": 0.748658035996211,
+            "recall": 0.9438694267515924,
+            "tn": 437667,
+            "tp": 2371
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.8378851540616247,
+            "fn": 119,
+            "fp": 807,
+            "precision": 0.7478125,
+            "recall": 0.9526273885350318,
+            "tn": 437656,
+            "tp": 2393
+          },
+          "coverage": {
+            "excluded_predictions": 134,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8378851540616247,
+            "fn": 119,
+            "fp": 807,
+            "precision": 0.7478125,
+            "recall": 0.9526273885350318,
+            "tn": 437656,
+            "tp": 2393
+          },
+          "se_as_positive": {
+            "f1": 0.8378851540616247,
+            "fn": 119,
+            "fp": 807,
+            "precision": 0.7478125,
+            "recall": 0.9526273885350318,
+            "tn": 437656,
+            "tp": 2393
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.8377384911605111,
+            "fn": 119,
+            "fp": 808,
+            "precision": 0.7475788815995001,
+            "recall": 0.9526273885350318,
+            "tn": 437655,
+            "tp": 2393
+          },
+          "coverage": {
+            "excluded_predictions": 134,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8377384911605111,
+            "fn": 119,
+            "fp": 808,
+            "precision": 0.7475788815995001,
+            "recall": 0.9526273885350318,
+            "tn": 437655,
+            "tp": 2393
+          },
+          "se_as_positive": {
+            "f1": 0.8377384911605111,
+            "fn": 119,
+            "fp": 808,
+            "precision": 0.7475788815995001,
+            "recall": 0.9526273885350318,
+            "tn": 437655,
+            "tp": 2393
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 256,
+            "uncertain": 53
+          },
+          "filter": {
+            "f1": 0.0,
+            "fn": 0,
+            "fp": 11,
+            "precision": 0.0,
+            "recall": null,
+            "tn": 192,
+            "tp": 0
+          },
+          "filter_errors_next_ud_and_used": {
+            "fp/NUM/NUM": 1,
+            "fp/PREP/PREP": 7,
+            "fp/PU/PU": 3
+          },
+          "literal": {
+            "f1": 0.0,
+            "fn": 0,
+            "fp": 203,
+            "precision": 0.0,
+            "recall": null,
+            "tn": 0,
+            "tp": 0
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.8348591549295775,
+            "fn": 141,
+            "fp": 797,
+            "precision": 0.7484217171717171,
+            "recall": 0.9438694267515924,
+            "tn": 437666,
+            "tp": 2371
+          },
+          "coverage": {
+            "excluded_predictions": 134,
+            "tokens": 441991,
+            "ud_pronouns": 19729,
+            "unaligned": 766,
+            "unaligned_pronouns": 1,
+            "uncertain": 250,
+            "uncertain_pronouns": 251
+          },
+          "se_as_negative": {
+            "f1": 0.8348591549295775,
+            "fn": 141,
+            "fp": 797,
+            "precision": 0.7484217171717171,
+            "recall": 0.9438694267515924,
+            "tn": 437666,
+            "tp": 2371
+          },
+          "se_as_positive": {
+            "f1": 0.8348591549295775,
+            "fn": 141,
+            "fp": 797,
+            "precision": 0.7484217171717171,
+            "recall": 0.9438694267515924,
+            "tn": 437666,
+            "tp": 2371
+          }
+        }
+      },
+      "lemma": {
+        "automatic": {
+          "binary": 989,
+          "frequency": 5105,
+          "gained": 4134,
+          "lost": 18,
+          "lost_foi_foram": 14,
+          "n": 5678
+        },
+        "excluded_train": 0,
+        "fixed": {
+          "binary": 993,
+          "frequency": 5132,
+          "gained": 4157,
+          "lost": 18,
+          "lost_foi_foram": 14,
+          "n": 5678
+        }
+      },
+      "rare": {
+        "automatic": {
+          "inf_removed": 2,
+          "meso_added": 26,
+          "meso_added_negative": 8,
+          "meso_added_positive": 18,
+          "meso_candidates": 32,
+          "meso_negative": 11,
+          "meso_positive": 21,
+          "subject_auxiliary": 1,
+          "subject_candidates": 2,
+          "subject_detected_by_base": 2,
+          "subject_head": 1,
+          "subject_removed": 2
+        },
+        "fixed": {
+          "inf_removed": 1,
+          "meso_added": 33,
+          "meso_added_negative": 11,
+          "meso_added_positive": 21,
+          "meso_candidates": 32,
+          "meso_negative": 11,
+          "meso_positive": 21,
+          "subject_auxiliary": 1,
+          "subject_candidates": 2,
+          "subject_detected_by_base": 2,
+          "subject_head": 1,
+          "subject_removed": 1
+        }
+      },
+      "sentences": 38400
+    },
+    "DANTEStocks": {
+      "automatic": {
+        "inf": {
+          "all": {
+            "f1": 0.2791762013729977,
+            "fn": 37,
+            "fp": 278,
+            "precision": 0.17994100294985252,
+            "recall": 0.6224489795918368,
+            "tn": 63029,
+            "tp": 61
+          },
+          "coverage": {
+            "excluded_predictions": 133,
+            "se_expl": 89,
+            "se_expl_detected": 88,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.23238095238095238,
+            "fn": 37,
+            "fp": 366,
+            "precision": 0.14285714285714285,
+            "recall": 0.6224489795918368,
+            "tn": 63030,
+            "tp": 61
+          },
+          "se_as_positive": {
+            "f1": 0.48534201954397393,
+            "fn": 38,
+            "fp": 278,
+            "precision": 0.34894613583138173,
+            "recall": 0.7967914438502673,
+            "tn": 63029,
+            "tp": 149
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.2791762013729977,
+            "fn": 37,
+            "fp": 278,
+            "precision": 0.17994100294985252,
+            "recall": 0.6224489795918368,
+            "tn": 63029,
+            "tp": 61
+          },
+          "coverage": {
+            "excluded_predictions": 133,
+            "se_expl": 89,
+            "se_expl_detected": 88,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.23238095238095238,
+            "fn": 37,
+            "fp": 366,
+            "precision": 0.14285714285714285,
+            "recall": 0.6224489795918368,
+            "tn": 63030,
+            "tp": 61
+          },
+          "se_as_positive": {
+            "f1": 0.48534201954397393,
+            "fn": 38,
+            "fp": 278,
+            "precision": 0.34894613583138173,
+            "recall": 0.7967914438502673,
+            "tn": 63029,
+            "tp": 149
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.2791762013729977,
+            "fn": 37,
+            "fp": 278,
+            "precision": 0.17994100294985252,
+            "recall": 0.6224489795918368,
+            "tn": 63029,
+            "tp": 61
+          },
+          "coverage": {
+            "excluded_predictions": 133,
+            "se_expl": 89,
+            "se_expl_detected": 88,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.23238095238095238,
+            "fn": 37,
+            "fp": 366,
+            "precision": 0.14285714285714285,
+            "recall": 0.6224489795918368,
+            "tn": 63030,
+            "tp": 61
+          },
+          "se_as_positive": {
+            "f1": 0.48534201954397393,
+            "fn": 38,
+            "fp": 278,
+            "precision": 0.34894613583138173,
+            "recall": 0.7967914438502673,
+            "tn": 63029,
+            "tp": 149
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 11,
+            "uncertain": 1
+          },
+          "filter": {
+            "f1": 0.5,
+            "fn": 2,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.3333333333333333,
+            "tn": 7,
+            "tp": 1
+          },
+          "filter_errors_next_ud_and_used": {
+            "fn/SCONJ/N": 1,
+            "fn/X/NPROP": 1
+          },
+          "literal": {
+            "f1": 0.46153846153846156,
+            "fn": 0,
+            "fp": 7,
+            "precision": 0.3,
+            "recall": 1.0,
+            "tn": 0,
+            "tp": 3
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.2791762013729977,
+            "fn": 37,
+            "fp": 278,
+            "precision": 0.17994100294985252,
+            "recall": 0.6224489795918368,
+            "tn": 63029,
+            "tp": 61
+          },
+          "coverage": {
+            "excluded_predictions": 133,
+            "se_expl": 89,
+            "se_expl_detected": 88,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.23238095238095238,
+            "fn": 37,
+            "fp": 366,
+            "precision": 0.14285714285714285,
+            "recall": 0.6224489795918368,
+            "tn": 63030,
+            "tp": 61
+          },
+          "se_as_positive": {
+            "f1": 0.48534201954397393,
+            "fn": 38,
+            "fp": 278,
+            "precision": 0.34894613583138173,
+            "recall": 0.7967914438502673,
+            "tn": 63029,
+            "tp": 149
+          }
+        }
+      },
+      "events": {
+        "fp_se_conjunction": 257,
+        "stay_negative": 278,
+        "stay_positive": 61,
+        "stay_unaligned": 38,
+        "stay_unclear": 95
+      },
+      "fixed": {
+        "inf": {
+          "all": {
+            "f1": 0.8143712574850299,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9855072463768116,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "coverage": {
+            "excluded_predictions": 135,
+            "se_expl": 89,
+            "se_expl_detected": 89,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.53125,
+            "fn": 30,
+            "fp": 90,
+            "precision": 0.43037974683544306,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "se_as_positive": {
+            "f1": 0.9101449275362319,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9936708860759493,
+            "recall": 0.839572192513369,
+            "tn": 63306,
+            "tp": 157
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.8143712574850299,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9855072463768116,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "coverage": {
+            "excluded_predictions": 135,
+            "se_expl": 89,
+            "se_expl_detected": 89,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.53125,
+            "fn": 30,
+            "fp": 90,
+            "precision": 0.43037974683544306,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "se_as_positive": {
+            "f1": 0.9101449275362319,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9936708860759493,
+            "recall": 0.839572192513369,
+            "tn": 63306,
+            "tp": 157
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.8143712574850299,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9855072463768116,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "coverage": {
+            "excluded_predictions": 135,
+            "se_expl": 89,
+            "se_expl_detected": 89,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.53125,
+            "fn": 30,
+            "fp": 90,
+            "precision": 0.43037974683544306,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "se_as_positive": {
+            "f1": 0.9101449275362319,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9936708860759493,
+            "recall": 0.839572192513369,
+            "tn": 63306,
+            "tp": 157
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 11,
+            "uncertain": 1
+          },
+          "filter": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 7,
+            "tp": 3
+          },
+          "filter_errors_next_ud_and_used": {},
+          "literal": {
+            "f1": 0.46153846153846156,
+            "fn": 0,
+            "fp": 7,
+            "precision": 0.3,
+            "recall": 1.0,
+            "tn": 0,
+            "tp": 3
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.8143712574850299,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9855072463768116,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "coverage": {
+            "excluded_predictions": 135,
+            "se_expl": 89,
+            "se_expl_detected": 89,
+            "tokens": 77576,
+            "ud_pronouns": 2123,
+            "unaligned": 14065,
+            "unaligned_positive": 9,
+            "unaligned_pronouns": 70,
+            "uncertain": 106,
+            "uncertain_pronouns": 106
+          },
+          "se_as_negative": {
+            "f1": 0.53125,
+            "fn": 30,
+            "fp": 90,
+            "precision": 0.43037974683544306,
+            "recall": 0.6938775510204082,
+            "tn": 63306,
+            "tp": 68
+          },
+          "se_as_positive": {
+            "f1": 0.9101449275362319,
+            "fn": 30,
+            "fp": 1,
+            "precision": 0.9936708860759493,
+            "recall": 0.839572192513369,
+            "tn": 63306,
+            "tp": 157
+          }
+        }
+      },
+      "lemma": {
+        "automatic": {
+          "binary": 91,
+          "frequency": 347,
+          "gained": 267,
+          "lost": 11,
+          "lost_foi_foram": 10,
+          "n": 455
+        },
+        "excluded_train": 0,
+        "fixed": {
+          "binary": 93,
+          "frequency": 354,
+          "gained": 273,
+          "lost": 12,
+          "lost_foi_foram": 11,
+          "n": 458
+        }
+      },
+      "rare": {
+        "automatic": {
+          "inf_removed": 0,
+          "meso_added": 0
+        },
+        "fixed": {
+          "inf_removed": 0,
+          "meso_added": 0
+        }
+      },
+      "sentences": 4042
+    },
+    "PPrincipe": {
+      "automatic": {
+        "inf": {
+          "all": {
+            "f1": 0.8559556786703602,
+            "fn": 92,
+            "fp": 12,
+            "precision": 0.9626168224299065,
+            "recall": 0.770573566084788,
+            "tn": 15369,
+            "tp": 309
+          },
+          "coverage": {
+            "excluded_predictions": 143,
+            "se_expl": 136,
+            "se_expl_detected": 132,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.7236533957845434,
+            "fn": 92,
+            "fp": 144,
+            "precision": 0.6821192052980133,
+            "recall": 0.770573566084788,
+            "tn": 15373,
+            "tp": 309
+          },
+          "se_as_positive": {
+            "f1": 0.8909090909090909,
+            "fn": 96,
+            "fp": 12,
+            "precision": 0.9735099337748344,
+            "recall": 0.8212290502793296,
+            "tn": 15369,
+            "tp": 441
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.8559556786703602,
+            "fn": 92,
+            "fp": 12,
+            "precision": 0.9626168224299065,
+            "recall": 0.770573566084788,
+            "tn": 15369,
+            "tp": 309
+          },
+          "coverage": {
+            "excluded_predictions": 146,
+            "se_expl": 136,
+            "se_expl_detected": 134,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.7219626168224299,
+            "fn": 92,
+            "fp": 146,
+            "precision": 0.6791208791208792,
+            "recall": 0.770573566084788,
+            "tn": 15371,
+            "tp": 309
+          },
+          "se_as_positive": {
+            "f1": 0.8931451612903226,
+            "fn": 94,
+            "fp": 12,
+            "precision": 0.9736263736263736,
+            "recall": 0.8249534450651769,
+            "tn": 15369,
+            "tp": 443
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.8559556786703602,
+            "fn": 92,
+            "fp": 12,
+            "precision": 0.9626168224299065,
+            "recall": 0.770573566084788,
+            "tn": 15369,
+            "tp": 309
+          },
+          "coverage": {
+            "excluded_predictions": 146,
+            "se_expl": 136,
+            "se_expl_detected": 134,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.7219626168224299,
+            "fn": 92,
+            "fp": 146,
+            "precision": 0.6791208791208792,
+            "recall": 0.770573566084788,
+            "tn": 15371,
+            "tp": 309
+          },
+          "se_as_positive": {
+            "f1": 0.8931451612903226,
+            "fn": 94,
+            "fp": 12,
+            "precision": 0.9736263736263736,
+            "recall": 0.8249534450651769,
+            "tn": 15369,
+            "tp": 443
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 4,
+            "uncertain": 4
+          },
+          "filter": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "tn": 0,
+            "tp": 0
+          },
+          "filter_errors_next_ud_and_used": {},
+          "literal": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "tn": 0,
+            "tp": 0
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.8559556786703602,
+            "fn": 92,
+            "fp": 12,
+            "precision": 0.9626168224299065,
+            "recall": 0.770573566084788,
+            "tn": 15369,
+            "tp": 309
+          },
+          "coverage": {
+            "excluded_predictions": 143,
+            "se_expl": 136,
+            "se_expl_detected": 132,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.7236533957845434,
+            "fn": 92,
+            "fp": 144,
+            "precision": 0.6821192052980133,
+            "recall": 0.770573566084788,
+            "tn": 15373,
+            "tp": 309
+          },
+          "se_as_positive": {
+            "f1": 0.8909090909090909,
+            "fn": 96,
+            "fp": 12,
+            "precision": 0.9735099337748344,
+            "recall": 0.8212290502793296,
+            "tn": 15369,
+            "tp": 441
+          }
+        }
+      },
+      "events": {
+        "add_unclear": 3,
+        "fp_se_conjunction": 11,
+        "stay_negative": 12,
+        "stay_positive": 309,
+        "stay_unclear": 143
+      },
+      "fixed": {
+        "inf": {
+          "all": {
+            "f1": 0.9570871261378413,
+            "fn": 33,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9177057356608479,
+            "tn": 15381,
+            "tp": 368
+          },
+          "coverage": {
+            "excluded_predictions": 145,
+            "se_expl": 136,
+            "se_expl_detected": 134,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.8150609080841639,
+            "fn": 33,
+            "fp": 134,
+            "precision": 0.7330677290836654,
+            "recall": 0.9177057356608479,
+            "tn": 15383,
+            "tp": 368
+          },
+          "se_as_positive": {
+            "f1": 0.9663137632338787,
+            "fn": 35,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9348230912476723,
+            "tn": 15381,
+            "tp": 502
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.9570871261378413,
+            "fn": 33,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9177057356608479,
+            "tn": 15381,
+            "tp": 368
+          },
+          "coverage": {
+            "excluded_predictions": 148,
+            "se_expl": 136,
+            "se_expl_detected": 136,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.8132596685082873,
+            "fn": 33,
+            "fp": 136,
+            "precision": 0.7301587301587301,
+            "recall": 0.9177057356608479,
+            "tn": 15381,
+            "tp": 368
+          },
+          "se_as_positive": {
+            "f1": 0.968299711815562,
+            "fn": 33,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9385474860335196,
+            "tn": 15381,
+            "tp": 504
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.9570871261378413,
+            "fn": 33,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9177057356608479,
+            "tn": 15381,
+            "tp": 368
+          },
+          "coverage": {
+            "excluded_predictions": 148,
+            "se_expl": 136,
+            "se_expl_detected": 136,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.8132596685082873,
+            "fn": 33,
+            "fp": 136,
+            "precision": 0.7301587301587301,
+            "recall": 0.9177057356608479,
+            "tn": 15381,
+            "tp": 368
+          },
+          "se_as_positive": {
+            "f1": 0.968299711815562,
+            "fn": 33,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9385474860335196,
+            "tn": 15381,
+            "tp": 504
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 4,
+            "uncertain": 4
+          },
+          "filter": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "tn": 0,
+            "tp": 0
+          },
+          "filter_errors_next_ud_and_used": {},
+          "literal": {
+            "f1": null,
+            "fn": 0,
+            "fp": 0,
+            "precision": null,
+            "recall": null,
+            "tn": 0,
+            "tp": 0
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.9570871261378413,
+            "fn": 33,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9177057356608479,
+            "tn": 15381,
+            "tp": 368
+          },
+          "coverage": {
+            "excluded_predictions": 145,
+            "se_expl": 136,
+            "se_expl_detected": 134,
+            "tokens": 16026,
+            "ud_pronouns": 1845,
+            "unaligned": 79,
+            "unaligned_pronouns": 1,
+            "uncertain": 165,
+            "uncertain_pronouns": 165
+          },
+          "se_as_negative": {
+            "f1": 0.8150609080841639,
+            "fn": 33,
+            "fp": 134,
+            "precision": 0.7330677290836654,
+            "recall": 0.9177057356608479,
+            "tn": 15383,
+            "tp": 368
+          },
+          "se_as_positive": {
+            "f1": 0.9663137632338787,
+            "fn": 35,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 0.9348230912476723,
+            "tn": 15381,
+            "tp": 502
+          }
+        }
+      },
+      "lemma": {
+        "automatic": {
+          "binary": 59,
+          "frequency": 161,
+          "gained": 108,
+          "lost": 6,
+          "lost_foi_foram": 5,
+          "n": 200
+        },
+        "excluded_train": 0,
+        "fixed": {
+          "binary": 63,
+          "frequency": 166,
+          "gained": 109,
+          "lost": 6,
+          "lost_foi_foram": 5,
+          "n": 200
+        }
+      },
+      "rare": {
+        "automatic": {
+          "inf_removed": 0,
+          "meso_added": 3,
+          "meso_added_unclear": 3,
+          "meso_candidates": 3,
+          "meso_unclear": 3
+        },
+        "fixed": {
+          "inf_removed": 0,
+          "meso_added": 3,
+          "meso_added_unclear": 3,
+          "meso_candidates": 3,
+          "meso_unclear": 3
+        }
+      },
+      "sentences": 1527
+    },
+    "PortJur": {
+      "automatic": {
+        "inf": {
+          "all": {
+            "f1": 0.7375,
+            "fn": 99,
+            "fp": 27,
+            "precision": 0.8676470588235294,
+            "recall": 0.6413043478260869,
+            "tn": 88497,
+            "tp": 177
+          },
+          "coverage": {
+            "excluded_predictions": 637,
+            "se_expl": 674,
+            "se_expl_detected": 636,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.3172043010752688,
+            "fn": 99,
+            "fp": 663,
+            "precision": 0.21071428571428572,
+            "recall": 0.6413043478260869,
+            "tn": 88535,
+            "tp": 177
+          },
+          "se_as_positive": {
+            "f1": 0.9083798882681564,
+            "fn": 137,
+            "fp": 27,
+            "precision": 0.9678571428571429,
+            "recall": 0.8557894736842105,
+            "tn": 88497,
+            "tp": 813
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.7401247401247402,
+            "fn": 98,
+            "fp": 27,
+            "precision": 0.8682926829268293,
+            "recall": 0.644927536231884,
+            "tn": 88497,
+            "tp": 178
+          },
+          "coverage": {
+            "excluded_predictions": 663,
+            "se_expl": 674,
+            "se_expl_detected": 662,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.3114610673665792,
+            "fn": 98,
+            "fp": 689,
+            "precision": 0.20530565167243367,
+            "recall": 0.644927536231884,
+            "tn": 88509,
+            "tp": 178
+          },
+          "se_as_positive": {
+            "f1": 0.9246009906439185,
+            "fn": 110,
+            "fp": 27,
+            "precision": 0.9688581314878892,
+            "recall": 0.8842105263157894,
+            "tn": 88497,
+            "tp": 840
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.7401247401247402,
+            "fn": 98,
+            "fp": 27,
+            "precision": 0.8682926829268293,
+            "recall": 0.644927536231884,
+            "tn": 88497,
+            "tp": 178
+          },
+          "coverage": {
+            "excluded_predictions": 663,
+            "se_expl": 674,
+            "se_expl_detected": 662,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.3114610673665792,
+            "fn": 98,
+            "fp": 689,
+            "precision": 0.20530565167243367,
+            "recall": 0.644927536231884,
+            "tn": 88509,
+            "tp": 178
+          },
+          "se_as_positive": {
+            "f1": 0.9246009906439185,
+            "fn": 110,
+            "fp": 27,
+            "precision": 0.9688581314878892,
+            "recall": 0.8842105263157894,
+            "tn": 88497,
+            "tp": 840
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 23,
+            "uncertain": 1
+          },
+          "filter": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 21,
+            "tp": 1
+          },
+          "filter_errors_next_ud_and_used": {},
+          "literal": {
+            "f1": 0.08695652173913043,
+            "fn": 0,
+            "fp": 21,
+            "precision": 0.045454545454545456,
+            "recall": 1.0,
+            "tn": 0,
+            "tp": 1
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.7375,
+            "fn": 99,
+            "fp": 27,
+            "precision": 0.8676470588235294,
+            "recall": 0.6413043478260869,
+            "tn": 88497,
+            "tp": 177
+          },
+          "coverage": {
+            "excluded_predictions": 637,
+            "se_expl": 674,
+            "se_expl_detected": 636,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.3172043010752688,
+            "fn": 99,
+            "fp": 663,
+            "precision": 0.21071428571428572,
+            "recall": 0.6413043478260869,
+            "tn": 88535,
+            "tp": 177
+          },
+          "se_as_positive": {
+            "f1": 0.9083798882681564,
+            "fn": 137,
+            "fp": 27,
+            "precision": 0.9678571428571429,
+            "recall": 0.8557894736842105,
+            "tn": 88497,
+            "tp": 813
+          }
+        }
+      },
+      "events": {
+        "add_positive": 1,
+        "add_unclear": 26,
+        "fp_se_conjunction": 16,
+        "stay_negative": 27,
+        "stay_positive": 177,
+        "stay_unclear": 637
+      },
+      "fixed": {
+        "inf": {
+          "all": {
+            "f1": 0.9348659003831418,
+            "fn": 32,
+            "fp": 2,
+            "precision": 0.991869918699187,
+            "recall": 0.8840579710144928,
+            "tn": 88522,
+            "tp": 244
+          },
+          "coverage": {
+            "excluded_predictions": 651,
+            "se_expl": 674,
+            "se_expl_detected": 645,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.4181662382176521,
+            "fn": 32,
+            "fp": 647,
+            "precision": 0.2738496071829405,
+            "recall": 0.8840579710144928,
+            "tn": 88551,
+            "tp": 244
+          },
+          "se_as_positive": {
+            "f1": 0.9657794676806084,
+            "fn": 61,
+            "fp": 2,
+            "precision": 0.9977553310886644,
+            "recall": 0.9357894736842105,
+            "tn": 88522,
+            "tp": 889
+          }
+        },
+        "inf+meso": {
+          "all": {
+            "f1": 0.9369024856596558,
+            "fn": 31,
+            "fp": 2,
+            "precision": 0.9919028340080972,
+            "recall": 0.8876811594202898,
+            "tn": 88522,
+            "tp": 245
+          },
+          "coverage": {
+            "excluded_predictions": 680,
+            "se_expl": 674,
+            "se_expl_detected": 674,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.4093567251461988,
+            "fn": 31,
+            "fp": 676,
+            "precision": 0.26601520086862107,
+            "recall": 0.8876811594202898,
+            "tn": 88522,
+            "tp": 245
+          },
+          "se_as_positive": {
+            "f1": 0.9823623730625334,
+            "fn": 31,
+            "fp": 2,
+            "precision": 0.997828447339848,
+            "recall": 0.9673684210526315,
+            "tn": 88522,
+            "tp": 919
+          }
+        },
+        "meso": {
+          "all": {
+            "f1": 0.9369024856596558,
+            "fn": 31,
+            "fp": 2,
+            "precision": 0.9919028340080972,
+            "recall": 0.8876811594202898,
+            "tn": 88522,
+            "tp": 245
+          },
+          "coverage": {
+            "excluded_predictions": 680,
+            "se_expl": 674,
+            "se_expl_detected": 674,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.4093567251461988,
+            "fn": 31,
+            "fp": 676,
+            "precision": 0.26601520086862107,
+            "recall": 0.8876811594202898,
+            "tn": 88522,
+            "tp": 245
+          },
+          "se_as_positive": {
+            "f1": 0.9823623730625334,
+            "fn": 31,
+            "fp": 2,
+            "precision": 0.997828447339848,
+            "recall": 0.9673684210526315,
+            "tn": 88522,
+            "tp": 919
+          }
+        },
+        "pairs": {
+          "counts": {
+            "pairs": 23,
+            "uncertain": 1
+          },
+          "filter": {
+            "f1": 1.0,
+            "fn": 0,
+            "fp": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tn": 21,
+            "tp": 1
+          },
+          "filter_errors_next_ud_and_used": {},
+          "literal": {
+            "f1": 0.08695652173913043,
+            "fn": 0,
+            "fp": 21,
+            "precision": 0.045454545454545456,
+            "recall": 1.0,
+            "tn": 0,
+            "tp": 1
+          }
+        },
+        "reference": {
+          "all": {
+            "f1": 0.9348659003831418,
+            "fn": 32,
+            "fp": 2,
+            "precision": 0.991869918699187,
+            "recall": 0.8840579710144928,
+            "tn": 88522,
+            "tp": 244
+          },
+          "coverage": {
+            "excluded_predictions": 651,
+            "se_expl": 674,
+            "se_expl_detected": 645,
+            "tokens": 91859,
+            "ud_pronouns": 4447,
+            "unaligned": 2376,
+            "unaligned_positive": 1,
+            "unaligned_pronouns": 9,
+            "uncertain": 683,
+            "uncertain_pronouns": 686
+          },
+          "se_as_negative": {
+            "f1": 0.4181662382176521,
+            "fn": 32,
+            "fp": 647,
+            "precision": 0.2738496071829405,
+            "recall": 0.8840579710144928,
+            "tn": 88551,
+            "tp": 244
+          },
+          "se_as_positive": {
+            "f1": 0.9657794676806084,
+            "fn": 61,
+            "fp": 2,
+            "precision": 0.9977553310886644,
+            "recall": 0.9357894736842105,
+            "tn": 88522,
+            "tp": 889
+          }
+        }
+      },
+      "lemma": {
+        "automatic": {
+          "binary": 193,
+          "frequency": 417,
+          "gained": 228,
+          "lost": 4,
+          "lost_foi_foram": 4,
+          "n": 547
+        },
+        "excluded_train": 0,
+        "fixed": {
+          "binary": 201,
+          "frequency": 426,
+          "gained": 229,
+          "lost": 4,
+          "lost_foi_foram": 4,
+          "n": 548
+        }
+      },
+      "rare": {
+        "automatic": {
+          "inf_removed": 0,
+          "meso_added": 27,
+          "meso_added_positive": 1,
+          "meso_added_unclear": 26,
+          "meso_candidates": 30,
+          "meso_positive": 1,
+          "meso_unclear": 29
+        },
+        "fixed": {
+          "inf_removed": 0,
+          "meso_added": 30,
+          "meso_added_positive": 1,
+          "meso_added_unclear": 29,
+          "meso_candidates": 30,
+          "meso_positive": 1,
+          "meso_unclear": 29
+        }
+      },
+      "sentences": 2005
+    }
+  }
+}

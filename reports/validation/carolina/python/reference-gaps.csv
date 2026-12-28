@@ -1,0 +1,10 @@
+profile,status,cells,documents,p_documents,p_cells,columns
+core,killed,1,1,1.1441857059168132e-05,7.890935902874573e-08,lsa_givenness_mean
+core,not_attempted,92,17,0.006564765487697715,0.00024469200414621334,lsa_all_mean lsa_all_std lsa_givenness_mean lsa_givenness_std lsa_span_mean lsa_span_std
+core,timeout,2,1,2.2883714118336262e-06,3.1563743611498295e-08,arg_ovl stem_ovl
+core,unfinished_killed,1,1,1.1441857059168132e-05,7.890935902874573e-08,lsa_givenness_std
+full,error_RuntimeError,12,2,5.720928529584066e-06,2.2582612616779207e-07,yngve frazier min_noun_phrase max_noun_phrase mean_noun_phrase std_noun_phrase
+full,killed,1,1,1.1441857059168132e-05,7.527537538926402e-08,lsa_givenness_mean
+full,not_attempted,92,17,0.006564765487697715,0.00023342329342895354,lsa_all_mean lsa_all_std lsa_givenness_mean lsa_givenness_std lsa_span_mean lsa_span_std
+full,timeout,2,1,2.2883714118336262e-06,3.011015015570561e-08,arg_ovl stem_ovl
+full,unfinished_killed,1,1,1.1441857059168132e-05,7.527537538926402e-08,lsa_givenness_std

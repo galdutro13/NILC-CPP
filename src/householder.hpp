@@ -206,11 +206,8 @@ struct Householder {
       if (!v[i].norm)
         continue;
       const auto &target = v[i];
-      auto full = [&] {
-        return target.single ? sqrt(dot(target.x, target.x)) / target.norm : 1.;
-      };
       if (rank == dim) {
-        scores[i - 1] = full();
+        scores[i - 1] = 1.;
         continue;
       }
       // A skipped row was already checked when the panel was built,
@@ -218,7 +215,7 @@ struct Householder {
       if ((lane < count && indices[lane] > i) || duplicate(target.x)) {
         if (lane < count && indices[lane] == i)
           ++lane;
-        scores[i - 1] = full();
+        scores[i - 1] = 1.;
         ++repeats;
         continue;
       }
@@ -259,7 +256,7 @@ struct Householder {
       bool complete = false;
       // After the switch to columns 1..i-1, the dynamic prefix contributes
       // at most one additional orthogonal direction, only for this target.
-      if (separate && i < dim && norm0) {
+      if (separate && i <= dim && norm0) {
         double r = sqrt(inner(first, first, rank));
         if (keep(r, norm0)) {
           double c = inner(x, first, rank) / r;
@@ -288,9 +285,9 @@ struct Householder {
       }
       lane += batch;
       if (i)
-        scores[i - 1] = complete ? full() : sqrt(energy) / v[i].norm;
+        scores[i - 1] = complete ? 1. : sqrt(energy) / v[i].norm;
       int prior = rank;
-      append(x, target.single ? sqrt(dot(target.x, target.x)) : target.norm);
+      append(x, target.norm);
       if (prior != rank)
         slot(target.x) = &target.x;
       if (separate && i < dim && norm0)

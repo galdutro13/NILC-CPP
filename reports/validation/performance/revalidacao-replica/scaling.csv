@@ -1,0 +1,3 @@
+run,base,side,threads,measure,speedup,efficiency
+pri10r-06-api-full-t1,pri10r-06-api-full-t1,A,1,loaded_rate,1.0,1.0
+pri10r-06-api-full-t1,pri10r-06-api-full-t1,B,1,loaded_rate,1.0,1.0

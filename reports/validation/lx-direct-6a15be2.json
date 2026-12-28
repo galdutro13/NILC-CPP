@@ -1,0 +1,27 @@
+{
+  "positions": 4560,
+  "reference": {
+    "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+    "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+    "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+    "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+  },
+  "results": {
+    "current": {
+      "different": {},
+      "equal": 4560,
+      "unavailable": []
+    },
+    "prior": {
+      "different": {
+        "frazier": 18,
+        "max_noun_phrase": 24,
+        "mean_noun_phrase": 24,
+        "min_noun_phrase": 24,
+        "yngve": 30
+      },
+      "equal": 4440,
+      "unavailable": []
+    }
+  }
+}

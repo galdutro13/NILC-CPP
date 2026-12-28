@@ -12,7 +12,7 @@ struct Extra {
   SentenceTokens w;
   vector<double> counts;
   double simple = 0, abstract = 0, dialog = 0, tokens = 0, oblique = 0;
-  bool suffix = false, atono = false, prevPrep = false;
+  size_t attached = 0;
   void sentence(const Lexicon &l, const vector<string> &words,
                 const vector<int> &labels, const vector<string> &tags,
                 const vector<PartOfSpeech> &classes,
@@ -28,12 +28,35 @@ struct Extra {
     lsa.add(l, w);
     lap.mark(Detail::Semantics);
     for (size_t i = 0; i < w.size(); i++) {
+      // Adjacency includes punctuation and never crosses a sentence.
+      // Attached pronouns are extra observations only for this ratio.
+      const auto &tag = classes[labels[i]];
+      if (tag.pronoun) {
+        if (tag.personal && !w[i].skip) {
+          if (w[i].oblique)
+            ++oblique;
+          else if (w[i].afterPrep && i && classes[labels[i - 1]].prep) {
+            bool subject = false;
+            if (l.infinitive && w[i - 1].form == "de" && i + 1 < w.size() &&
+                classes[labels[i + 1]].verb) {
+              const auto &next = w[i + 1].form;
+              for (auto end : {"r", "res", "rmos", "rdes", "rem"})
+                subject |= next.ends_with(end);
+            }
+            oblique += !subject;
+          }
+        }
+      } else if (w[i].bound == Token::Bound::knownVerb ||
+                 (w[i].bound == Token::Bound::needsVerb && tag.context == 0))
+        ++attached;
       auto p = w[i].patterns;
       if (!p)
         continue;
       for (auto &[id, pat] : *p) {
-        bool ok = !pat.front().tags.empty() || i + pat.size() <= w.size();
-        for (size_t j = 0; ok && j < pat.size() && i + j < w.size(); j++) {
+        if (pat.size() > w.size() - i)
+          continue;
+        bool ok = true;
+        for (size_t j = 0; ok && j < pat.size(); j++) {
           auto &t = pat[j];
           ok = w[i + j].form == t.word &&
                (t.tags.empty() ||
@@ -44,16 +67,11 @@ struct Extra {
     }
     lap.mark(Detail::Pattern);
   }
-  void add(const Lexicon &l, Vocabulary &vocab, uint32_t id,
-           const lexical::Word &row, const string &raw, const Token &word,
+  void add(Vocabulary &vocab, uint32_t id,
+           const lexical::Word &row, const Token &word,
            const PartOfSpeech &tag, const TaggedFeatures &features) {
     bool noun = tag.noun, pro = tag.pronoun, cw = tag.content;
     read.add(word, features, cw);
-    oblique += suffix || (atono ? tag.verb && !raw.ends_with('r')
-                                : prevPrep && tag.personal);
-    suffix = word.suffix;
-    atono = word.atono;
-    prevPrep = tag.prep;
     if (tag.anyPrep)
       prep.push_back(id);
     if (pro && word.indefinite)
@@ -71,19 +89,23 @@ struct Extra {
     freqs[0].add(row.frequency);
     freqs[1].add(br);
     freqs[2].add(bra);
-    simple += features.simple;
-    auto stemId = row.stem ? vocab.known(row.stem) : id;
+    // A case-protected form licenses its lemma only if they agree. Unlike
+    // Dale–Chall, a familiar surface form alone does not suffice here.
+    simple += features.simple ||
+              (word.simpleForm && features.stem && features.stem == word.key);
+    auto stemId = features.stem ? vocab.known(features.stem) : id;
     ov[1].add(vocab.types[stemId].overlap[1], sentenceId);
     ov[2].add(vocab.types[id].overlap[2], sentenceId);
-    if (tag.verbal) {
-      int x = raw == word.form ? row.hypernyms : l.index[raw].hypernyms;
-      if (x >= 0)
-        hyp.add(x);
-    }
+    // Reuse the normalized lookup. Only a negative level denotes absence.
+    if (tag.verbal && row.hypernyms >= 0)
+      hyp.add(row.hypernyms);
     int i = tag.ambiguity;
-    if (features.ambiguity >= 0) {
+    // Per class: all eligible tokens, including missing lemmas. Pooled:
+    // only tokens with at least one recorded sense in this class.
+    if (i < 4) {
       amb[i].add(features.ambiguity);
-      amb[4].add(features.ambiguity);
+      if (features.ambiguity)
+        amb[4].add(features.ambiguity);
     }
   }
   void finish() {
@@ -117,7 +139,7 @@ struct Extra {
     m["indefinite_pronouns_diversity"] =
         mattr(indef, st.vocabulary.types.size());
     m["preposition_diversity"] = mattr(prep, st.vocabulary.types.size());
-    m["oblique_pronouns_ratio"] = div(oblique, pro);
+    m["oblique_pronouns_ratio"] = div(oblique + attached, pro + attached);
     m["dialog_pronoun_ratio"] =
         div(dialog, st.persons[0] + st.persons[1] + st.persons[2]);
     Detail::Lap lap(detail);
@@ -144,9 +166,8 @@ struct Extra {
     Detail::Lap conjTimer(detail);
     vector<double> ratios;
     double hits = 0;
-    auto &words = st.text;
-    size_t win = min(words.size(), size_t(100));
-    for (size_t i = 0; i < words.size(); i++) {
+    size_t win = min(st.personal.size(), size_t(100));
+    for (size_t i = 0; i < st.personal.size(); i++) {
       hits += st.personal[i];
       if (i >= win)
         hits -= st.personal[i - win];
@@ -154,9 +175,8 @@ struct Extra {
         ratios.push_back(hits / win);
     }
     m["personal_pronouns"] = avg(ratios);
-    auto matches = l.conjunctions.count(words);
-    m["easy_conjunctions_ratio"] = div(matches[0], n);
-    m["hard_conjunctions_ratio"] = div(matches[1], n);
+    m["easy_conjunctions_ratio"] = div(st.matches[0], n);
+    m["hard_conjunctions_ratio"] = div(st.matches[1], n);
     conjTimer.mark(Detail::Conjunction);
   }
 };

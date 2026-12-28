@@ -1,0 +1,76 @@
+{
+  "components.csv": "129093c691716f3c06ff43d33e8fa84a2d98ff2616950ad2fed3199004e1dea5",
+  "configurations": 8,
+  "discarded": {},
+  "environment": {
+    "BLIS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OMP_DYNAMIC": "FALSE",
+    "OPENBLAS_NUM_THREADS": "1",
+    "VECLIB_MAXIMUM_THREADS": "1"
+  },
+  "files": {
+    "A/bench-api": "9326e8cffa3e11f013ec53570d8321d86a4812dd41497aa5d610489114e0d8f2",
+    "A/nilc-cpp": "9b7bb6263c7aca4f1788a412328c24505347d21e404c1b225687b1e8e7df17ec",
+    "B/bench-api": "11cec88e4b7ad2acfb381268829e325dadfb0705c21c5cbd07bdb027aeedf967",
+    "B/nilc-cpp": "e2b3f792eae4ac2c97de405f2a44022e0d8e2325aee3797c456ebfc9362a06c0",
+    "api.cmake": "887d6939986fa5b024d7ba771ae8e3edc9d179d6bb89c2f6031ebbd8d9b93a43",
+    "api.cpp": "32cd54e4267fdadd52619854d5f5cc1eb4e264a50bc5d07b7f96592d9db475d9",
+    "bench.py": "d5ef3a9249e1a5fd3173d249f3c85eed2f74db69c9ec2167248353803db6b1fd",
+    "resources.py": "4c547d32a428969b842ba89dea5917256336c91e6ecfef998056a830910925b8",
+    "signature.py": "8d46decfe3bb334bb5b9b1ce021d5a97cda4d65ad7ba02c9ecbec3b4225a1e89",
+    "timing.py": "034bed040558aa17ddd2e04b7f9b89a326a8db6fb2fb9e2eece69572240ad31a"
+  },
+  "first": "2026-12-28T05:55:26.194000+00:00",
+  "flags": {
+    "CMAKE_BUILD_TYPE": "Release",
+    "CMAKE_CXX_FLAGS": "",
+    "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+    "CMAKE_OSX_ARCHITECTURES": "arm64",
+    "NILC_CUDA": "OFF",
+    "NILC_IPO": "OFF",
+    "NILC_ORDERED_BLAS": "ON",
+    "NILC_PGO": "off"
+  },
+  "last": "2026-12-28T06:14:23.104000+00:00",
+  "linguistic_cells_across_calls": 4176000,
+  "manifest": "d4118bdad832a1f186ae66446522fd718ad7bbb4bd6793f85f9ad110ed6234a9",
+  "measurements": 160,
+  "pairs": 80,
+  "platform": {
+    "cpus": 10,
+    "hw.logicalcpu": "10",
+    "hw.memsize": "34359738368",
+    "hw.perflevel0.physicalcpu": "4",
+    "hw.perflevel1.physicalcpu": "6",
+    "hw.physicalcpu": "10",
+    "machdep.cpu.brand_string": "Apple M5",
+    "machine": "arm64",
+    "macos": "27.3",
+    "python": "3.13.13",
+    "release": "27.3.0",
+    "rss_unit": "bytes",
+    "system": "Darwin"
+  },
+  "pressure": {
+    "normal": 6,
+    "unknown": 2
+  },
+  "readings": {
+    "low_power": {
+      "0": 320
+    },
+    "supply": {
+      "AC": 320
+    },
+    "thermals": {
+      "no_warning_recorded": 320
+    }
+  },
+  "runner": "ecd31b5bb5ecb38b43c0816804c12ae871da24f9",
+  "scaling": 24,
+  "source_A": "9982d77cf2c366c6fd95d9073779aee178b00011",
+  "source_B": "96b2be6bb7e4dba94a945152cf5938bf66cfe719",
+  "warm_ups": 16,
+  "workers.csv": "ec109aee08574f371335d1251f837668fe031761b1381cf377b1d497ed400ebd"
+}

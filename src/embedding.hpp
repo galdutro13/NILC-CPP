@@ -6,6 +6,12 @@ struct Embedding {
   bool single = false;
   double norm = 0;
   void measure();
+  void promoteForSpan() {
+    if (single) {
+      single = false;
+      measure();
+    }
+  }
 };
 inline double dot(const Vec &a, const Vec &b) {
   double r = 0;

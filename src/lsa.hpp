@@ -21,13 +21,11 @@ struct SpanAnalysis {
   vector<Embedding> sentences;
   vector<Vec> saved;
   vector<double> span;
-  void stable(const Lexicon &l, vector<double> &result, bool singlesOnly,
+  void stable(const Lexicon &l, vector<double> &result,
               bool deferChecks = true) {
     Basis basis;
-    SingleSolver solver;
     Pool prefix;
     size_t cursor = 0;
-    bool allSingle = true;
     double history2 = 0;
     // Resolve an ambiguous insertion with the same SVD rank test as
     // NumPy. Rechecking rank, rather than accepting a nonzero residual
@@ -36,7 +34,7 @@ struct SpanAnalysis {
     auto insert = [&](size_t begin, size_t i) {
       const auto &v = sentences[i];
       auto before = basis.q.size();
-      double score = basis.project(v.x, true, v.single);
+      double score = basis.project(v.x, true);
       if (basis.uncertain && i + 1 < sentences.size()) {
         auto cols = std::span(sentences).subspan(begin, i - begin + 1);
         try {
@@ -51,7 +49,7 @@ struct SpanAnalysis {
           basis.q.resize(before);
         else if (probe.rank == int(before + 1)) {
           if (basis.q.size() == before)
-            basis.project(v.x, true, v.single, 0.);
+            basis.project(v.x, true, 0.);
         } else
           throw RebuildSpan{};
       }
@@ -59,31 +57,22 @@ struct SpanAnalysis {
     };
     for (size_t i = 0; i < sentences.size(); i++) {
       auto &v = sentences[i];
-      if (singlesOnly && (i >= 300 || !v.single))
-        break;
       if (sentences.size() > 300 && i >= 2)
         history2 += sentences[i - 1].norm * sentences[i - 1].norm;
-      // At 300 sentences NILC replaces just the first column, retaining all
-      // others.
+      // i is the number of preceding sentences. The replacement prefix
+      // has i-300 members, so the first column stays intact at equality.
       double score = 0;
-      if (i < 300) {
+      if (i <= 300) {
         score = insert(0, i);
-        if (allSingle && v.single) {
-          Detail::Lap svd(detail);
-          score = solver.score(std::span(sentences).first(i), v, basis.q);
-          svd.mark(Detail::Svd);
-        }
-        allSingle &= v.single;
       } else {
-        if (i == 300) {
+        if (i == 301) {
           basis.q.clear();
           for (size_t j = 1; j < i; j++)
             insert(1, j);
-        } else {
-          if (basis.q.size() < 300)
-            while (cursor < endings[i - 301])
-              prefix.add(l.index, delayed[cursor++]);
         }
+        if (basis.q.size() < 300)
+          while (cursor < endings[i - 301])
+            prefix.add(l.index, delayed[cursor++]);
         auto rank = basis.q.size();
         bool uncertain = false;
         if (rank < 300 && prefix.n) {
@@ -105,7 +94,7 @@ struct SpanAnalysis {
         } else if (rank == basis.q.size()) {
           score = insert(1, i);
         } else {
-          score = basis.project(v.x, false, v.single);
+          score = basis.project(v.x, false);
           basis.q.resize(rank);
           insert(1, i);
         }
@@ -132,7 +121,7 @@ struct SpanAnalysis {
       }
       auto cols = std::span(sentences).first(i);
       span[i - 1] =
-          solver.project(cols, sentences[i], i >= 300 ? &first : nullptr);
+          solver.project(cols, sentences[i], i > 300 ? &first : nullptr);
       if (getenv("NILC_SOLVE_TRACE"))
         osyncstream(cerr) << "gel " << i << " " << solver.rank << " "
                           << setprecision(17) << span[i - 1] << " "
@@ -142,35 +131,6 @@ struct SpanAnalysis {
                           << "\n";
     }
   }
-  // At n=300 the first column is zero (double). At n>300 the moving
-  // prefix can be float again. If the retained columns and the target
-  // are also float, NumPy casts the minimum-norm coefficients to float
-  // before multiplying. In a nearly dependent system this changes the
-  // projection substantially, even when the rank itself is correct.
-  void checkSinglePrefixes(const Lexicon &l) {
-    if (sentences.size() <= 301)
-      return;
-    auto end = find_if(sentences.begin() + 1, sentences.end(),
-                       [](const Embedding &v) { return !v.single; });
-    size_t stop = end - sentences.begin();
-    if (stop <= 301)
-      return;
-    Pool prefix;
-    size_t cursor = 0, next = 0, original = checks.size();
-    for (size_t n = 301; n < stop; ++n) {
-      while (cursor < endings[n - 301])
-        prefix.add(l.index, delayed[cursor++]);
-      if (prefix.promoted)
-        break;
-      while (next < original && checks[next].n < n)
-        ++next;
-      if (prefix.n && (next == original || checks[next].n != n))
-        checks.push_back({n, prefix.get()});
-    }
-    if (original && checks.size() != original)
-      inplace_merge(checks.begin(), checks.begin() + original, checks.end(),
-                    [](auto &a, auto &b) { return a.n < b.n; });
-  }
   void project(const Lexicon &l, optional<bool> gpu = nullopt) {
     try {
       if (reference && sentences.size() > 1) {
@@ -179,7 +139,18 @@ struct SpanAnalysis {
       } else {
         try {
           incremental(l, gpu);
-          checkSinglePrefixes(l);
+          if (getenv("NILC_VERIFY_SPAN") && !span.empty()) {
+            // Explicit verification only. Compare the two published
+            // aggregates with the original-column SVD independently of QR.
+            auto optimized = span;
+            exact(l);
+            auto eq = [](double a, double b) {
+              return nearbyint(a * 1e5) == nearbyint(b * 1e5);
+            };
+            if (!eq(avg(optimized), avg(span)) ||
+                !eq(deviation(optimized), deviation(span)))
+              throw logic_error("span disagrees with DGELSD");
+          }
         } catch (const RebuildSpan &) {
           exact(l);
         }
@@ -208,7 +179,11 @@ struct SpanAnalysis {
         gpu ? *gpu
             : accepted || (use && Householder{}.run(sentences, l.index, delayed,
                                                     endings, span, saved));
-    stable(l, span, fast);
+    // Both optimized paths already yield the double projection cosine.
+    // There is no longer a float32 coefficient reconstruction to replay.
+    bool defer = !getenv("NILC_VERIFY_SPAN");
+    if (!fast)
+      stable(l, span, defer);
     // A wider replay region applies to normal equations. Both paths
     // still compare the published values at exactly five decimal places.
     auto unsafe = [&](double x) {
@@ -225,7 +200,7 @@ struct SpanAnalysis {
                         << fast << " " << repeat << "\n";
     if (fast && (repeat || getenv("NILC_VERIFY_QR"))) {
       vector<double> original(span.size());
-      stable(l, original, false, repeat);
+      stable(l, original, repeat && defer);
       if (repeat)
         span = move(original);
       else {
@@ -265,10 +240,10 @@ struct Semantics : SpanAnalysis {
   }
   bool deferred = false;
   bool differentLengths = false;
-  vector<Embedding> rawSentences;
   size_t save = 0;
   std::span<const size_t> boundaries;
-  Within within;
+  size_t closed = 0;
+  const nilc::PairDevice *pairDevice = nullptr;
   Embedding previous;
   bool previousSingle = false;
   vector<double> adj, given, para;
@@ -285,9 +260,8 @@ struct Semantics : SpanAnalysis {
     adj.reserve(n);
     endings.reserve(n);
     para.reserve(ends.size());
-    within.ends.reserve(ends.size());
   }
-  size_t start() const { return within.ends.empty() ? 0 : within.ends.back(); }
+  size_t start() const { return closed ? boundaries[closed - 1] : 0; }
   template <bool Para>
   void collect(Pool &p, const lexical::Index &lex, uint32_t pos) {
     static constexpr Vec absent = [] {
@@ -385,12 +359,12 @@ struct Semantics : SpanAnalysis {
     auto before = history.get();
     if (!sentences.empty() && sentences.size() <= save)
       saved.push_back(before.x);
-    bool one = boundaries[within.ends.size()] == start() + 1;
+    bool one = boundaries[closed] == start() + 1;
     if (!planned.unknown.empty()) {
       auto i = sentences.size(), start = i ? endings[i - 1] : 0;
       planned.reduce(l.index,
                      std::span(delayed).subspan(start, endings[i] - start), i,
-                     within.ends.size(), one, p, paragraph, history);
+                     closed, one, p, paragraph, history);
     } else {
       for (size_t k = 0; k < words.size(); k++) {
         differentLengths |= words[k].rawLengthDiff;
@@ -433,45 +407,39 @@ struct Semantics : SpanAnalysis {
           checkPool(current, paragraph);
       } else
         current = paragraph.get();
-      if (!within.ends.empty())
+      if (closed)
         para.push_back(
             cosine(previousSingle ? sentences[begin - 1] : previous, current));
       previous = move(current);
       paragraph = {};
-    } else if (!within.ends.empty()) {
+    } else if (closed) {
       para.push_back(previousSingle ? adj.back()
                                     : cosine(previous, sentences.back()));
     }
     if (checkDevice && one)
       paragraph = {};
     previousSingle = one;
-    within.close(sentences.size());
+    ++closed;
   }
-  // In NILC-Metrix, the paragraph comparisons and within-paragraph
-  // deviation test len(token) > 2 *before* lowercasing. Other LSA
-  // metrics test the lowercased token. For example U+0130 expands to
-  // two code points. Rebuild only these two streams when the keys differ.
+  // Only paragraph comparisons test length before lowercasing. Both
+  // all-pairs metrics use the same lowercased sentence embeddings.
   void originalLengths(const Lexicon &l,
                        std::span<const vector<string>> group) {
     if (!differentLengths)
       return;
     para.clear();
-    rawSentences.reserve(group.size());
     Embedding last;
     bool haveLast = false;
     size_t begin = 0;
     for (auto end : boundaries) {
       Pool par;
       for (size_t i = begin; i < end; i++) {
-        Pool sentence;
         for (const auto &raw : group[i]) {
           if (!Token::includeLSA(raw))
             continue;
           auto pos = l.index[lower(raw)].embedding;
           par.add(l.index, pos);
-          sentence.add(l.index, pos);
         }
-        rawSentences.push_back(sentence.get());
       }
       auto current = par.get();
       if (haveLast)
@@ -482,10 +450,6 @@ struct Semantics : SpanAnalysis {
     }
   }
   void publish(Result &m, const Lexicon &l) {
-    Detail::Lap spanLap(detail);
-    if (!deferred)
-      project(l);
-    spanLap.mark(Detail::Span);
     auto metrics = [&](string key, vector<double> &v) {
       m["lsa_" + key + "_mean"] = avg(v);
       m["lsa_" + key + "_std"] = deviation(v);
@@ -493,15 +457,19 @@ struct Semantics : SpanAnalysis {
     metrics("adj", adj);
     metrics("paragraph", para);
     metrics("givenness", given);
-    metrics("span", span);
     Detail::Lap lap(detail);
-    if (differentLengths) {
-      m["lsa_all_mean"] = meanCosine(sentences);
-      m["lsa_all_std"] = within.stream(rawSentences);
-    } else {
-      m["lsa_all_mean"] = meanCosine(sentences, &within);
-      m["lsa_all_std"] = within.result(sentences);
-    }
+    auto [mean, sigma] = cosineStats(sentences, pairDevice);
+    m["lsa_all_mean"] = mean;
+    m["lsa_all_std"] = sigma;
     lap.mark(Detail::Pairs);
+    // Pooling, adjacent and global cosines retain their original precision.
+    // From here onward these rows are owned exclusively by the span solver,
+    // including deferred checks and CUDA. Coordinates are already doubles.
+    for (auto &v : sentences)
+      v.promoteForSpan();
+    if (!deferred)
+      project(l);
+    lap.mark(Detail::Span);
+    metrics("span", span);
   }
 };

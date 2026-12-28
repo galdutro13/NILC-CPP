@@ -16,15 +16,16 @@ using SmallVector = std::array<float, 300>;
 struct Word {
   double bra = 0;
   Id offset = 0, length = 0, embedding = UINT32_MAX, stem = 0;
-  Id lemmas[4]{};
+  // V, N, A, ADV, N+Pr. The fifth ID occupies the former padding word.
+  Id lemmas[5]{};
   Id head = 0, frequency = 0, psy = 0;
   std::uint8_t tep[4]{};
   std::int16_t hypernyms = -1;
   std::int8_t gender = -1;
   bool simple = false;
-  std::uint32_t reserved = 0;
   Id lemma(int category) const {
-    return category < 4 && lemmas[category] ? lemmas[category] : stem;
+    return category >= 0 && category < 5 && lemmas[category] ? lemmas[category]
+                                                             : stem;
   }
 };
 static_assert(sizeof(Word) == 64);
