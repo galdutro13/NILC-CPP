@@ -134,7 +134,8 @@ python "$V/impact.py" "$W" "$W/analysis/matrix" "$W/analysis/impact"
 python "$V/strata.py" "$W/data" "$W/analysis/matrix" "$W/analysis/strata"
 python "$V/availability.py" "$W/data" "$W/analysis/matrix" "$W/analysis/availability"
 python "$V/reference_effects.py" "$W/data" "$W/analysis/matrix" \
-  "$W/analysis/availability/transitions.csv"
+  "$W/analysis/availability/transitions.csv" \
+  --domains "$W/analysis/availability/reference-groups.csv"
 python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
   "$W/analysis/trajectory" "$W/analysis/attribution"
 ```
@@ -154,3 +155,5 @@ Os limites de [disponibilidade](../tools/validation/availability.py) respondem a
 A definição de cada grupo independe das respostas de R. `inside` inclui as 40 colunas potencialmente ligadas às escolhas de frequência, lema e demonstrativos de [panel.py](../tools/validation/panel.py). `outside` contém as demais. `any_step`, `no_step` e `step_*` descrevem mudanças efetivamente observadas nas execuções alternativas, antes de consultar R. O grupo `step_15+19` impede contar duas vezes uma ocorrência com as duas causas. Os grupos por coluna e por mecanismo são leituras alternativas da mesma matriz. `control_effect` conta as diferenças entre o resultado de produção e o controle com as escolhas do Python mesmo onde R ficou indisponível. Não entra como acerto da referência nesses casos.
 
 Os intervalos de `ar`, `br` e `net` são os percentis 2,5 e 97,5 de 2.000 réplicas pareadas do desenho amostral, semente 20261227, mantendo as frações de amostragem de cada estrato. A razão ponderada é recalculada sobre os pares disponíveis em cada réplica. `net` é a diferença de concordância B menos A. Omitimos os intervalos para subconjuntos definidos por alterações de valor, réplicas constantes ou denominadores que se anulam. A incerteza por indisponibilidade é reportada em `limits.csv`, separada da incerteza amostral.
+
+Em `reference-groups.csv`, repetimos o cálculo nos grupos de gênero, fonte, faixa e combinações com ao menos cinco documentos. As três taxas `ar`, `br` e `net` usam todas as células triplamente válidas, ponderadas por documento. As correspondentes colunas `complete_*` restringem a comparação aos documentos com todas as métricas do perfil válidas nas três versões. Suprimimos taxas com menos de cinco documentos contribuintes. `cell_coverage` é a proporção ponderada de células comparáveis no grupo e `p_complete` a de documentos integralmente válidos. Um documento com respostas parciais pode entrar só no primeiro conjunto. Não reatribuímos os pesos de grupos sem cobertura.

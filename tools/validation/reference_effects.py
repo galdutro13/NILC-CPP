@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 from impact import Study, write
 from panel import DEMO, FREQUENCY, FULL, LEMMAS, require
+from strata import MINIMUM, domains
+from survey import effective_size
 
 
 def transitions(eligible, a_equal, b_equal, same_native):
@@ -65,7 +67,7 @@ def measures(counts, weights):
     }
 
 
-def summarize(study, reps):
+def indicators(study):
     v = study.v
     # Do not infer missing R values, even if the two native sides agree.
     valid = study.ok["a"] & study.ok["b"] & study.ok["r"]
@@ -76,13 +78,17 @@ def summarize(study, reps):
         np.isfinite(v["control"]) & study.ok["b"] & (v["control"] != v["b"])
     )
     require(not np.any(control_effect & (study.policy_path == "")), "untracked change")
-    flags = {
+    return {
         "paired": valid,
         **masks,
         "control_effect": control_effect,
         "control_paired": paired_control,
         "control_equal": control_equal,
     }
+
+
+def summarize(study, reps):
+    flags = indicators(study)
     for profile, idx in study.ids_by_profile.items():
         for name, sel in groups(study, idx):
             counts = {"cells": sel.sum(1)}
@@ -115,10 +121,61 @@ def summarize(study, reps):
             yield item
 
 
+def group_rates(flags, w):
+    n = len(w)
+    dim = flags["paired"].shape
+    require(len(dim) == 2 and dim[0] == n and n >= MINIMUM, "insufficient group")
+    require(np.all(w > 0) and np.isfinite(w).all(), "invalid weights")
+    counts = {}
+    item = {}
+    for name, mask in flags.items():
+        require(mask.shape == dim and mask.dtype == np.bool_, "inconsistent mask")
+        counts[name] = mask.sum(1)
+        item["n_" + name] = int(counts[name].sum())
+    paired = flags["paired"]
+    complete = paired.all(1)
+    eligible = paired.any(1)
+    item.update(
+        n_observed=int(eligible.sum()),
+        n_complete=int(complete.sum()),
+        p_complete=float(np.average(complete, weights=w)),
+        cell_coverage=float(np.average(paired.mean(1), weights=w)),
+    )
+    if eligible.sum() >= MINIMUM:
+        item.update({k: float(v) for k, v in measures(counts, w).items()})
+    if complete.sum() >= MINIMUM:
+        item.update(
+            {
+                "complete_" + k: float(v)
+                for k, v in measures(counts, w * complete).items()
+            }
+        )
+    return item
+
+
+def by_domain(study):
+    flags = indicators(study)
+    for row, idx in domains(study.meta):
+        weights = study.w[idx]
+        for profile, cols in study.ids_by_profile.items():
+            sel = np.ix_(idx, cols)
+            yield {
+                **row,
+                "profile": profile,
+                "n": len(idx),
+                "N": round(weights.sum()),
+                "effective": effective_size(weights),
+                **group_rates({k: m[sel] for k, m in flags.items()}, weights),
+            }
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     for key in ("data", "matrix", "output"):
         p.add_argument(key, type=Path)
+    p.add_argument("--domains", type=Path)
     args = p.parse_args()
     study = Study(args.data, args.matrix)
     write(args.output, list(summarize(study, study.design.replicates())))
+    if args.domains:
+        write(args.domains, list(by_domain(study)))

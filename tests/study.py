@@ -26,6 +26,30 @@ import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_domain_reference_completeness(self):
+        valid = np.ones((6, 2), dtype=bool)
+        valid[0, 0] = False
+        old = np.zeros_like(valid)
+        current = valid.copy()
+        current[0, 1] = False
+        stats = reference_effects.transitions(valid, old, current, old)
+        stats["paired"] = valid
+        weights = np.array([10, 1, 1, 1, 1, 1])
+        row = reference_effects.group_rates(stats, weights)
+        self.assertEqual(row["n_complete"], 5)
+        self.assertEqual(row["n_observed"], 6)
+        self.assertEqual(row["n_paired"], 11)
+        self.assertEqual(row["n_gain"], 10)
+        self.assertAlmostEqual(row["p_complete"], 1 / 3)
+        self.assertAlmostEqual(row["cell_coverage"], 2 / 3)
+        self.assertEqual(row["net"], 0.5)
+        self.assertEqual(row["complete_net"], 1)
+        valid[1, 0] = False
+        stats.update(reference_effects.transitions(valid, old, current, old))
+        self.assertNotIn("complete_net", reference_effects.group_rates(stats, weights))
+        with self.assertRaisesRegex(ValueError, "insufficient"):
+            reference_effects.group_rates(stats, weights[:3])
+
     def test_raw_agreement_transitions(self):
         # both, gain, loss, neither (same or different), unavailable
         eligible = np.array([[True, True, True], [True, True, False]])
