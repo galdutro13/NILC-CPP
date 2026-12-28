@@ -31,6 +31,20 @@ Os índices da tabela começam em zero e se referem à ordem privada do painel. 
 
 A maior distância entre as duas execuções de A foi de 0,00015. A [correção da #12](https://github.com/galdutro13/NILC-CPP/issues/12) alterou o cálculo da projeção e da norma em casos de dependência numérica. A concordância observada em B nesses quatro casos não isola o papel de cada compilador, biblioteca e conjunto de instruções no erro de A. Os [casos construídos](LSA.md) examinam a projeção com entradas conhecidas.
 
+## LSA no painel completo de textos longos
+
+Ampliamos a consulta dos dois casos iniciais para **todos os 40 textos**. Para cada documento, pedimos diretamente ao NILC-Metrix as dez métricas de LSA. Comparamos as 400 respostas, a cinco casas e sem tolerância adicional, com os controles obtidos em macOS ARM64 e Linux x86-64 emulado. Nos dois ambientes os acertos passaram de **274 para 400**. Os [resultados por métrica e etapa](lsa-panel40.json) usam a sequência desde 9982d77 até 22a1704. A unidade é o par de documento e métrica. As mesmas respostas do Python são usadas nas duas comparações.
+
+| Etapa que alterou os escores | Posições que mudaram nessa etapa | Ganhos de concordância | Perdas | Total igual ao Python após a etapa |
+| --- | ---: | ---: | ---: | ---: |
+| Limpeza e segmentação, #25 e #26 | 84 | 82 | 0 | 356 |
+| Desvio de todos os pares, #10 | 40 | 40 | 0 | 396 |
+| Estabilidade da projeção, #12 | 4 | 4 | 0 | 400 |
+
+Os 128 eventos correspondem a 126 posições distintas. Dois desvios globais mudaram com a segmentação e só passaram a coincidir com o Python após a #10. Nessa métrica, a maior distância entre a versão anterior e o Python foi de 0,23451. Na média e no desvio da projeção, os máximos foram 0,00023 e 0,00052 no Mac e 0,00024 e 0,00067 no Linux emulado. As demais etapas, inclusive a #11, preservaram as dez colunas nesses textos. O [controle específico da #11](LSA.md) e a amostra de 1.200 documentos cobrem outros casos.
+
+No Mac também isolamos cada uma das duas primeiras correções. Executamos A com somente o arquivo de limpeza e, separadamente, com somente o de segmentação. Nas duas ordens a #26 explicou as 84 mudanças. Nenhuma dessas posições teve contribuição da #25. Refizemos as duas compilações a partir do histórico e confirmamos a identidade dos arquivos de resultados. Essa atribuição vale para as dez métricas nesses 40 documentos. A [análise principal](ATRIBUICAO.md) detectou efeitos da limpeza em outros textos.
+
 ## Como reproduzir
 
 Siga a [preparação dos controles](../../docs/BENCHMARK_CORRECOES.md) e use os mesmos modelos, executáveis e painéis. `P` aponta para os controles originais, `W` contém `data`, `V` aponta para `tools/validation/perf` e os diretórios de saída devem ser novos. Os resultados dos comandos abaixo são privados. Conserve o código de saída de cada diagnóstico. Retorno 1 acompanhado de `comparison.json` indica divergência entre plataformas. Um processo interrompido ou uma falha de configuração exigem investigação separada.

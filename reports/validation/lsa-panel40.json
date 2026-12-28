@@ -1,0 +1,1000 @@
+{
+  "common": {
+    "main": "0cc6818f544b753a5dec6c728285e53f99e759b037d5721b7d6b8d99d1e56199",
+    "panel": "f2ddd9d0f9f8c8b732caa2a74d622205da6a1df9fda76cd22e1607eb08605069",
+    "reference": {
+      "db": "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83",
+      "image": "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65",
+      "oracle": "435566dcdd9289e0d8b4f3f184371f6b426fd50f5ed5e2d8237a45b6ea73759d",
+      "ref": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+    },
+    "revisions": {
+      "A": "9982d77cf2c366c6fd95d9073779aee178b00011",
+      "B": "22a170475348d84d36b5819f07a0b7c60b4e4b46",
+      "R": "a0d1f264e12a2d1ae668ac39283bf40702597a84"
+    }
+  },
+  "mac": {
+    "controls": "6cc107eeb9bce604f11da0c132718d13b7063f7048d97b69d0d8331cb56075cb",
+    "factors": {
+      "25": {
+        "build": {
+          "artifacts": {
+            "only25": "2ecd7d73c61fb0bb64879fbf1c2378bc5727f2c2de85545cf938595b4925d7d7"
+          },
+          "source": {
+            "combined": "5d7b0a188acc3a28c9b60faa755fb08f68ced1cb",
+            "override": "src/markup.hpp",
+            "rev": "9982d77cf2c366c6fd95d9073779aee178b00011"
+          }
+        },
+        "ordered": [
+          "25",
+          "26"
+        ],
+        "receipt": "77c852a4288178ca1a3cd1b9909b55ab16dd9254b0eb2eb124d4b08896c102b9",
+        "steps": {
+          "25": {
+            "changed": 0,
+            "equal_a": 274,
+            "equal_b": 274,
+            "gain": 0,
+            "loss": 0
+          },
+          "26": {
+            "changed": 84,
+            "equal_a": 274,
+            "equal_b": 356,
+            "gain": 82,
+            "loss": 0
+          }
+        }
+      },
+      "26": {
+        "build": {
+          "artifacts": {
+            "only26": "f77fe6ef46ccd8dc706dea40610320903c4373b04e0a46dde5204433b027c906"
+          },
+          "source": {
+            "combined": "5d7b0a188acc3a28c9b60faa755fb08f68ced1cb",
+            "override": "src/engine.cpp",
+            "rev": "9982d77cf2c366c6fd95d9073779aee178b00011"
+          }
+        },
+        "ordered": [
+          "26",
+          "25"
+        ],
+        "receipt": "bf5daaf062bfc0a06d9c402e60c617d917907b0b902a2bc3bc09b733adb41f99",
+        "steps": {
+          "25": {
+            "changed": 0,
+            "equal_a": 356,
+            "equal_b": 356,
+            "gain": 0,
+            "loss": 0
+          },
+          "26": {
+            "changed": 84,
+            "equal_a": 274,
+            "equal_b": 356,
+            "gain": 82,
+            "loss": 0
+          }
+        }
+      }
+    },
+    "metrics": {
+      "lsa_adj_mean": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00273,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_adj_std": {
+        "both_different": 0,
+        "changed": 11,
+        "equal_a": 29,
+        "equal_b": 40,
+        "gain": 11,
+        "loss": 0,
+        "max_abs_a": 0.00103,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_all_mean": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00104,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_all_std": {
+        "both_different": 0,
+        "changed": 40,
+        "equal_a": 0,
+        "equal_b": 40,
+        "gain": 40,
+        "loss": 0,
+        "max_abs_a": 0.23451,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_givenness_mean": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00116,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_givenness_std": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00116,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_paragraph_mean": {
+        "both_different": 0,
+        "changed": 11,
+        "equal_a": 29,
+        "equal_b": 40,
+        "gain": 11,
+        "loss": 0,
+        "max_abs_a": 0.0008,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_paragraph_std": {
+        "both_different": 0,
+        "changed": 12,
+        "equal_a": 28,
+        "equal_b": 40,
+        "gain": 12,
+        "loss": 0,
+        "max_abs_a": 0.00108,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_span_mean": {
+        "both_different": 0,
+        "changed": 7,
+        "equal_a": 33,
+        "equal_b": 40,
+        "gain": 7,
+        "loss": 0,
+        "max_abs_a": 0.00023,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_span_std": {
+        "both_different": 0,
+        "changed": 5,
+        "equal_a": 35,
+        "equal_b": 40,
+        "gain": 5,
+        "loss": 0,
+        "max_abs_a": 0.00052,
+        "max_abs_b": 0.0,
+        "n": 40
+      }
+    },
+    "paths": {
+      "lsa_adj_mean": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_adj_std": [
+        {
+          "count": 29,
+          "steps": []
+        },
+        {
+          "count": 11,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_all_mean": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_all_std": [
+        {
+          "count": 38,
+          "steps": [
+            "10"
+          ]
+        },
+        {
+          "count": 2,
+          "steps": [
+            "25+26",
+            "10"
+          ]
+        }
+      ],
+      "lsa_givenness_mean": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_givenness_std": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_paragraph_mean": [
+        {
+          "count": 29,
+          "steps": []
+        },
+        {
+          "count": 11,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_paragraph_std": [
+        {
+          "count": 28,
+          "steps": []
+        },
+        {
+          "count": 12,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_span_mean": [
+        {
+          "count": 33,
+          "steps": []
+        },
+        {
+          "count": 2,
+          "steps": [
+            "12"
+          ]
+        },
+        {
+          "count": 5,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_span_std": [
+        {
+          "count": 35,
+          "steps": []
+        },
+        {
+          "count": 2,
+          "steps": [
+            "12"
+          ]
+        },
+        {
+          "count": 3,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ]
+    },
+    "steps": {
+      "1": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "10": {
+        "changed": 40,
+        "equal_a": 356,
+        "equal_b": 396,
+        "gain": 40,
+        "loss": 0
+      },
+      "11": {
+        "changed": 0,
+        "equal_a": 396,
+        "equal_b": 396,
+        "gain": 0,
+        "loss": 0
+      },
+      "12": {
+        "changed": 4,
+        "equal_a": 396,
+        "equal_b": 400,
+        "gain": 4,
+        "loss": 0
+      },
+      "13": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "14": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "15": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "16": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "17": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "17-default": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "18": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "19": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "2": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "20": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "21": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "22": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "23": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "24": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "25+26": {
+        "changed": 84,
+        "equal_a": 274,
+        "equal_b": 356,
+        "gain": 82,
+        "loss": 0
+      },
+      "27+28": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "29": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "3": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "30": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "31": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "4": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "5+6": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "7": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "8": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "9": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      }
+    }
+  },
+  "receipts_digest": "783951b6863919c5a43cb6540da334c084a2b97cf706f7e2bd9617ae25d47744",
+  "x86": {
+    "controls": "bb4a9f37d549c3e216e7001996a7a6359e37298461b85937ead0248106a93087",
+    "metrics": {
+      "lsa_adj_mean": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00273,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_adj_std": {
+        "both_different": 0,
+        "changed": 11,
+        "equal_a": 29,
+        "equal_b": 40,
+        "gain": 11,
+        "loss": 0,
+        "max_abs_a": 0.00103,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_all_mean": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00104,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_all_std": {
+        "both_different": 0,
+        "changed": 40,
+        "equal_a": 0,
+        "equal_b": 40,
+        "gain": 40,
+        "loss": 0,
+        "max_abs_a": 0.23451,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_givenness_mean": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00116,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_givenness_std": {
+        "both_different": 0,
+        "changed": 10,
+        "equal_a": 30,
+        "equal_b": 40,
+        "gain": 10,
+        "loss": 0,
+        "max_abs_a": 0.00116,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_paragraph_mean": {
+        "both_different": 0,
+        "changed": 11,
+        "equal_a": 29,
+        "equal_b": 40,
+        "gain": 11,
+        "loss": 0,
+        "max_abs_a": 0.0008,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_paragraph_std": {
+        "both_different": 0,
+        "changed": 12,
+        "equal_a": 28,
+        "equal_b": 40,
+        "gain": 12,
+        "loss": 0,
+        "max_abs_a": 0.00108,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_span_mean": {
+        "both_different": 0,
+        "changed": 7,
+        "equal_a": 33,
+        "equal_b": 40,
+        "gain": 7,
+        "loss": 0,
+        "max_abs_a": 0.00024,
+        "max_abs_b": 0.0,
+        "n": 40
+      },
+      "lsa_span_std": {
+        "both_different": 0,
+        "changed": 5,
+        "equal_a": 35,
+        "equal_b": 40,
+        "gain": 5,
+        "loss": 0,
+        "max_abs_a": 0.00067,
+        "max_abs_b": 0.0,
+        "n": 40
+      }
+    },
+    "paths": {
+      "lsa_adj_mean": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_adj_std": [
+        {
+          "count": 29,
+          "steps": []
+        },
+        {
+          "count": 11,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_all_mean": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_all_std": [
+        {
+          "count": 38,
+          "steps": [
+            "10"
+          ]
+        },
+        {
+          "count": 2,
+          "steps": [
+            "25+26",
+            "10"
+          ]
+        }
+      ],
+      "lsa_givenness_mean": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_givenness_std": [
+        {
+          "count": 30,
+          "steps": []
+        },
+        {
+          "count": 10,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_paragraph_mean": [
+        {
+          "count": 29,
+          "steps": []
+        },
+        {
+          "count": 11,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_paragraph_std": [
+        {
+          "count": 28,
+          "steps": []
+        },
+        {
+          "count": 12,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_span_mean": [
+        {
+          "count": 33,
+          "steps": []
+        },
+        {
+          "count": 2,
+          "steps": [
+            "12"
+          ]
+        },
+        {
+          "count": 5,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ],
+      "lsa_span_std": [
+        {
+          "count": 35,
+          "steps": []
+        },
+        {
+          "count": 2,
+          "steps": [
+            "12"
+          ]
+        },
+        {
+          "count": 3,
+          "steps": [
+            "25+26"
+          ]
+        }
+      ]
+    },
+    "steps": {
+      "1": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "10": {
+        "changed": 40,
+        "equal_a": 356,
+        "equal_b": 396,
+        "gain": 40,
+        "loss": 0
+      },
+      "11": {
+        "changed": 0,
+        "equal_a": 396,
+        "equal_b": 396,
+        "gain": 0,
+        "loss": 0
+      },
+      "12": {
+        "changed": 4,
+        "equal_a": 396,
+        "equal_b": 400,
+        "gain": 4,
+        "loss": 0
+      },
+      "13": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "14": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "15": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "16": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "17": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "17-default": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "18": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "19": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "2": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "20": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "21": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "22": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "23": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "24": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "25+26": {
+        "changed": 84,
+        "equal_a": 274,
+        "equal_b": 356,
+        "gain": 82,
+        "loss": 0
+      },
+      "27+28": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "29": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "3": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "30": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "31": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "4": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "5+6": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "7": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "8": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      },
+      "9": {
+        "changed": 0,
+        "equal_a": 356,
+        "equal_b": 356,
+        "gain": 0,
+        "loss": 0
+      }
+    }
+  }
+}
