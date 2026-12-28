@@ -115,12 +115,36 @@ O [mesmo comando](#validação-externa-das-variantes-de-oblíquos) produz [pairs
 | Bosque CP, Portugal | 69 / 12 | 12 de 12 | 42 de 45 | 0,3478 | 0,8889 | 0,9600 |
 | GSD | 114 / 20 | 10 de 11 | 79 de 83 | 0,2095 | 0,8000 | 0,8800 |
 | PUD | 5 / 2 | 0 de 0 | 3 de 3 | 0,0000 | indefinido | indefinido |
+| **Conjunto** | **357 / 59** | **38 de 40** | **249 de 258** | **0,2367** | **0,8736** | **0,9412** |
 
 As duas colunas de contagens de acertos usam o filtro automático. O F1 é 2VP / (2VP + FP + FN). No PUD, o filtro não fez nenhuma predição positiva e não havia positivos identificáveis. A regra literal fez três predições incorretas.
 
 No Bosque CF e no PetroGold em conjunto, o filtro automático preservou 16 dos 17 positivos e excluiu 125 dos 127 negativos. A única perda no PetroGold ocorreu com um verbo que recebeu N. No GSD houve uma perda com uma conjunção subordinativa que recebeu N. Fixando as etiquetas UD, o filtro preservou todos os 40 positivos, porém manteve cinco falsos positivos nas cinco partições combinadas. Três destes antecediam numerais. As anotações de classe do token seguinte ajudam a separar o erro do etiquetador da limitação de uma regra restrita à palavra imediata.
 
 Esta medida é condicional à ocorrência de um dos oito pares contíguos e à função sintática identificável. Não mede cobertura de todos os demonstrativos, nem se o antecedente de um par aceito está na sentença anterior. São controles de transferência, sem pesos populacionais. O teste de [erros de classificação](../tests/study.py) inclui um modificador, um sujeito, um uso incerto e uma quebra de sentença.
+
+### Sensibilidade aos 59 pares de função indeterminada
+
+O ganho de F1 do filtro automático permanece positivo ao atribuir qualquer combinação de rótulos binários aos 59 pares excluídos da avaliação principal. O custo em revocação também persiste no conjunto das cinco partições. Somamos as contagens de ocorrências antes de calcular cada taxa, sem dar o mesmo peso a bases de tamanhos diferentes.
+
+Na reexecução com `ccebc8b`, o arquivo de entrada e o registro de etiquetas das 31.323 sentenças foram idênticos aos originais. O filtro manteve 57 dos 59 pares incertos e excluiu dois. Para cada combinação, usamos a mesma classificação hipotética nos dois métodos. Se `x` dos 57 mantidos e `y` dos dois excluídos tiverem função nominal, a contagem literal tem `40 + x + y` verdadeiros positivos e faz 357 predições. O filtro tem `38 + x` verdadeiros positivos e faz 104 predições. Há `40 + x + y` positivos de referência.
+
+O [controle de sensibilidade](../tools/validation/pair_bounds.py) avaliou as 58 × 3 combinações de contagens, que cobrem todas as atribuições binárias. Por exemplo, no caso mais desfavorável ao ganho de F1, `x = 0` e `y = 2`. A diferença é `76/146 − 84/399 = 0,31002`. A tabela mostra o menor e o maior valor de **filtro menos contagem literal** em cada taxa. As pontas de colunas distintas podem corresponder a classificações diferentes.
+
+| Conjunto | Pares incertos | Δ precisão | Δ revocação | Δ F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Bosque CF e PetroGold | 25 | +0,27150 a +0,70497 | −0,05882 a −0,02381 | +0,35054 a +0,56660 |
+| Cinco partições | 59 | +0,24774 a +0,64175 | −0,09524 a −0,02062 | +0,31002 a +0,51796 |
+
+Os [limites por base](../reports/validation/pair-bounds.json) incluem o controle com etiquetas UD e registram denominadores nulos. No PUD a variação do F1 pode ser zero. Trata-se de uma análise posterior de sensibilidade, restrita aos pares e às duas classes consideradas. Os limites não são intervalos de confiança. Não atribuímos rótulos definitivos aos pares incertos e não alteramos as regras de produção.
+
+Para reproduzir com uma pasta nova e a mesma versão de UD, execute na raiz do projeto.
+
+```bash
+python tools/validation/pair_bounds.py "$UD19" "$D/models" "$NILC_CLI" \
+  "$PAINEL/sensibilidade-19" reports/validation/pairs.json "$PAINEL/limites-19.json"
+python tests/study.py Study.test_demonstrative_filter_bounds
+```
 
 ## Painel principal do Carolina
 

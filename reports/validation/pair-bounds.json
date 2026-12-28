@@ -1,0 +1,373 @@
+{
+  "automatic": {
+    "Bosque.CF": {
+      "classes": 8,
+      "data": {
+        "fn": 0,
+        "fp": 2,
+        "kept": 7,
+        "removed": 0,
+        "tn": 31,
+        "tp": 2
+      },
+      "f1": {
+        "max": 0.5470588235294118,
+        "min": 0.21678321678321677,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6038961038961039,
+        "min": 0.1341991341991342,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 0
+      }
+    },
+    "Bosque.CP": {
+      "classes": 24,
+      "data": {
+        "fn": 0,
+        "fp": 3,
+        "kept": 11,
+        "removed": 1,
+        "tn": 42,
+        "tp": 12
+      },
+      "f1": {
+        "max": 0.4387755102040816,
+        "min": 0.29831144465290804,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.5512820512820513,
+        "min": 0.2731326644370123,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": -0.07692307692307693,
+        "undefined": 0
+      }
+    },
+    "GSD": {
+      "classes": 40,
+      "data": {
+        "fn": 1,
+        "fp": 4,
+        "kept": 19,
+        "removed": 1,
+        "tn": 79,
+        "tp": 10
+      },
+      "f1": {
+        "max": 0.503968253968254,
+        "min": 0.25396825396825395,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6156299840510366,
+        "min": 0.19776714513556617,
+        "undefined": 0
+      },
+      "recall": {
+        "max": -0.03333333333333333,
+        "min": -0.16666666666666666,
+        "undefined": 0
+      }
+    },
+    "PUD": {
+      "classes": 3,
+      "data": {
+        "fn": 0,
+        "fp": 0,
+        "kept": 2,
+        "removed": 0,
+        "tn": 3,
+        "tp": 0
+      },
+      "f1": {
+        "max": 0.42857142857142855,
+        "min": 0.0,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6,
+        "min": 0.0,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 1
+      }
+    },
+    "PetroGold": {
+      "classes": 19,
+      "data": {
+        "fn": 1,
+        "fp": 0,
+        "kept": 18,
+        "removed": 0,
+        "tn": 94,
+        "tp": 14
+      },
+      "f1": {
+        "max": 0.5721153846153846,
+        "min": 0.384477075217261,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.7401574803149606,
+        "min": 0.31938976377952755,
+        "undefined": 0
+      },
+      "recall": {
+        "max": -0.030303030303030304,
+        "min": -0.06666666666666667,
+        "undefined": 0
+      }
+    },
+    "br": {
+      "classes": 26,
+      "data": {
+        "fn": 1,
+        "fp": 2,
+        "kept": 25,
+        "removed": 0,
+        "tn": 125,
+        "tp": 16
+      },
+      "f1": {
+        "max": 0.5666016169500976,
+        "min": 0.35053763440860214,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.7049676620338516,
+        "min": 0.2715013072794826,
+        "undefined": 0
+      },
+      "recall": {
+        "max": -0.023809523809523808,
+        "min": -0.058823529411764705,
+        "undefined": 0
+      }
+    },
+    "total": {
+      "classes": 174,
+      "data": {
+        "fn": 2,
+        "fp": 9,
+        "kept": 57,
+        "removed": 2,
+        "tn": 249,
+        "tp": 38
+      },
+      "f1": {
+        "max": 0.5179608565103996,
+        "min": 0.31002162941600575,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6417528549881492,
+        "min": 0.24773755656108598,
+        "undefined": 0
+      },
+      "recall": {
+        "max": -0.020618556701030927,
+        "min": -0.09523809523809523,
+        "undefined": 0
+      }
+    }
+  },
+  "fixed": {
+    "Bosque.CF": {
+      "classes": 8,
+      "data": {
+        "fn": 0,
+        "fp": 1,
+        "kept": 7,
+        "removed": 0,
+        "tn": 32,
+        "tp": 2
+      },
+      "f1": {
+        "max": 0.5944272445820433,
+        "min": 0.24242424242424243,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6857142857142857,
+        "min": 0.1523809523809524,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 0
+      }
+    },
+    "Bosque.CP": {
+      "classes": 13,
+      "data": {
+        "fn": 0,
+        "fp": 1,
+        "kept": 12,
+        "removed": 0,
+        "tn": 44,
+        "tp": 12
+      },
+      "f1": {
+        "max": 0.46346280447662935,
+        "min": 0.35235235235235235,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6121739130434782,
+        "min": 0.3060869565217391,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 0
+      }
+    },
+    "GSD": {
+      "classes": 21,
+      "data": {
+        "fn": 0,
+        "fp": 3,
+        "kept": 20,
+        "removed": 0,
+        "tn": 80,
+        "tp": 11
+      },
+      "f1": {
+        "max": 0.5262599469496021,
+        "min": 0.3128888888888889,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6398348813209495,
+        "min": 0.22703818369453044,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 0
+      }
+    },
+    "PUD": {
+      "classes": 3,
+      "data": {
+        "fn": 0,
+        "fp": 0,
+        "kept": 2,
+        "removed": 0,
+        "tn": 3,
+        "tp": 0
+      },
+      "f1": {
+        "max": 0.42857142857142855,
+        "min": 0.0,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6,
+        "min": 0.0,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 1
+      }
+    },
+    "PetroGold": {
+      "classes": 19,
+      "data": {
+        "fn": 0,
+        "fp": 0,
+        "kept": 18,
+        "removed": 0,
+        "tn": 94,
+        "tp": 15
+      },
+      "f1": {
+        "max": 0.5875,
+        "min": 0.4137323943661972,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.7401574803149606,
+        "min": 0.3364352183249821,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 0
+      }
+    },
+    "br": {
+      "classes": 26,
+      "data": {
+        "fn": 0,
+        "fp": 1,
+        "kept": 25,
+        "removed": 0,
+        "tn": 126,
+        "tp": 17
+      },
+      "f1": {
+        "max": 0.5901310287148035,
+        "min": 0.38387096774193546,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.72822347598734,
+        "min": 0.294757121232971,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 0
+      }
+    },
+    "total": {
+      "classes": 60,
+      "data": {
+        "fn": 0,
+        "fp": 5,
+        "kept": 59,
+        "removed": 0,
+        "tn": 253,
+        "tp": 40
+      },
+      "f1": {
+        "max": 0.5411589318122894,
+        "min": 0.3540442205429611,
+        "undefined": 0
+      },
+      "precision": {
+        "max": 0.6746121525533291,
+        "min": 0.2725705666882137,
+        "undefined": 0
+      },
+      "recall": {
+        "max": 0.0,
+        "min": 0.0,
+        "undefined": 0
+      }
+    }
+  },
+  "input": "ee7bfc69dbeaebf718cecb5a56e81f33520d36b1b8d9b9a6b24db476669dd943",
+  "previous": "20a3af51f7535acdf1f83e96920d3e2baa7ccf2cb0e83ae7f183246d2ce1a883",
+  "trace": "3d4aa6e9975b2360b6cd6ba2f7de1cdb527e99841f3cf5d39bf4ad8f3ffd0cc1"
+}

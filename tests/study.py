@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from collections import Counter, defaultdict
+from fractions import Fraction
 from itertools import product
 from pathlib import Path
 
@@ -23,6 +24,7 @@ import issue_scopes
 import language
 import matrix
 import oblique_bounds
+import pair_bounds
 import panel
 import pronouns
 import reference
@@ -33,6 +35,43 @@ import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_demonstrative_filter_bounds(self):
+        # Exhaustive assignment by position, independent of the grouping
+        # by counts used for the full corpus.
+        def rates(truth, mask):
+            found = sum(
+                yes and predicted for yes, predicted in zip(truth, mask, strict=True)
+            )
+            n, m = sum(mask), sum(truth)
+            return (
+                Fraction(found, n) if n else None,
+                Fraction(found, m) if m else None,
+                Fraction(2 * found, n + m) if n + m else None,
+            )
+
+        for evidence in product((0, 1), repeat=4):
+            known = [i for i, n in enumerate(evidence) if n]
+            for kept, removed in product(range(4), repeat=2):
+                counts = dict(
+                    zip(pair_bounds.FIELDS, (*evidence, kept, removed), strict=True)
+                )
+                ranges = pair_bounds.bounds(counts)
+                mask = [i < 2 for i in known] + [True] * kept + [False] * removed
+                actual = [set(), set(), set()]
+                for assign in product((True, False), repeat=kept + removed):
+                    truth = [i in (0, 2) for i in known] + list(assign)
+                    a = rates(truth, [True] * len(truth))
+                    b = rates(truth, mask)
+                    for seq, x, y in zip(actual, a, b, strict=True):
+                        seq.add(None if None in (x, y) else float(y - x))
+                for k, seq in zip(("precision", "recall", "f1"), actual, strict=True):
+                    self.assertEqual(None in seq, ranges[k]["undefined"] > 0)
+                    seq.discard(None)
+                    self.assertEqual(min(seq, default=None), ranges[k]["min"])
+                    self.assertEqual(max(seq, default=None), ranges[k]["max"])
+
+        self.assertRaises(ValueError, pair_bounds.bounds, dict(counts, tp=-1))
+
     def test_counts_on_reference_lists(self):
         words = [[], ["É"], ["a", "é", "É"], ["A", "a"]]
         for sentences in product(words, repeat=4):
