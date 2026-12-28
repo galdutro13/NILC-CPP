@@ -94,6 +94,7 @@ python "$V/language.py" --trace "$W/analysis/counters" --results "$W/results" \
   --models "$BM" --binary "$W/counters" --output "$W/analysis/language"
 python tests/lexical_check.py
 python "$V/lexical_check.py" "$W" "$BM" "$W/analysis/lexical"
+python "$V/cohesion.py" "$W" "$BM" "$W/analysis/cohesion.json"
 python "$V/replay.py" "$W" "$W/bin" "$AM" "$BM"
 python "$V/trajectory.py" "$W" "$W/analysis/trajectory"
 ```
@@ -107,6 +108,12 @@ A reprodução usa a [sequência de revisões](../tools/validation/stages.json) 
 Nos 1.200 documentos, as 60.000 comparações com B foram exatas. O [resumo](../reports/validation/lexical.json) dá contagens amostrais sem ponderação. Das 5.530.123 palavras, 28.854 ativam uma preferência contextual, em 790 documentos. A análise do TeP admite 3.387.672 observações nas classes gramaticais, das quais 2.021.740 têm pelo menos um sentido para a média agregada. Houve 328.824 previsões fora da escala em 9.319.272 observações, contando quatro dimensões por ocorrência coberta. Os limites foram aplicados antes de todos os cálculos. O arquivo local `tokens.csv` identifica documentos e fica fora da publicação.
 
 Esta verificação controla a aritmética e as regras lexicais. Compartilha os recursos originais e as etiquetas do programa. A qualidade da anotação automática e a cobertura de cada dicionário requerem evidência independente. Uma palavra que admite um lema favorecido pode manter o mesmo escore de uma métrica, por exemplo se os dois lemas estiverem fora do léxico consultado.
+
+### Sobreposição
+
+A [segunda recontagem](../tools/validation/cohesion.py) dispensa a enumeração quadrática de pares de palavras. Para uma forma com frequência total `f` e frequências `fᵢ` por sentença, o número de pares iguais entre sentenças distintas é `f(f−1)/2 − Σᵢ fᵢ(fᵢ−1)/2`. Em sentenças vizinhas é `Σᵢ fᵢ fᵢ₊₁`. Somamos as contribuições das formas e dividimos pelo número de pares de sentenças, incluindo as que não têm palavras elegíveis. A multiplicidade importa. Duas ocorrências de um termo em cada uma de duas sentenças fornecem quatro combinações.
+
+Nos 1.200 textos, a contagem coincidiu com B para as cinco métricas de sobreposição de argumentos, lemas e palavras de conteúdo. A recontagem com desempate binário também coincidiu nas duas colunas de lemas com o controle alternativo. São 8.400 verificações na [mesma unidade da referência](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/coref.py#L40-L108). Preservamos as lacunas das chamadas originais a R, mesmo quando a identidade combinatória permite verificar o resultado em separado.
 
 ## Referência e análise
 

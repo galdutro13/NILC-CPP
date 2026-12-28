@@ -7,10 +7,33 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 
+from cohesion import overlap
 from lexical_check import affect, lemmas, lexicon, matches, scores, tally
 
 
 class LexicalChecks(unittest.TestCase):
+    def test_overlap(self):
+        import itertools
+        import random
+
+        gen = random.Random(13)
+        self.assertEqual(overlap([["a", "a"], [], ["a"]]), (0.66667, 0))
+        self.assertEqual(overlap([["a", "a"], ["a", "a"]]), (4, 4))
+        for n in range(14):
+            data = [gen.choices("aáb", k=gen.randrange(9)) for _ in range(n)]
+
+            def direct(pairs):
+                values = [sum(l == r for l in a for r in b) for a, b in pairs]
+                return round(sum(values) / len(values), 5) if values else 0
+
+            self.assertEqual(
+                overlap(data),
+                (
+                    direct(itertools.combinations(data, 2)),
+                    direct(itertools.pairwise(data)),
+                ),
+            )
+
     def test_anchors(self):
         entries = lexicon([r"bem\-estar", "feliz", r"amor[^\W\d_]*"])
         for x in ("bem-estar", "feliz", "amor", "amorável", "amorà"):
