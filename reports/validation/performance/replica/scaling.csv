@@ -1,0 +1,5 @@
+run,base,side,threads,measure,speedup,efficiency
+pri8r-04-cli-core-t1,pri8r-04-cli-core-t1,A,1,rate,1.0,1.0
+pri8r-04-cli-core-t1,pri8r-04-cli-core-t1,A,1,loaded_rate,1.0,1.0
+pri8r-04-cli-core-t1,pri8r-04-cli-core-t1,B,1,rate,1.0,1.0
+pri8r-04-cli-core-t1,pri8r-04-cli-core-t1,B,1,loaded_rate,1.0,1.0

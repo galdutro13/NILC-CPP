@@ -62,7 +62,11 @@ Use um nome novo para cada saída. O índice é opcional e pertence à combinaç
 
 ## Dependências numéricas e testes
 
-O [CMake para macOS](../cmake/macOS.cmake) usa BLAS e LAPACK LP64 do Netlib via Homebrew. O Accelerate produziu diferenças em `lsa_span_mean` e `lsa_span_std` nos casos `switch` e `empty-first`, próximos da transição de 300 sentenças. Netlib 3.12.1 reproduziu os resultados do binário Linux ARM64 anterior nos casos testados. O porte utiliza os caminhos portáveis já disponíveis, com OpenMP e sem CUDA.
+O [CMake para macOS](../cmake/macOS.cmake) usa BLAS e LAPACK LP64 do Netlib via Homebrew para a projeção LSA. Substituir o Netlib pelo Accelerate nessa etapa produziu diferenças em `lsa_span_mean` e `lsa_span_std` nos casos `switch` e `empty-first`, próximos da transição de 300 sentenças. Netlib 3.12.1 reproduziu os resultados do binário Linux ARM64 anterior nos casos testados.
+
+Com SDK e sistema macOS 15 ou posteriores, a [otimização dos pares](../reports/validation/MOMENTOS.md) usa duas rotinas do Accelerate apenas para os produtos em dupla precisão do segundo momento. O restante mantém os caminhos portáteis, com OpenMP e sem CUDA. O alvo CMake `nilc` inclui a dependência do framework do sistema. Na vinculação manual de `libnilc.a`, inclua `-framework Accelerate` depois do Netlib. O CTest exercita os dois caminhos de pares em `pair-equivalence` e `pair-apple-equivalence`.
+
+Nos dois perfis, o leitor do KenLM abre o arquivo por mapeamento no Mac. As páginas são lidas conforme o uso. Quando o motor também mapeia as tabelas de trigramas, essa escolha evita manter outra cópia integral em memória. Preserve os arquivos de modelos sem alterações enquanto estiverem em uso. Para confrontar as pontuações do motor otimizado com o leitor de referência em cada sentença, defina `NILC_VERIFY_GRAM=1`.
 
 Para a suíte completa, além dos modelos, forneça `$D/data/official.parquet` e `$D/data/official.ref` (JSON por linha com `id` e `values`). Os testes de Cholesky específicos de AVX-512 aparecem como ignorados em ARM64.
 

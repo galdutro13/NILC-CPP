@@ -2,7 +2,9 @@
 
 O perfil `core` calcula as [145 métricas](../tools/core) locais que dispensam LX-Parser e MaltParser. A lista é fixa. Uma linha representa um documento inteiro. O motor não amostra parágrafos, não corta sentenças e não substitui documentos por resultados de uma execução anterior.
 
-A referência é o NILC-Metrix na revisão `5416e430747530e0054a45259329a306d37c8b69`, com os recursos do experimento e o ambiente fixado em [tools/env.sh](../tools/env.sh). O modo adaptativo acelera a projeção LSA. Para uma validação conservadora, use `--span-solver reference`. O [relatório da fase 2](../reports/phase2/RELATORIO.md) separa os resultados do original, do controle C++ e das projeções.
+Para esta revisão, use os [controles corrigidos](CONTROLES.md), a referência NILC-Metrix `a0d1f26` e o [protocolo com saídas próprias para cada versão](BENCHMARK_CORRECOES.md). Gere outro índice após atualizar os recursos. O modo adaptativo acelera a projeção LSA. Para uma validação conservadora, use `--span-solver reference`.
+
+As campanhas históricas da [fase 2](../reports/phase2/RELATORIO.md) usaram o NILC-Metrix `5416e430747530e0054a45259329a306d37c8b69`, os recursos daquele experimento e o ambiente de [tools/env.sh](../tools/env.sh). As tabelas dessa fase se referem aos executáveis e às definições da época.
 
 ## 1. Compilar
 

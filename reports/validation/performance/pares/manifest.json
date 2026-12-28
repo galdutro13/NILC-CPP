@@ -1,0 +1,13 @@
+{
+  "checksums": {
+    "long4-00-cli-core-t4": "100b905d1dcf214975e14ab4c63ab5a866cf816e05ebb94aae069549c6027efc",
+    "long4-02-api-core-t4": "826c45ae4f06958024dcffe93624f1c109bdc1c5f73312d8d452ac884d922826",
+    "long4-04-cli-core-t1": "6015a2b7b35c09ff13ef6efb9783b27a1ff8fda6bddcf3d4a89a8ea9afd8aafa",
+    "long4-06-api-core-t1": "7a339fd4585ab953ac4dd8d1da0aa19f2e6473af4016bfa23b8c118566bb9e1f"
+  },
+  "reports": {
+    "results.csv": "4805527627d103bfff18ca0ce15fec84aa7e7787fe04c5819a59efaa849a8be5",
+    "scaling.csv": "f4d578e357a475f094aa3d2ddfe089da3b2472a0cd0e8bb3dacd3498eb30e7d7",
+    "trials.csv": "251a87d1dd2c5e7079e5031c91e1aa73cf18d27e58893420480b6aa41a276c2c"
+  }
+}

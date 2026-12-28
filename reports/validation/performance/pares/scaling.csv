@@ -1,0 +1,13 @@
+run,base,side,threads,measure,speedup,efficiency
+long4-04-cli-core-t1,long4-04-cli-core-t1,A,1,rate,1.0,1.0
+long4-04-cli-core-t1,long4-04-cli-core-t1,A,1,loaded_rate,1.0,1.0
+long4-04-cli-core-t1,long4-04-cli-core-t1,B,1,rate,1.0,1.0
+long4-04-cli-core-t1,long4-04-cli-core-t1,B,1,loaded_rate,1.0,1.0
+long4-00-cli-core-t4,long4-04-cli-core-t1,A,4,rate,1.7796933867344793,0.4449233466836198
+long4-00-cli-core-t4,long4-04-cli-core-t1,A,4,loaded_rate,3.171164340842637,0.7927910852106592
+long4-00-cli-core-t4,long4-04-cli-core-t1,B,4,rate,1.7144805750882959,0.42862014377207397
+long4-00-cli-core-t4,long4-04-cli-core-t1,B,4,loaded_rate,3.1122508998445984,0.7780627249611496
+long4-06-api-core-t1,long4-06-api-core-t1,A,1,loaded_rate,1.0,1.0
+long4-06-api-core-t1,long4-06-api-core-t1,B,1,loaded_rate,1.0,1.0
+long4-02-api-core-t4,long4-06-api-core-t1,A,4,loaded_rate,3.2122793284558178,0.8030698321139544
+long4-02-api-core-t4,long4-06-api-core-t1,B,4,loaded_rate,3.159097773328106,0.7897744433320265

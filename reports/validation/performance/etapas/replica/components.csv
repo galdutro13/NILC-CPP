@@ -1,0 +1,11 @@
+run,field,pairs,median_A,median_B,median_difference
+pri8r-04-cli-core-t1,text,10,0.03704715,0.03300455,-0.004026949999999998
+pri8r-04-cli-core-t1,kenlm,10,0.10268250000000001,0.107014,0.004256999999999997
+pri8r-04-cli-core-t1,nlpnet,10,0.547879,0.546234,-0.000817500000000082
+pri8r-04-cli-core-t1,lx,10,0.0,0.0,0.0
+pri8r-04-cli-core-t1,malt,10,0.0,0.0,0.0
+pri8r-04-cli-core-t1,metrics,10,2.542915,1.65886,-0.88523
+pri8r-04-cli-core-t1,hits,10,0.0,0.0,0.0
+pri8r-04-cli-core-t1,skipped,10,0.0,0.0,0.0
+pri8r-04-cli-core-t1,trees,10,0.0,0.0,0.0
+pri8r-04-cli-core-t1,run_check_wall,10,0.0,0.0,0.0
