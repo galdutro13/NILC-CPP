@@ -10,10 +10,13 @@ import text_metrics as tm
 from text_metrics.resource_pool import rp
 
 subset = set(sys.argv[1].split(","))
-rp.lsa_space()
-rp.pos_tagger().load_tagger()
-rp.brwac_frequencies()
-rp.brasileiro_frequencies()
+warm = os.environ.get("NILC_REFERENCE_EAGER", "1") == "1"
+if warm:
+    rp.lsa_space()
+    rp.pos_tagger().load_tagger()
+    rp.brwac_frequencies()
+    rp.brasileiro_frequencies()
+uses_lsa = warm or any(name.startswith("lsa_") for name in subset)
 metrics = [
     m
     for c in tm.no_palavras_metrics.categories
@@ -51,7 +54,8 @@ with open(os.devnull, "w") as sink, contextlib.redirect_stdout(sink):
         key, raw = json.loads(line)
         t0 = time.monotonic()
         rp._unpinned_cache.clear()
-        rp.lsa_space()._vector_cache.clear()
+        if uses_lsa:
+            rp.lsa_space()._vector_cache.clear()
         log(key, "start", 0)
         try:
             doc = tm.Text(raw)

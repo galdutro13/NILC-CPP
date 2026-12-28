@@ -108,7 +108,9 @@ python "$V/run_python.py" "$W" --reference "$R" --network "$REDE" \
 # Somente posições que continuam sem resposta numérica.
 python "$V/run_python.py" "$W" --reference "$R" --network "$REDE" \
   --prior "$W/full" --run "$W/retry" --group linear --timeout 3600
-python "$V/run_python.py" "$W" --prior "$W/full" "$W/retry" --merge
+python "$V/run_python.py" "$W" --reference "$R" --network "$REDE" \
+  --prior "$W/full" "$W/retry" --run "$W/lx" --group syntax --lazy --timeout 3600
+python "$V/run_python.py" "$W" --prior "$W/full" "$W/retry" "$W/lx" --merge
 
 python "$V/matrix.py" "$W" "$W/analysis/matrix"
 python "$V/impact.py" "$W" "$W/analysis/matrix" "$W/analysis/impact"
@@ -118,5 +120,7 @@ python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
 ```
 
 `--begin` e `--end` delimitam um intervalo de índices de base zero, com o final exclusivo. Uma nova passagem pode ter vários diretórios anteriores. A junção rejeita valores numéricos repetidos que discordem. Não preenche lacunas com resultados de B ou com zeros. Registra separadamente exceções, chamadas interrompidas, métricas não alcançadas e métricas não tentadas. Um resultado posterior válido pode substituir uma falha, que permanece no histórico. A confirmação de equivalência exige valores publicados idênticos, sem novo arredondamento. Mesmo com uma diferença metodológica prevista, exige-se um controle específico que recupere R naquela célula. A matriz mantém as divergências brutas visíveis.
+
+`--lazy` deixa o próprio NILC-Metrix carregar os recursos exigidos por cada grupo. A execução padrão também carrega LSA, etiquetador e léxicos de frequência antes da primeira chamada. A execução sob demanda pode reduzir a disputa de memória com os analisadores Java. Os modelos, o binário Java, o documento e as funções das métricas permanecem iguais. Os dois modos reproduziram as 84 observações sintáticas dos 12 textos oficiais. No painel principal, uma tentativa isolada recuperou as seis observações de um documento que havia falhado duas vezes com pré-carga. A associação observada não determina a causa de cada falha.
 
 O arquivo privado `cells.parquet` tem uma linha por documento e métrica, com os valores A, B, R, o controle, os estados, as diferenças e a classificação. `history.parquet` preserva os passos intermediários. `issues.csv` mede a incidência na ordem de aplicação dos commits. Uma célula pode sofrer vários efeitos ou voltar ao valor inicial. `transitions.csv` separa a magnitude condicional entre células numéricas alteradas na etapa. `order.csv` compara a ordem principal com a inversa nos pares #25/#26, #27/#28 e #5/#6. A ordem principal segue a numeração dentro de cada par. O efeito conjunto compara os dois extremos. Essas incidências podem se sobrepor e não são somáveis.

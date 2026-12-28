@@ -23,6 +23,7 @@ from reference import Ledger, events
 IMAGE = "sidleal/nilcmetrix@sha256:b0d2e46834ee8fb56200648aa69f881f1e63f9cc7168de22617cd566bf456f65"
 DATABASE = "f89794028231a3374414c0695be377d901090e579221b2a45d996fba7d15ab83"
 ORACLE = Path(__file__).with_name("oracle_progress.py").resolve()
+EAGER_V1 = "7427a8cbe9942a3209331ba080a356f1537a8826ba6faab196db3709a6b121bb"
 SLOW = {
     "overlap": {"arg_ovl", "stem_ovl"},
     "all": {"lsa_all_mean", "lsa_all_std"},
@@ -65,6 +66,7 @@ def run(args, identity, sample_id, text, text_sha, metrics, index):
         "sha": text_sha,
         "timeout": args.timeout,
         "memory": args.memory,
+        "eager": not args.lazy,
         "names": sorted(metrics),
         "network": args.network,
     }
@@ -101,6 +103,8 @@ def run(args, identity, sample_id, text, text_sha, metrics, index):
         "OMP_NUM_THREADS=1",
         "-e",
         "PYTHONHASHSEED=42",
+        "-e",
+        f"NILC_REFERENCE_EAGER={int(not args.lazy)}",
         "-e",
         "PYTHONPATH=/opt/text_metrics",
         "-e",
@@ -145,6 +149,12 @@ def run(args, identity, sample_id, text, text_sha, metrics, index):
     require(rc != 0 or sample_id in completed, "reference failed to start")
 
 
+def supported(cfg):
+    if cfg["oracle"] == EAGER_V1:
+        return "eager" not in cfg
+    return cfg["oracle"] == sha(ORACLE) and type(cfg.get("eager")) is bool
+
+
 def merge(meta, directories):
     ledger = Ledger(meta)
     labels = set()
@@ -163,7 +173,7 @@ def merge(meta, directories):
                 and cfg["ref"] == REV["R"]
                 and cfg["db"] == DATABASE
                 and cfg["image"] == IMAGE
-                and cfg["oracle"] == sha(ORACLE)
+                and supported(cfg)
                 and sha(output) == cfg["output"],
                 "changed Python result or inputs",
             )
@@ -183,6 +193,7 @@ def main():
     cli.add_argument("--prior", nargs="+", type=Path, default=[])
     cli.add_argument("--merge", action="store_true")
     cli.add_argument("--group", choices=sorted(GROUPS), default="full")
+    cli.add_argument("--lazy", action="store_true", help="load only requested resources")
     cli.add_argument("--timeout", type=int, default=3600)
     cli.add_argument("--memory", default="5g")
     cli.add_argument("--begin", type=int, default=0)
