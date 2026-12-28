@@ -291,3 +291,12 @@ Na [recontagem com listas extraídas de R](../reports/validation/reference-overl
 Na rodada anterior aos benchmarks, as 4.795 respostas diretas disponíveis de R coincidiram com a contagem. Nas outras cinco posições houve verificação independente, sem resposta direta nessa rodada. A enumeração dos pares globais demandaria 171.174.100.315 comparações entre palavras para argumentos e 283.043.573.473 para radicais em toda a amostra. O [teste de enumeração](../tests/study.py) verifica o algoritmo em 256 sequências de quatro sentenças com repetições, mudança de caixa, acentos e sentenças vazias.
 
 A [recontagem atualizada](../reports/validation/reference-overlap-recheck.json) registra 4.798 respostas diretas de R em 4.800. Todas as respostas disponíveis concordaram com o cálculo independente sobre as mesmas entradas. A comparação direta continua sem resposta em 2 posições.
+
+Na entrada de 135.544 sentenças, fizemos duas consultas isoladas ao Python com limite de 38.126 segundos de relógio por processo. Cada janela inclui 11.338 segundos de suspensão para as medições de desempenho do C++. O tempo restante inclui a inicialização, a execução e a concorrência por recursos. Ele não mede o tempo de CPU de cada função.
+
+| Métrica | C++ corrigido | C++ com as regras de R | Consulta direta a R |
+| --- | ---: | ---: | ---: |
+| `arg_ovl` | 0,04000 | 0,04000 | limite de tempo |
+| `stem_ovl` | 0,04870 | 0,04759 | limite de tempo |
+
+A [recontagem independente](../reports/validation/reference-overlap-recheck.json) usa listas de cada implementação e permite separar o efeito da escolha dos lemas. A falta de uma resposta direta permanece fora da contagem de concordância.

@@ -1,6 +1,6 @@
 # Revisão científica e experimental do NILC-CPP
 
-**Recomendamos recalcular o corpus antes de combinar resultados de revisões diferentes.** Os 1.200 documentos sorteados do Corpus Carolina tiveram ao menos uma mudança em cada perfil. Conserve junto aos resultados a revisão, o perfil, a versão dos recursos e os estados de falha. Para executar no Mac, siga o [guia de Apple Silicon](../../docs/MACOS.md) e gere um índice próprio para os modelos novos.
+**Recomendamos recalcular o corpus antes de combinar resultados de revisões diferentes.** O [censo do Carolina](CENSO.md) identificou pelo menos uma mudança em 436.738 dos 436.992 documentos brasileiros em `core` e em 436.740 em `full`. Só 252 mantiveram todos os resultados. Na amostra de 1.200, os dois perfis mudaram em todos os textos. Conserve junto aos resultados a revisão, o perfil, a versão dos recursos e os estados de falha. Para executar no Mac, siga o [guia de Apple Silicon](../../docs/MACOS.md) e gere um índice próprio para os modelos novos.
 
 ## Diagnóstico e correção
 
@@ -54,7 +54,7 @@ Nos [mesmos grupos da análise de contrastes](CONTRASTES.md#comparação-com-os-
 
 ## Comparação com o NILC-Metrix
 
-Em `full`, A reproduziu 137.575 e o padrão corrigido reproduziu **163.097 dos 182.290 valores numéricos** observados nas três versões. Com os pesos da população, a concordância passou de 77,92% para 90,16%. Houve 27.722 ganhos e 2.200 perdas de concordância. Essas perdas ocorreram na escolha de lemas.
+Em `full`, A reproduziu 137.575 e o padrão corrigido reproduziu **163.099 dos 182.292 valores numéricos** observados nas três versões. Com os pesos da população, a concordância passou de 77,92% para 90,16%. Houve 27.724 ganhos e 2.200 perdas de concordância. Essas perdas ocorreram na escolha de lemas.
 
 | Origem das 19.193 diferenças com R | Células |
 | --- | ---: |
@@ -63,9 +63,9 @@ Em `full`, A reproduziu 137.575 e o padrão corrigido reproduziu **163.097 dos 1
 | Filtro de pares demonstrativos, #19 | 195 |
 | Interação entre #15 e #19 | 2 |
 
-Nas 112 colunas que independem dessas escolhas, o resultado corrigido coincidiu nas 134.291 posições comparáveis. No controle que aplica as três regras de R ao C++, a concordância chegou a **182.290 de 182.290**. Esse controle isola as diferenças entre as definições operacionais. O produto conserva as escolhas aprovadas. Comparamos o que cada programa publica a cinco casas decimais, sem margem adicional.
+Nas 112 colunas que independem dessas escolhas, o resultado corrigido coincidiu nas 134.293 posições comparáveis. No controle que aplica as três regras de R ao C++, a concordância chegou a **182.292 de 182.292**. Esse controle isola as diferenças entre as definições operacionais. O produto conserva as escolhas aprovadas. Comparamos o que cada programa publica a cinco casas decimais, sem margem adicional.
 
-Das 182.400 posições possíveis, 12 ficaram sem comparação por exceção do analisador sintático de R e 98 pela falta de resposta direta em cálculos de custo quadrático. Conservamos essas lacunas mesmo quando um cálculo independente coincidiu com o C++. Os 1.200 textos contribuíram para as comparações A/B.
+Das 182.400 posições possíveis, 12 ficaram sem comparação por exceção do analisador sintático de R e 96 pela falta de resposta direta em cálculos de custo quadrático. As 96 posições têm conferência independente, 94 em [LSA](LSA.md) e duas em [sobreposição de argumentos e radicais](../../docs/CAROLINA.md#sobreposição-com-entradas-do-próprio-nilc-metrix). Elas continuam fora da taxa de concordância direta. Os 1.200 textos contribuíram para as comparações A/B.
 
 O [estudo de equivalência](PYTHON.md) preserva as discordâncias brutas e os casos sem comparação. Nos [12 controles oficiais](../../docs/CONTROLES.md), a configuração padrão de B reproduziu 1.577 de 1.824 valores de R. Das 247 diferenças, 243 se devem ao desempate de lemas e quatro à regra de frequência. O controle com as mesmas escolhas reproduziu os 1.824 valores.
 
