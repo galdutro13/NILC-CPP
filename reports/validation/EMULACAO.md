@@ -87,3 +87,24 @@ done
 ```
 
 A unidade é uma posição de saída na mesma versão em dois ambientes. A e as quatro etapas seguintes usam `full`. A partir da formalização da #14, a conferência intermediária usa `core`. A saída também informa divergências finais de B nos dois perfis. Uma coluna que sai do conjunto verificado não conta como uma divergência resolvida.
+
+### Dez métricas de LSA nos 40 textos
+
+O [verificador do painel](../../tools/validation/lsa_panel.py) exige que os 40 identificadores e os textos não coincidam com os da amostra principal. As consultas ao Python são feitas uma vez por documento. A opção `--check` exige recibos de todas as chamadas, autentica os valores de cada etapa e contabiliza a trajetória de cada posição, inclusive se o valor mudar mais de uma vez.
+
+Para o teste fatorial, compile em macOS as duas versões de A que recebem um único arquivo da correção [5d7b0a1](https://github.com/galdutro13/NILC-CPP/commit/5d7b0a188acc3a28c9b60faa755fb08f68ced1cb). O procedimento de [reconstrução](../../docs/CAROLINA.md) já fornece os dois executáveis. A aplicação conjunta usa o controle da revisão completa. O segundo conjunto de controles, produzido em Linux, é avaliado com as mesmas respostas do Python, sem atribuir aos executáveis de Linux os resultados das duas compilações isoladas no Mac.
+
+```bash
+python tests/lsa_check.py
+python "$V/../snapshots.py" "$W/bin" --kenlm "$KENLM" --only only25 only26
+old=$(cat "$P/seals/bench-long.sha")
+new=$(awk '$1=="bench-long" {print $2}' "$L/controls.log")
+files=("$W/data/bench-long.parquet" "$W/data/main.parquet")
+factors=(--isolate "$W/bin" "$AM" "$P/isolate-lsa")
+python "$V/../lsa_panel.py" "${files[@]}" "$P/bench-long" "$R" "$P/direct-lsa" \
+  "$old" "$REDE" "${factors[@]}"
+python "$V/../lsa_panel.py" "${files[@]}" "$P/bench-long" "$R" "$P/direct-lsa" \
+  "$old" "$REDE" "${factors[@]}" --check --output "$P/panel-mac.json"
+python "$V/../lsa_panel.py" "${files[@]}" "$L/controls/bench-long" "$R" "$P/direct-lsa" \
+  "$new" "$REDE" --check --output "$P/panel-linux.json"
+```

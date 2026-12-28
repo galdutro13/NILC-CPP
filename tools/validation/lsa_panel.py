@@ -11,12 +11,18 @@ import json
 import math
 import os
 import sys
+from collections import Counter
+from itertools import pairwise
 from pathlib import Path
 
 import pyarrow.parquet as pq
-from panel import CORE, REV, require, sha
+from collect import model_hashes
+from control_drift import steps
+from panel import CORE, REV, inventory, require, sha, table
 from reference import events
+from replay import run as replay
 from run_python import run, verify
+from snapshots import COMBINED, ISOLATE
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "perf"))
 from bench import controls
@@ -42,6 +48,7 @@ def counts(a, b, r):
         "gain": sum(x != z == y for x, y, z in triples),
         "loss": sum(x == z != y for x, y, z in triples),
         "both_different": sum(x != z != y for x, y, z in triples),
+        "changed": sum(x != y for x, y, _ in triples),
         "max_abs_a": round(max(abs(x - z) for x, _, z in triples), 5),
         "max_abs_b": round(max(abs(y - z) for _, y, z in triples), 5),
     }
@@ -85,30 +92,113 @@ def observed(a, ids, texts, identity):
     return values, receipts
 
 
-def compare(data, values):
-    stats = {}
+def columns(arr):
+    result = {}
     for k in METRICS:
-        sides = []
-        for side in ("A", "B"):
-            arr = data[side]["core"]
-            col = arr.names.index(k)
-            require(not arr.missing[:, col].any(), "missing score in C++")
-            sides.append(arr.values[:, col].tolist())
-        stats[k] = counts(*sides, values[k])
-    return stats
+        col = arr.names.index(k)
+        require(not arr.missing[:, col].any(), "missing score in C++")
+        result[k] = arr.values[:, col].tolist()
+    return result
+
+
+def progression(series, reference):
+    """Count transitions, including a changed value still different from R."""
+    previous = None
+    changes = {}
+    seen = set()
+    for step, current in series:
+        require(
+            current.keys() == reference.keys() and step not in seen,
+            "inconsistent steps",
+        )
+        seen.add(step)
+        if previous is not None:
+            diff = [counts(previous[k], current[k], reference[k]) for k in reference]
+            changes[step] = {
+                field: sum(r[field] for r in diff)
+                for field in ("changed", "equal_a", "equal_b", "gain", "loss")
+            }
+        previous = current
+    require(changes, "at least two revisions required")
+    return changes
+
+
+def paths(series):
+    """Group positions by their entire sequence of changes, including returns."""
+    result = {}
+    for k in series[0][1]:
+        names = [step for step, _ in series[1:]]
+        transitions = Counter(
+            tuple(
+                step
+                for step, (x, y) in zip(names, pairwise(row), strict=True)
+                if x != y
+            )
+            for row in zip(*(scores[k] for _, scores in series), strict=True)
+        )
+        result[k] = [
+            {"steps": list(seq), "count": n} for seq, n in sorted(transitions.items())
+        ]
+    return result
+
+
+def isolate(a, ids, reference, series):
+    """Run each half of the initial patch against A's resources in both orders."""
+    bins, models, dest = a.isolate
+    expected = inventory("A")
+    require(model_hashes(models) == expected, "wrong resources for A")
+    start, combined = series[:2]
+    require((start[0], combined[0]) == ("A", "25+26"), "wrong initial steps")
+    digest = sha(a.input)
+    result = {}
+    for first, second in (("25", "26"), ("26", "25")):
+        name = "only" + first
+        exe = bins / name
+        build = json.loads(exe.with_suffix(".json").read_text())
+        source = {"rev": REV["A"], "override": ISOLATE[name], "combined": COMBINED}
+        require(
+            build["source"] == source and build["artifacts"] == {name: sha(exe)},
+            "wrong single-change build",
+        )
+        path = dest / (name + ".parquet")
+        receipt = path.with_suffix(".json")
+        require(not a.check or receipt.is_file(), "missing single-change run")
+        config = {"src": digest, "build": build, "models": expected, "seal": a.seal}
+        replay(a.input, path, ids, exe, models, "core", config)
+        rows = table(path, ids, "core")
+        scores = {k: [row[k] for row in rows] for k in METRICS}
+        result[first] = {
+            "build": build,
+            "receipt": sha(receipt),
+            "ordered": [first, second],
+            "steps": progression(
+                [start, (first, scores), (second, combined[1])], reference
+            ),
+        }
+    require(
+        sha(a.input) == digest and model_hashes(models) == expected, "changed inputs"
+    )
+    return result
 
 
 def main(a):
     require(0 <= a.first < a.stop <= 40, "invalid range")
     require(a.output is None or a.check, "publish only after checking")
-    if a.check:
+    if a.check or a.isolate:
         require((a.first, a.stop) == (0, 40), "partial verification")
-    else:
+    if not a.check:
         a.run.mkdir(parents=True, exist_ok=True)
     initial = verify(a.reference)
     main_sha = sha(a.main)
     ids, texts, data, info = panel(a)
     values, receipts = observed(a, ids, texts, initial)
+    series = []
+    if a.check or a.isolate:
+        series = [
+            (issue, columns(arr)) for issue, arr in steps(a.controls, a.seal, a.input)
+        ]
+    if a.isolate:
+        factors = isolate(a, ids, values, series)
     require(
         verify(a.reference) == initial
         and sha(a.input) == info["sha256"]
@@ -119,7 +209,15 @@ def main(a):
     if not a.check:
         print("collected", len(receipts), "rows")
         return
-    results = compare(data, values)
+    old, new = (columns(data[k]["core"]) for k in ("A", "B"))
+    results = {k: counts(old[k], new[k], values[k]) for k in METRICS}
+    stages = progression(series, values)
+    trace = list(stages.values())
+    require(
+        trace[0]["equal_a"] == sum(r["equal_a"] for r in results.values())
+        and trace[-1]["equal_b"] == sum(r["equal_b"] for r in results.values()),
+        "wrong trajectory",
+    )
     summary = {
         "panel": info["sha256"],
         "main": main_sha,
@@ -128,7 +226,11 @@ def main(a):
         "reference": initial,
         "receipts": receipts,
         "metrics": results,
+        "steps": stages,
+        "paths": paths(series),
     }
+    if a.isolate:
+        summary["factors"] = factors
     if a.output:
         with a.output.open("x") as out:
             json.dump(summary, out, sort_keys=True, indent=2, allow_nan=False)
@@ -150,5 +252,12 @@ if __name__ == "__main__":
     cli.add_argument("--first", type=int, default=0)
     cli.add_argument("--stop", type=int, default=40)
     cli.add_argument("--check", action="store_true")
+    cli.add_argument(
+        "--isolate",
+        type=Path,
+        nargs=3,
+        metavar=("SNAPSHOTS", "MODELS_A", "DEST"),
+        help="split #25 and #26 on the same panel using the two builds from snapshots.py",
+    )
     cli.add_argument("--output", type=Path)
     main(cli.parse_args())

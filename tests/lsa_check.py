@@ -2,16 +2,20 @@
 
 import hashlib
 import itertools
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 from check_supplement import SIZES, combine, public_counts
 from lsa_check import evaluate, moments, normalize, projection, signature, vectors
-from lsa_panel import counts
+from lsa_panel import COMBINED, ISOLATE, REV, counts, isolate, paths, progression
 from lsa_replay import direct, precision, replay
 from rechecks import KINDS, aggregate, decode
 
@@ -26,12 +30,75 @@ class TimingPanelChecks(unittest.TestCase):
         self.assertEqual(scores["n"], 4)
         self.assertEqual(scores["max_abs_a"], 1)
         self.assertEqual(scores["max_abs_b"], 1)
+        self.assertEqual(scores["changed"], 3)
+
+    def test_multiple_changes_until_agreement(self):
+        sequence = [
+            ("A", {"x": [0, 1, 1]}),
+            ("middle", {"x": [0.5, 1, 0]}),
+            ("final", {"x": [1, 1, 1]}),
+        ]
+        observed = progression(sequence, {"x": [1, 1, 1]})
+        self.assertEqual(
+            paths(sequence)["x"],
+            [{"steps": [], "count": 1}, {"steps": ["middle", "final"], "count": 2}],
+        )
+        with self.assertRaises(ValueError):
+            paths(sequence + [("short", {"x": [0, 1]})])
+        self.assertEqual(
+            observed["middle"],
+            {"changed": 2, "equal_a": 2, "equal_b": 1, "gain": 0, "loss": 1},
+        )
+        self.assertEqual(
+            observed["final"],
+            {"changed": 2, "equal_a": 1, "equal_b": 3, "gain": 2, "loss": 0},
+        )
+        with self.assertRaises(ValueError):
+            progression(sequence, {"y": [1, 1, 1]})
+        with self.assertRaises(ValueError):
+            progression(sequence + sequence, {"x": [1, 1, 1]})
 
     def test_unpaired_or_invalid(self):
         self.assertRaises(ValueError, counts, [1], [1], [])
         self.assertRaises(ValueError, counts, [], [], [])
         for x in (None, float("nan"), 0.9999999, True, "RuntimeError"):
             self.assertRaises(ValueError, counts, [0], [0], [x])
+
+    @patch("lsa_panel.replay")
+    @patch("lsa_panel.model_hashes", return_value={})
+    @patch("lsa_panel.inventory", return_value={})
+    def test_no_silent_factor_replacement(self, inventory, model_hashes, replay):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            binary = folder / "only25"
+            artifact = b"same"
+            binary.write_bytes(artifact)
+            record = binary.with_suffix(".json")
+            meta = {
+                "source": {
+                    "rev": REV["A"],
+                    "override": ISOLATE["only26"],
+                    "combined": COMBINED,
+                },
+                "artifacts": {"only25": hashlib.sha256(artifact).hexdigest()},
+            }
+            args = SimpleNamespace(
+                check=True,
+                isolate=(folder, folder, folder / "measurements"),
+                input=binary,
+            )
+            steps = [("A", {}), ("25+26", {})]
+            record.write_text(json.dumps(meta))
+            with self.assertRaisesRegex(ValueError, "wrong single-change build"):
+                isolate(args, [], {}, steps)
+            meta["source"]["override"] = ISOLATE["only25"]
+            record.write_text(json.dumps(meta))
+            with self.assertRaisesRegex(ValueError, "missing single-change run"):
+                isolate(args, [], {}, steps)
+            binary.write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "wrong single-change build"):
+                isolate(args, [], {}, steps)
+            replay.assert_not_called()
 
 
 class SupplementChecks(unittest.TestCase):
