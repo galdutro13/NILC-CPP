@@ -1,0 +1,46 @@
+{
+  "metrics": {
+    "adj_arg_ovl": {
+      "control_equal": 1200,
+      "default_equal": 1200,
+      "denominator": 829393,
+      "direct_equal": 1200,
+      "documents": 1200,
+      "matches": 140057,
+      "without_direct": 0
+    },
+    "adj_stem_ovl": {
+      "control_equal": 1200,
+      "default_equal": 718,
+      "denominator": 829393,
+      "direct_equal": 1200,
+      "documents": 1200,
+      "matches": 174499,
+      "without_direct": 0
+    },
+    "arg_ovl": {
+      "control_equal": 1200,
+      "default_equal": 1200,
+      "denominator": 16752832683,
+      "direct_equal": 1198,
+      "documents": 1200,
+      "matches": 634911987,
+      "without_direct": 2,
+      "word_pairs": 171174100315
+    },
+    "stem_ovl": {
+      "control_equal": 1200,
+      "default_equal": 541,
+      "denominator": 16752832683,
+      "direct_equal": 1197,
+      "documents": 1200,
+      "matches": 794618646,
+      "without_direct": 3,
+      "word_pairs": 283043573473
+    }
+  },
+  "word_pairs_without_direct": {
+    "arg_ovl": 108199967948,
+    "stem_ovl": 195785938151
+  }
+}

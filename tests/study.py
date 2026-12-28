@@ -27,11 +27,28 @@ import panel
 import pronouns
 import reference
 import reference_effects
+import reference_overlap
 import strata
 import trajectory
 
 
 class Study(unittest.TestCase):
+    def test_counts_on_reference_lists(self):
+        words = [[], ["É"], ["a", "é", "É"], ["A", "a"]]
+        for sentences in product(words, repeat=4):
+            all_terms = adjacent = equal = 0
+            for j, right in enumerate(sentences):
+                for i, left in enumerate(sentences[:j]):
+                    for a, b in product(left, right):
+                        all_terms += 1
+                        if a.lower() == b.lower():
+                            equal += 1
+                            adjacent += i + 1 == j
+            self.assertEqual(
+                reference_overlap.count(sentences), [4, equal, adjacent, all_terms]
+            )
+        self.assertEqual(reference_overlap.count([]), [0, 0, 0, 0])
+
     def test_syntax_payload_identity(self):
         missing = np.array([[False, True], [False, False]])
         names = ["words", "yngve"]

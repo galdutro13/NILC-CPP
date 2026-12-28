@@ -233,3 +233,48 @@ python tools/validation/api_sample.py "$W" "$P/build-B/bench-api" "$BM" "$P/B.id
 O [programa](../tools/validation/api_sample.py) compara cada perfil em uma chamada da matriz densa com um lote de 1.200 documentos na ordem inversa de `main.parquet`. O lote inclui comprimentos variados. Usa uma thread em `core` e duas em `full`. A unidade de comparação continua sendo o mesmo ID, texto e métrica. O programa associa os IDs pela posição dos textos entregues à biblioteca. Confere a ordem das colunas devolvidas pela API e compara cada linha com a do ID correspondente na CLI. O `verified.json` só é gravado se coincidirem as saídas dos dois perfis com seus controles e as 145 colunas comuns entre si.
 
 Nesta amostra só as falhas de análise sintática causaram resultados ausentes em B. Para cada nulo no Parquet da CLI, a representação binária do NaN correspondente na API deve indicar `syntax_error`. Uma indicação de erro de consulta ou de ausência estatística na mesma posição é rejeitada, ainda que o mapa de nulos seja idêntico. Esse critério é específico do sorteio. A [suíte da API](../tests/api.cpp) também exercita textos sem observações elegíveis e as saídas nomeadas. Não use os tempos deste teste funcional como estimativas de desempenho.
+
+## Sobreposição com entradas do próprio NILC-Metrix
+
+A [contagem adicional](../tools/validation/reference_overlap.py) consulta `ArgumentOverlap.get_sentences` e `StemOverlap.get_sentences` diretamente na imagem de R. Para cada palavra em minúsculas, soma a frequência observada antes da sentença, ou somente na sentença anterior para a medida adjacente. Só depois de consultar todas as palavras incorpora a sentença atual ao histórico. Assim preserva a multiplicidade e exclui pares internos. Os divisores são `n(n−1)/2` e `n−1`. Para `n < 2` ambas as medidas valem zero.
+
+O procedimento não chama `value_for_text` e não fornece respostas ao registro de execuções diretas do Python. Ele também não usa as etiquetas do C++. A [conferência](../tools/validation/overlap_check.py) exige os mesmos textos, IDs, quantidades de sentenças e a mesma saída de cinco casas do controle com a política de lemas de R. Verifica as respostas diretas disponíveis em separado. Use o banco de R, a rede `REDE` do estudo e diretórios absolutos.
+
+```bash
+set -euo pipefail
+umask 077
+V="$PWD/tools/validation"
+image=$(PYTHONPATH="$V" python - "$R" <<'PY'
+import sys
+from pathlib import Path
+from run_python import verify
+print(verify(Path(sys.argv[1]))["image"])
+PY
+)
+out="$W/analysis/overlap-reference"
+mkdir "$out"
+for panel in main-standard main-large main-extreme; do
+  python - "$W/data/$panel.parquet" <<'PY' |
+import json, sys
+import pyarrow.parquet as pq
+rows = pq.read_table(sys.argv[1]).to_pylist()
+for r in sorted(rows, key=lambda x: len(x["text"])):
+    print(json.dumps([r["document_id"], r["text"]], ensure_ascii=False))
+PY
+  docker run -i --rm --platform linux/amd64 --network "$REDE" \
+    --memory=1800m --memory-swap=1800m -e OPENBLAS_NUM_THREADS=1 \
+    -e OMP_NUM_THREADS=1 -e PYTHONHASHSEED=42 -e PYTHONWARNINGS=ignore \
+    -e PYTHONPATH=/opt/text_metrics -e PYTHONDONTWRITEBYTECODE=1 \
+    -v "$R/text_metrics:/opt/text_metrics/text_metrics:ro" \
+    -v "$V:/verify:ro" --entrypoint python3 "$image" \
+    /verify/reference_overlap.py > "$out/$panel.jsonl"
+done
+python "$V/overlap_check.py" "$W/data" "$W/analysis/matrix" \
+  "$out/results.json" "$out"/main-*.jsonl
+```
+
+Cada painel pode usar um limite de memória diferente e um processo isolado. Os arquivos `main-*.jsonl` contêm dados por documento e são privados. No agregado, `matches` e `denominator` são somas de contagens brutas. Dividi-las entre si daria uma média por par, diferente da estimativa por documento. O campo `word_pairs` conta as comparações entre palavras que seriam feitas por enumeração nas colunas globais. O total de respostas diretas depende de quais execuções conseguiram terminar.
+
+Na [recontagem com listas extraídas de R](../reports/validation/reference-overlap.json), todos os 4.800 resultados coincidiram com o controle que usa os mesmos critérios de lema. As duas medidas de argumentos também coincidiram com a configuração padrão de B em todos os textos. Nas medidas de radicais, o padrão de B coincidiu com a recontagem de R em 541 documentos para todos os pares e em 718 para os adjacentes. A política de lemas da #15 afeta justamente essas duas medidas. Tanto a contagem sobre as entradas de B quanto a que usa as entradas de R foram verificadas com suas respectivas escolhas.
+
+Na rodada anterior aos benchmarks, as 4.795 respostas diretas disponíveis de R coincidiram com a contagem. Nas outras cinco posições houve verificação independente, sem resposta direta nessa rodada. A enumeração dos pares globais demandaria 171.174.100.315 comparações entre palavras para argumentos e 283.043.573.473 para radicais em toda a amostra. O [teste de enumeração](../tests/study.py) verifica o algoritmo em 256 sequências de quatro sentenças com repetições, mudança de caixa, acentos e sentenças vazias.
