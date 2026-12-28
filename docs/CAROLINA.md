@@ -92,11 +92,21 @@ python "$V/boundaries.py" --old "$W/bin/markup-A" --new "$W/bin/markup-B" \
   --output "$W/analysis/boundaries"
 python "$V/language.py" --trace "$W/analysis/counters" --results "$W/results" \
   --models "$BM" --binary "$W/counters" --output "$W/analysis/language"
+python tests/lexical_check.py
+python "$V/lexical_check.py" "$W" "$BM" "$W/analysis/lexical"
 python "$V/replay.py" "$W" "$W/bin" "$AM" "$BM"
 python "$V/trajectory.py" "$W" "$W/analysis/trajectory"
 ```
 
 A reprodução usa a [sequência de revisões](../tools/validation/stages.json) e monta os modelos correspondentes de cada etapa. A partir da #31, confirma a estabilidade das sete colunas de sintaxe até B e acompanha as outras 145 nas etapas posteriores. A seleção é verificada por ID, ordem, conteúdo e dimensões. A [recontagem de pontuação](../tools/validation/boundaries.py) usa o texto limpo e o número de tokens. As demais [recontagens](../tools/validation/language.py) usam as etiquetas congeladas e os dois conjuntos de recursos. As versões isoladas de #25 e #26 aplicam apenas a substituição de `markup.hpp` ou `engine.cpp` a A. Basta executar ambas onde muda a limpeza. Nos demais documentos, #25 isolada mantém a entrada e #26 isolada recebe o mesmo texto da aplicação conjunta.
+
+### Recontagem lexical
+
+[lexical_check.py](../tools/validation/lexical_check.py) lê formas e etiquetas fixadas, verifica os arquivos contra as impressões digitais de B e calcula 50 colunas sem consultar o índice binário do C++. Reconstrói as preferências por forma e classe a partir dos lemas disponíveis e das [25 decisões do treino](../tools/lemma-choices.tsv). Confere todas as marcas de escolha dos TSV, inclusive as alternativas descartadas. Para LIWC, procura a palavra e seus prefixos em conjuntos separados por polaridade, verificando cada letra do sufixo. Para as conjunções, enumera as janelas de cada extensão. Mantém separados os dois denominadores da ambiguidade e refaz a distribuição psicolinguística com histogramas.
+
+Nos 1.200 documentos, as 60.000 comparações com B foram exatas. O [resumo](../reports/validation/lexical.json) dá contagens amostrais sem ponderação. Das 5.530.123 palavras, 28.854 ativam uma preferência contextual, em 790 documentos. A análise do TeP admite 3.387.672 observações nas classes gramaticais, das quais 2.021.740 têm pelo menos um sentido para a média agregada. Houve 328.824 previsões fora da escala em 9.319.272 observações, contando quatro dimensões por ocorrência coberta. Os limites foram aplicados antes de todos os cálculos. O arquivo local `tokens.csv` identifica documentos e fica fora da publicação.
+
+Esta verificação controla a aritmética e as regras lexicais. Compartilha os recursos originais e as etiquetas do programa. A qualidade da anotação automática e a cobertura de cada dicionário requerem evidência independente. Uma palavra que admite um lema favorecido pode manter o mesmo escore de uma métrica, por exemplo se os dois lemas estiverem fora do léxico consultado.
 
 ## Referência e análise
 
