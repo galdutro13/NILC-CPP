@@ -67,6 +67,25 @@ Repetimos o [ensaio das duas interfaces](virtual-6a15be2.json) com o [motor fina
 
 Usamos dois processos de controle distintos. No ARM64 o padrão para as duas versões foi o controle do Mac. Em x86-64 o padrão veio das [30 compilações independentes em Linux](EMULACAO.md#em-qual-revisão-a-divergência-desapareceu). Assim preservamos o diagnóstico das quatro diferenças de A, inclusive quando seus próprios resultados de Linux se reproduzem. Em ambos os casos executamos `bench.py` com `--host virtual --mode check --threads 2 --pairs 1 --calls 1`, sem índice nem GPU. O aquecimento e o par de verificação só têm finalidade funcional.
 
+### Os 1.200 textos da amostra no Linux
+
+A [reexecução em Linux x86-64 emulado](revalidate-x86-6a15be2.json) com a CLI do motor final reproduziu os seis arquivos Parquet do [macOS ARM64](revalidate-6a15be2.json) byte a byte. O verificador comparou também esquema, ordem, identificadores, valores e estados, além dos registros de falha sintática. Cada perfil inclui os mesmos 1.200 textos. Os arquivos correspondem aos três lotes de 1.134, 42 e 24 documentos.
+
+| Perfil | Valores e estados idênticos | Campos técnicos idênticos |
+| --- | ---: | ---: |
+| `core` | 174.000 / 174.000 | Não se aplica |
+| `full` | 182.400 / 182.400 | 3.600 / 3.600 |
+
+O ensaio usou uma thread por extração e CPU sem GPU. O limite do contêiner de 1,5 CPU foi mantido. Durante `full` no segundo lote, depois de liberar outra execução, elevamos o limite de memória de 3.150 para 5.800 MiB. O controlador registrou pico de 4.886.892.544 bytes, sem interrupção por falta de memória. O pico inclui o ambiente de validação e as páginas de arquivos do contêiner. Os tempos e o consumo do contêiner ficam fora da [avaliação de desempenho](DESEMPENHO.md).
+
+Para reproduzir, transfira privadamente o [painel, os arquivos originais e seus recibos](../../docs/CAROLINA.md#extração-controles-e-rastreabilidade) para `W`. Use os 21 modelos B, um novo destino em `OUT` e o executável Linux de `6a15be2` em `CLI_LINUX`. A segunda leitura em macOS conferiu os hashes dos binários, fontes, arquivos e logs dos seis lotes e repetiu as comparações com os resultados de B e de 6a15be2.
+
+```bash
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python tools/validation/revalidate.py "$W" "$CLI_LINUX" "$BM" \
+  "$OUT/cli" 6a15be29ca78c7ed45408cf3d10ab47f9cb7164a
+```
+
 ### Reprodução da bateria Linux
 
 Prepare uma pasta `D` com `state`, `models`, `data/official.parquet` e `data/official.ref`. Use o mesmo conjunto de modelos nos dois lados deste teste de portabilidade. Na máquina de referência gere `REF` com o executável `CLI_BASE` de 22a1704. Transfira essa pasta por via privada. Compile a candidata com `-DBUILD_TESTING=ON`, `-DNILC_TEST_ROOT="$D"` e a configuração desejada. `BUILD` aponta para a pasta dos binários. Use o [protocolo de casos dirigidos](../../docs/CONTROLES.md) para gerar `limites.json` e `valores.jsonl` com R. Execute o trecho seguinte a partir de uma árvore que contenha os testes atuais, inclusive [score_limits.py](../../tools/validation/score_limits.py), acrescentado em [49fb385](https://github.com/galdutro13/NILC-CPP/commit/49fb385cc7154c97dd7cf733e199ac31f2a34f11). Use um destino novo para `precision.json`.
