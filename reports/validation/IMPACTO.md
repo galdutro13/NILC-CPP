@@ -42,6 +42,27 @@ A seleção abaixo cobre famílias com grande incidência, uma mudança de sinal
 - **Psicolinguística.** Uma média muito próxima pode esconder mudanças individuais de sinais opostos. A idade de aquisição cresceu em 22,74% e caiu em 59,68% dos textos. Houve 328.824 aplicações do limite da escala entre 9.319.272 escores avaliados, em 937 documentos. A diferença final também incorpora mudanças de lematização.
 - **Coesão.** Em `lsa_all_std`, 14,24% aumentaram e 11,88% diminuíram. A massa em zero caiu de 33,17% para 30,55%. Em `oblique_pronouns_ratio`, a mediana passou de zero para 0,07895. As [variantes experimentais](../../docs/PRONOMES.md) ficam fora das médias de B.
 
+## Quando dois textos trocam de posição
+
+Para cada métrica, comparamos dois documentos distintos por vez. Uma inversão exige que o maior valor em A passe a ser estritamente menor em B. Um empate desfeito indica valores iguais em A e distintos em B. Um novo empate indica o inverso. Usamos os valores publicados nas cinco casas. A [tabela das 152 métricas](carolina/ordering-ab.csv) separa também os empates preservados e as ordens estritas mantidas.
+
+| Métrica | Inversões observadas em 719.400 pares | Inversões ponderadas | Empates desfeitos | Novos empates |
+| --- | ---: | ---: | ---: | ---: |
+| `positive_words` | 211.384 | 29,35% | 0,32% | 0,30% |
+| `negative_words` | 181.986 | 24,99% | 0,31% | 5,12% |
+| `content_words_ambiguity` | 104.407 | 15,02% | 0,06% | 0,10% |
+| `idade_aquisicao_std` | 95.963 | 13,68% | <0,01% | <0,01% |
+| `oblique_pronouns_ratio` | 109.430 | 12,96% | 13,98% | 1,06% |
+| `dalechall_adapted` | 81.443 | 11,89% | 0,04% | 0,05% |
+| `content_word_max` | 56.700 | 10,21% | 2,21% | 10,93% |
+| `lsa_all_std` | 70.236 | 6,45% | 1,67% | <0,01% |
+
+Houve pelo menos uma inversão em 149 métricas. As três exceções foram `tmp_neg_conn_ratio`, `sentence_length_min` e `subtitles`. Nas duas primeiras houve mudanças de valor. Em `oblique_pronouns_ratio`, desfazer empates foi tão relevante quanto inverter ordens. Considerando apenas pares estritamente ordenados nas duas versões, a taxa de inversão foi de 19,31% nessa métrica. Comparações desse tipo mostram onde uma seleção de documentos baseada em postos pode mudar. Não identificam qual dos dois documentos é de maior qualidade.
+
+O [estimador](../../tools/validation/rank_changes.py) expande cada par pelo inverso da probabilidade conjunta de inclusão. Para dois documentos no mesmo estrato h, o peso é Nₕ(Nₕ−1)/[nₕ(nₕ−1)] por [amostragem sem reposição](https://www.ee.columbia.edu/~cylin/course/netsci-12/NetSci-Fall2012-Lecture4.pdf#page=14). Em estratos diferentes é o produto dos pesos individuais. Os pesos recuperam 95.480.785.536 pares na população. Excluímos da razão os pares sem ambas as observações numéricas válidas. Todas as linhas acima têm cobertura completa. Como um mesmo texto participa de vários pares, não usamos intervalos que pressuponham independência dos pares.
+
+Conferimos o cálculo por [enumeração de todas as amostras de uma população pequena](../../tests/survey.py). Uma segunda implementação com pesos racionais sobre as saídas originais reproduziu as cinco classes para as duas polaridades, ambiguidade de palavras de conteúdo, máximo de palavras de conteúdo, pronomes oblíquos e Dale–Chall.
+
 ## Comprimento, gênero e fonte
 
 | Caracteres Unicode | n | Média de colunas alteradas em `full` | % que mudam em Dale–Chall | % em oblíquos | % em `lsa_all_std` |

@@ -9,6 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 
+from rank_changes import KINDS, Comparisons
 from survey import (
     Design,
     distribution,
@@ -36,6 +37,43 @@ def example(groups=(("A", 2, 4), ("B", 1, 1), ("?", 2, 2))):
 
 
 class FinitePopulation(unittest.TestCase):
+    def test_pair_inclusion(self):
+        # Exhaust all samples, including a singleton census stratum.
+        old = np.array([0, 0, 1, 1, 2, 2, 2])
+        new = np.array([2, 1, 1, 1, 2, 2, 0])
+        actual = dict.fromkeys(KINDS, 0)
+        for i, j in combinations(range(len(old)), 2):
+            if old[i] == old[j]:
+                key = "tied" if new[i] == new[j] else "split"
+            elif new[i] == new[j]:
+                key = "joined"
+            else:
+                key = "reversed" if (old[i] < old[j]) != (new[i] < new[j]) else "steady"
+            actual[key] += 1
+        self.assertGreater(min(actual.values()), 0)
+        p = Comparisons(Design(example()))
+        self.assertEqual(p.N, 21)
+        estimates = []
+        for i, j in combinations(range(4), 2):
+            idx = [i, j, 4, 5, 6]
+            x, y = (p.orientation(v[idx]) for v in (old, new))
+            summary = p.count(x, y, np.ones(5, dtype=bool))
+            self.assertEqual(summary["n_pairs"], 10)
+            estimates.append([p.N * summary[k] for k in KINDS])
+        np.testing.assert_allclose(np.mean(estimates, axis=0), list(actual.values()))
+
+    def test_pair_coverage(self):
+        p = Comparisons(Design(example()))
+        a = p.orientation(np.array([0, 1, np.nan, 0, 1]))
+        b = p.orientation(np.zeros(5))
+        valid = np.array([True, True, False, False, False])
+        r = p.count(a, b, valid)
+        self.assertAlmostEqual(r["coverage"], 6 / 21)
+        self.assertEqual(r["joined"], 1)
+        self.assertIsNone(r["reversed_if_strict"])
+        self.assertEqual(p.count(b, a, valid)["split"], 1)
+        self.assertIsNone(p.count(b, a, ~np.ones(5, dtype=bool))["tied"])
+
     def test_enumeration(self):
         design = Design(example())
         estimates = []

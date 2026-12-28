@@ -133,6 +133,8 @@ python "$V/matrix.py" "$W" "$W/analysis/matrix"
 python "$V/impact.py" "$W" "$W/analysis/matrix" "$W/analysis/impact"
 python "$V/strata.py" "$W/data" "$W/analysis/matrix" "$W/analysis/strata"
 python "$V/availability.py" "$W/data" "$W/analysis/matrix" "$W/analysis/availability"
+python "$V/rank_changes.py" "$W/data" "$W/analysis/matrix" \
+  "$W/analysis/availability/ordering.csv"
 python "$V/reference_effects.py" "$W/data" "$W/analysis/matrix" \
   "$W/analysis/availability/transitions.csv" \
   --domains "$W/analysis/availability/reference-groups.csv"
@@ -147,6 +149,10 @@ python "$V/attribution.py" "$W/data" "$W/analysis/matrix" \
 O arquivo privado `cells.parquet` tem uma linha por documento e métrica, com os valores A, B, R, o controle, os estados, as diferenças e a classificação. `history.parquet` preserva os passos intermediários. `issues.csv` mede a incidência na ordem de aplicação dos commits. Uma célula pode sofrer vários efeitos ou voltar ao valor inicial. `transitions.csv` separa a magnitude condicional entre células numéricas alteradas na etapa. `order.csv` compara a ordem principal com a inversa nos pares #25/#26, #27/#28 e #5/#6. A ordem principal segue a numeração dentro de cada par. O efeito conjunto compara os dois extremos. Essas incidências podem se sobrepor e não são somáveis.
 
 Os limites de [disponibilidade](../tools/validation/availability.py) respondem a duas perguntas. Por documento, basta uma discrepância numérica para detectar mudança. Somente uma linha completamente comparável e sem diferenças conta como acordo completo. As demais ficam indeterminadas. A proporção máxima de documentos divergentes inclui todos os indeterminados e a mínima inclui apenas os já divergentes. Por célula, o denominador é o total de valores numéricos válidos do lado nativo, excluindo resultados parciais e falhas. Para a concordância, o limite inferior conta como divergentes todos os casos sem resposta numérica de R e o superior conta esses mesmos casos como concordantes. São extremos de sensibilidade, sem imputação na matriz. Não são intervalos de confiança. A coluna `CONTROL` simula as opções de R e fica separada do resultado que o usuário recebe em B.
+
+### Ordem entre documentos
+
+O arquivo `ordering.csv` contém uma linha por métrica e comparação. Em `universe=AB`, usamos os documentos com número válido nas duas revisões nativas. Essa parcela compõe [ordering-ab.csv](../reports/validation/carolina/ordering-ab.csv). Em `universe=ABR`, restringimos as comparações AB, AR e BR à mesma base observada nos três sistemas. A letra inicial de `pair` é a origem, a final é o destino. `n_pairs` conta pares de documentos e `coverage` mede sua cobertura ponderada. Os campos `steady`, `reversed`, `split`, `joined` e `tied` dão frações nos pares elegíveis. As respectivas colunas `n_` contêm as contagens amostrais. `reversed_if_strict` usa apenas os pares estritamente ordenados nas duas versões e fica vazio quando esse conjunto é vazio.
 
 ### Ganhos e perdas de concordância com o Python
 
