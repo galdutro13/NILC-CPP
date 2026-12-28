@@ -11,8 +11,27 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation"))
 from check_supplement import SIZES, combine, public_counts
 from lsa_check import evaluate, moments, normalize, projection, signature, vectors
+from lsa_panel import counts
 from lsa_replay import direct, precision, replay
 from rechecks import KINDS, aggregate, decode
+
+
+class TimingPanelChecks(unittest.TestCase):
+    def test_transitions(self):
+        scores = counts([0.25, 0, 1, 0], [0.25, 1, 0, 0.5], [0.25, 1, 1, 0.2])
+        self.assertEqual(scores["equal_a"], 2)
+        self.assertEqual(scores["equal_b"], 2)
+        for key in ("loss", "gain", "both_different"):
+            self.assertEqual(scores[key], 1)
+        self.assertEqual(scores["n"], 4)
+        self.assertEqual(scores["max_abs_a"], 1)
+        self.assertEqual(scores["max_abs_b"], 1)
+
+    def test_unpaired_or_invalid(self):
+        self.assertRaises(ValueError, counts, [1], [1], [])
+        self.assertRaises(ValueError, counts, [], [], [])
+        for x in (None, float("nan"), 0.9999999, True, "RuntimeError"):
+            self.assertRaises(ValueError, counts, [0], [0], [x])
 
 
 class SupplementChecks(unittest.TestCase):
