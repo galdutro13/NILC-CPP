@@ -21,6 +21,8 @@ Em toda a amostra, 151 das 152 colunas mudaram ao menos uma vez. Apenas `subtitl
 
 O [censo de 135 métricas comuns](CENSO.md) encontrou pelo menos uma mudança em 436.738 de 436.992 documentos. Os 254 textos restantes estão na primeira faixa, onde [conferimos todas as colunas](#até-onde-vale-a-taxa-de-100-da-amostra). Deles, dois tiveram mudanças apenas em `full`. A média censitária de 32,80 mudanças nessas 135 colunas é comparável à estimativa ponderada de 32,51 para as mesmas métricas. A tabela acima usa os dois perfis completos.
 
+O [teste de seleção por escore](SELECAO.md) verifica diretamente a reordenação em toda a população para essas 135 colunas. Mesmo escolhendo entre os empatados para minimizar trocas, selecionar os 21.849 maiores valores de `positive_words` com o novo motor retira 12.459 textos do conjunto anterior.
+
 ## Magnitude, direção e reordenação
 
 A seleção abaixo cobre famílias com grande incidência, uma mudança de sinal entre métricas de ambiguidade e casos em que as duas direções se compensam. Δ é B menos A. A última coluna é a correlação ponderada dos postos médios com empates. Os CSV preservam todos os 152 resultados e mais casas para a reanálise.

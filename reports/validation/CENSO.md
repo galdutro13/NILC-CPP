@@ -61,11 +61,17 @@ Em 134 das 135 colunas houve alguma mudança. A exceção foi `subtitles`. Entre
 
 A [tabela das distribuições](census-distributions.csv) contém também a média das diferenças absolutas e os percentis 5, 25, 75, 95 e 99. As somas usam unidades inteiras de 10⁻⁵ e as somas de quadrados, 10⁻¹⁰. O desvio padrão é populacional. Cada percentil usa o primeiro valor ordenado cuja frequência acumulada atinge a fração indicada. As comparações de motores medem o efeito conjunto. A [atribuição por etapa](ATRIBUICAO.md) e as [consultas ao Python](PYTHON.md) têm coberturas próprias.
 
+## Seleção por escore
+
+No [teste de sensibilidade à seleção](SELECAO.md), fixamos uma cota de 21.849 documentos, a parte inteira de 5% do total. Ao selecionar os maiores escores, `positive_words` exigiu substituir pelo menos 12.459 documentos, `dalechall_adapted` exigiu 6.538 e `words` apenas quatro. O mínimo leva em conta a possibilidade de escolher os empatados para preservar o maior número de textos. Mesmo uma correlação global de postos de 0,854, como em `content_word_standard_deviation`, é compatível com a substituição obrigatória de mais de 70% da seleção.
+
 ## O que o sorteio capturou
 
 A estimativa ponderada para essas mesmas 135 métricas foi de 32,51 colunas alteradas por texto. A contagem completa deu 32,80. A mediana do erro absoluto de incidência por coluna foi de 0,255 ponto percentual. Em `punctuation_diversity`, o maior afastamento, a estimativa foi de 25,07% (IC 95% de 23,00% a 27,15%) e o censo encontrou 27,50%.
 
 Dos [106 intervalos publicados para a incidência](census-incidence.csv), 94 continham o valor da população. As 12 exceções ficaram abaixo da incidência real. Dez são máximos e desvios de adjetivos, advérbios, substantivos, pronomes e verbos. As duas restantes são `min_cw_freq` e `punctuation_diversity`. Essas métricas compartilham textos e etapas. Os 12 desvios não representam 12 ensaios independentes. Nas outras 29 colunas não houve intervalo publicável pelo critério amostral. Por exemplo, `tmp_neg_conn_ratio` mudou em dois textos sorteados e em 43 na população.
+
+Para verificar a dependência, contamos quantas das dez estatísticas morfossintáticas mudaram [no mesmo documento](census-ranks.json). Em 49.457 textos houve ao menos uma mudança e em 39.045 mudaram as dez. Esses últimos concentraram 390.450 das 433.503 mudanças do grupo (90,07%). As correlações entre os indicadores de mudança nas 45 duplas de métricas foram de 0,911 a 0,984, com mediana de 0,945. Contar as dez como confirmações independentes superestimaria a evidência.
 
 O resultado exato vale para as saídas dessas versões nesta edição. Conferir a implementação contra o NILC-Metrix, atribuir mudanças a uma correção ou avaliar a adequação linguística de uma heurística exige evidência adicional.
 
