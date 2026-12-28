@@ -292,7 +292,6 @@ struct Model {
       malt.load(dir);
       lx.load(dir);
     }
-    language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str()));
     if (core)
       gramMode = devices.empty() ? 2 : 3;
     if (auto *m = getenv("NILC_GRAM")) {
@@ -300,6 +299,14 @@ struct Model {
       if (gramMode < 0 || gramMode > 3)
         throw invalid_argument("unknown trigram mode");
     }
+    // The optimized scorer maps its own tables. Avoid a redundant heap
+    // copy of the entire model on systems without MAP_POPULATE. Keep the
+    // KenLM reader for validation, including NILC_VERIFY_GRAM, and retain
+    // the Linux prefault behavior.
+    lm::ngram::Config config;
+    if (gramMode)
+      config.load_method = util::POPULATE_OR_LAZY;
+    language.reset(lm::ngram::LoadVirtual((dir + "/lm.bin").c_str(), config));
     if (gramMode)
       trigrams.load(dir + "/lm.bin", *language);
     if (gramMode == 3) {

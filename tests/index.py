@@ -5,6 +5,7 @@ import pathlib
 import subprocess
 import tempfile
 import struct
+from unittest.mock import patch
 import pyarrow.parquet as pq
 
 root = pathlib.Path(os.environ["D"])
@@ -69,6 +70,14 @@ with tempfile.TemporaryDirectory(dir=root / "state") as tmp:
         call(*extract, "--index", index)
         assert pq.read_table(dest).equals(plain)
         dest.unlink()
+        # The optimized trigram tables have their own mapping. Require
+        # bit-identical sentence scores against the original KenLM reader,
+        # both with prefetch and without, and an unchanged published table.
+        for mode in ("0", "1", "2"):
+            with patch.dict(os.environ, NILC_GRAM=mode, NILC_VERIFY_GRAM="1"):
+                call(*extract, "--index", index)
+                assert pq.read_table(dest).equals(plain), (profile, mode)
+                dest.unlink()
     # Compact LSA storage is valid only for lossless round trips.
     vectors = models / "lsa.vec"
     source = vectors.resolve()
