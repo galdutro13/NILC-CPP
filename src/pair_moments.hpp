@@ -1,4 +1,5 @@
 #pragma once
+#include "pair_blocks.hpp"
 // Reproduce all_pairs and NumPy's pairwise reduction without storing
 // the quadratic list. Use this twice at a variance rounding boundary.
 inline double referenceDeviation(const vector<Embedding> &v) {
@@ -28,80 +29,116 @@ inline double referenceDeviation(const vector<Embedding> &v) {
 }
 
 // Unordered pairs with at least one double row use a double dot.
-// For long inputs avoid quadratic work on those pairs. With normalized
-// rows D (double) and S (single), the squared dot products sum to
+// With rows D (double) and S (single) normalized and scaled by the
+// square root of their multiplicities, the sum of squared cosines
+// between different groups is
 //   (||D' D||_F² - sum_i ||d_i||⁴)/2 + <D' D, S' S>_F.
 // The single-single term must instead preserve ordered float32 arithmetic.
 // Zero rows contribute zero but remain in the population denominator.
 struct MixedSquares {
-  static constexpr size_t dim = 300, block = 128;
+  using Rows = PairBlocks::Rows;
+  static constexpr size_t dim = PairBlocks::dim, block = 128;
   static constexpr size_t elements = dim * (dim + 1) / 2;
   vector<double> lower;
   double diagonal = 0;
-  MixedSquares(const vector<Embedding> &v, bool single) : lower(elements) {
-    vector<double> part(elements);
-    size_t n = 0;
+  MixedSquares(Rows rows, bool single) : lower(elements) {
+    const size_t ld = PairBlocks::stride(dim);
+    vector<double> part(dim * dim), panel(block * ld);
     Mean self;
-    auto flush = [&] {
-      for (size_t i = 0; i < elements; ++i)
-        lower[i] += part[i];
-      ranges::fill(part, 0.);
-      n = 0;
-    };
-    for (const auto &row : v) {
-      if (!row.norm || row.single != single)
-        continue;
-      Vec x;
-      double scale = 1. / row.norm;
-      for (size_t j = 0; j < dim; ++j)
-        x[j] = row.x[j] * scale;
-      if (!single) {
-        double squared = dot(x, x);
-        self.add(squared * squared);
+    while (!rows.empty()) {
+      size_t n = min(block, rows.size());
+      for (size_t i = 0; i < n; ++i) {
+        Vec x;
+        double scale = rows[i].scale();
+        for (size_t j = 0; j < dim; ++j)
+          x[j] = rows[i].v->x[j] * scale;
+        if (!single) {
+          double squared = dot(x, x);
+          self.add(squared * squared);
+        }
+        copy(x.begin(), x.end(), panel.data() + i * ld);
       }
-      auto p = part.data();
+      PairBlocks::cross(n, dim, dim, panel.data(), ld, panel.data(), ld,
+                        part.data());
+      auto p = lower.data();
       for (size_t i = 0; i < dim; ++i) {
 #pragma omp simd
         for (size_t j = 0; j <= i; ++j)
-          p[j] += x[i] * x[j];
+          p[j] += part[dim * i + j];
         p += i + 1;
       }
-      if (++n == block)
-        flush();
+      rows = rows.subspan(n);
     }
-    if (n)
-      flush();
     diagonal = self.sum + self.err;
   }
   double product(const MixedSquares &other) const {
     Mean total;
     size_t offset = 0;
     for (size_t i = 0; i < dim; ++i) {
-      for (size_t j = 0; j <= i; ++j, ++offset)
-        total.add((i == j ? 1. : 2.) * lower[offset] * other.lower[offset]);
+      double sum = 0;
+#pragma omp simd reduction(+ : sum)
+      for (size_t j = 0; j < i; ++j)
+        sum += lower[offset + j] * other.lower[offset + j];
+      offset += i;
+      total.add(2 * sum + lower[offset] * other.lower[offset]);
+      ++offset;
     }
     return total.sum + total.err;
   }
-  static double sum(const vector<Embedding> &v, size_t doubles,
-                    size_t singles) {
-    if (!doubles)
+  // For a small D, form D D' and blocks of S D' directly. Take only
+  // the strict lower triangle for D D'. This avoids two full Grams.
+  static double direct(Rows d, Rows s) {
+    const size_t m = d.size();
+    const size_t ld = PairBlocks::stride(m),
+                 ls = PairBlocks::stride(min(s.size(), block));
+    vector<double> x(dim * ld), y(dim * ls);
+    vector<double> part(m * max(m, min(s.size(), block)));
+    Mean total;
+    PairBlocks::pack(d, x.data(), ld);
+    auto reduce = [&](const double *p, size_t len, size_t pitch) {
+      PairBlocks::cross(dim, len, m, p, pitch, x.data(), ld, part.data());
+      for (size_t i = 0; i < len; ++i) {
+        double sum = 0;
+        const size_t limit = p == x.data() ? i : m;
+#pragma omp simd reduction(+ : sum)
+        for (size_t j = 0; j < limit; ++j) {
+          const double q = part[m * i + j];
+          sum += q * q;
+        }
+        total.add(sum);
+      }
+    };
+    reduce(x.data(), m, ld);
+    while (!s.empty()) {
+      size_t n = min(block, s.size());
+      PairBlocks::pack(s.first(n), y.data(), ls);
+      reduce(y.data(), n, ls);
+      s = s.subspan(n);
+    }
+    return total.sum + total.err;
+  }
+  static double sum(Rows d, Rows s) {
+    if (d.empty())
       return 0;
-    if (doubles < 384) {
+    if (d.size() < 8 || d.size() + s.size() < 4096 / d.size()) {
       Mean total;
-      for (size_t i = 0; i < v.size(); ++i) {
-        if (!v[i].norm || v[i].single)
-          continue;
-        for (size_t j = 0; j < v.size(); ++j)
-          if ((j < i || v[j].single) && v[j].norm) {
-            double x = cosine(v[i], v[j]);
-            total.add(x * x);
-          }
+      for (size_t i = 0; i < d.size(); ++i) {
+        auto add = [&](PairRow r) {
+          double c = cosine(*d[i].v, *r.v);
+          total.add(d[i].copies * r.copies * (c * c));
+        };
+        for (auto r : d.first(i))
+          add(r);
+        for (auto r : s)
+          add(r);
       }
       return total.sum + total.err;
     }
-    MixedSquares d(v, false);
-    return (d.product(d) - d.diagonal) * .5 +
-           (singles ? d.product(MixedSquares(v, true)) : 0.);
+    if (d.size() < 320)
+      return direct(d, s);
+    MixedSquares z(d, false);
+    return (z.product(z) - z.diagonal) * .5 +
+           (!s.empty() ? z.product(MixedSquares(s, true)) : 0.);
   }
 };
 

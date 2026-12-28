@@ -7,6 +7,9 @@
 #include "byte_set.hpp"
 #include "cuda.hpp"
 #include "gpu_pairs.hpp"
+#ifdef NILC_APPLE_MOMENTS
+#include "moment_apple.hpp"
+#endif
 #include "gpu_pool.hpp"
 #include "gpu_span.hpp"
 #include "gram.hpp"
