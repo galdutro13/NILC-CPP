@@ -69,6 +69,12 @@ class LexicalChecks(unittest.TestCase):
         self.assertEqual(result["familiaridade_25_4_ratio"], 0.2)
         self.assertEqual(result["familiaridade_4_55_ratio"], 0.2)
 
+    def test_psycholinguistic_midpoints(self):
+        mean, _ = scores([[x] * 4 for x in (3.76169043376, 2.91343956624)])
+        std, _ = scores([[x] * 4 for x in (6.52870269801, 5.97413269801)])
+        self.assertEqual(round(mean["familiaridade_mean"], 5), 3.33756)
+        self.assertEqual(round(std["idade_aquisicao_std"], 5), 0.27728)
+
     def test_count(self):
         model = {
             "selected": {("vão", "V"): "ir"},

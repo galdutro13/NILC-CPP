@@ -21,11 +21,12 @@ bool check(double value, int lower) {
   ++count;
   artificial += (expected != numpy);
   for (double sign : {1., -1.}) {
-    for (auto key : {"verbs_max", "content_word_min", "oblique_pronouns_ratio"})
+    for (auto key : {"verbs_max", "content_word_min", "oblique_pronouns_ratio",
+                     "lsa_adj_mean", "concretude_1_25_ratio"})
       if (roundMetric(key, sign * value) != sign * expected)
         return false;
-    for (auto key :
-         {"verbs_standard_deviation", "lsa_span_mean", "lsa_all_std"})
+    for (auto key : {"verbs_standard_deviation", "lsa_span_mean", "lsa_all_std",
+                     "familiaridade_mean", "idade_aquisicao_std"})
       if (roundMetric(key, sign * value) != sign * numpy)
         return false;
   }
@@ -40,6 +41,9 @@ template <class T> bool neighbors(T center, int lower) {
 } // namespace
 
 int main() {
+  if (roundMetric("familiaridade_mean", 3.337565) != 3.33756 ||
+      roundMetric("idade_aquisicao_std", 0.277285) != 0.27728)
+    return 1;
   if (roundMetric("pronouns_min", 1. / 320) != 0.00313 ||
       roundMetric("content_word_max", 3. / 320) != 0.00937 ||
       roundMetric("pronouns_standard_deviation", 1. / 320) != 0.00312 ||

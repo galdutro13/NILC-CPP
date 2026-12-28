@@ -15,11 +15,15 @@ inline double roundMetric(std::string_view k, double v) {
     double scaled = v * 1e5, integral = std::nearbyint(scaled);
     if (std::abs(scaled - integral) != 0.5)
       return integral / 1e5;
-  } else if ((k.ends_with("_std") && k.starts_with("lsa_")) ||
-             k == "personal_pronouns" || k == "mean_noun_phrase" ||
-             k == "std_noun_phrase" || k == "lsa_span_mean" ||
-             k.contains("diversity") || k == "ttr" ||
-             k.ends_with("_standard_deviation")) {
+  }
+  // The four psycholinguistic means and population deviations pass
+  // through np.nan_to_num, which returns float64. Their band proportions
+  // still use Python float, as do the non-span LSA means.
+  if (k.ends_with("_std") || (k.ends_with("_mean") && !k.starts_with("lsa_")) ||
+      k == "personal_pronouns" || k == "mean_noun_phrase" ||
+      k == "std_noun_phrase" || k == "lsa_span_mean" ||
+      k.contains("diversity") || k == "ttr" ||
+      k.ends_with("_standard_deviation")) {
     return std::nearbyint(v * 1e5) / 1e5;
   }
   char buf[64];

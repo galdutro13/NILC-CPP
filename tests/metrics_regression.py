@@ -289,6 +289,16 @@ CASES = {
         ]
     ],
     7: [
+        # np.nan_to_num returns float64 for the psychological scores.
+        # Each pair exercises an actual decimal midpoint in psy.tsv.
+        ("agudo e convulsivo.", {"familiaridade_mean": 3.33756}),
+        ("entusiasmado e artrite.", {"familiaridade_std": 0.71560}),
+        ("extraordinário e revel.", {"imageabilidade_mean": 3.82432}),
+        ("enroscado e herético.", {"imageabilidade_std": 0.85666}),
+        ("imenso e típico.", {"concretude_mean": 3.79342}),
+        ("articulatório e modesto.", {"concretude_std": 0.18774}),
+        ("borrachudo e poeirento.", {"idade_aquisicao_mean": 6.66150}),
+        ("classificação e omoplata.", {"idade_aquisicao_std": 0.27728}),
         (
             "mamãe abafador",
             dict(

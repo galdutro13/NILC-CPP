@@ -182,8 +182,10 @@ def scores(values):
     clipped = np.clip(data, 1.0, 7.0)
     result = {}
     for label, numbers in zip(FIELDS, clipped.T, strict=True):
-        result[label + "_mean"] = float(numbers.mean()) if len(numbers) else 0
-        result[label + "_std"] = float(numbers.std()) if len(numbers) else 0
+        # Match R's scalar type until the publication step in tally().
+        # np.nan_to_num(float(...)) returns np.float64, unlike a band ratio.
+        result[label + "_mean"] = numbers.mean() if len(numbers) else 0
+        result[label + "_std"] = numbers.std() if len(numbers) else 0
         counts = np.histogram(numbers, bins=[1.0, 2.5, 4.0, 5.5, 7.0])[0]
         require(sum(counts) == len(numbers), "missing psycholinguistic score")
         for suffix, n in zip(RANGES, counts, strict=True):
@@ -286,7 +288,7 @@ def tally(doc, model):
     for k, v in current.items():
         result[k] = avg(v)
         result["min_" + k] = avg(minima[k])
-    return {k: round(v, 5) for k, v in result.items()}, stats
+    return {k: float(round(v, 5)) for k, v in result.items()}, stats
 
 
 def verify(root, models, out):
