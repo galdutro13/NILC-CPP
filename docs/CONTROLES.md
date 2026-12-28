@@ -91,3 +91,28 @@ python tools/validation/decimal_cases.py check limites.json "$B_CLI" "$BM"
 ```
 
 Houve 41 divergências em nove textos na [revisão intermediária](https://github.com/galdutro13/NILC-CPP/commit/22a170475348d84d36b5819f07a0b7c60b4e4b46), todas nos 12 extremos de proporções. Na [revisão corrigida](https://github.com/galdutro13/NILC-CPP/commit/f1c08b9dd7bf8649d5d80ad5416d4909ae4a9caa), houve 392 igualdades em 392 comparações. Os ensaios de fronteira foram construídos para distinguir os dois tipos de arredondamento. Estimar a prevalência do problema requer medições em textos naturais.
+
+## Fronteiras nas predições psicolinguísticas da #7
+
+Nas 1.824 chamadas dos 12 controles oficiais, registramos o tipo antes de `round` em R. Das 152 colunas, 110 retornaram `float` em pelo menos um documento, 35 retornaram `numpy.float64` e sete sempre retornaram inteiros. Também ocorreram inteiros em algumas chamadas de 24 das colunas de ponto flutuante. Os oito agregados psicolinguísticos retornaram `numpy.float64` em todos os 12 documentos. Há uma conversão a `float` seguida por [`np.nan_to_num`](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/guten.py#L83-L96). A classe do resultado dessa última operação determina a publicação. A [correção](https://github.com/galdutro13/NILC-CPP/commit/96b2be6bb7e4dba94a945152cf5938bf66cfe719) preserva o arredondamento das 16 proporções por faixa.
+
+Para duas observações x e y, a média é (x+y)/2 e o desvio populacional é |x−y|/2. O [ensaio dirigido](../tools/validation/score_limits.py) lê as 26.167 entradas alfabéticas entre 26.874 linhas de `psy.tsv`, limita cada escore a [1,7] e procura somas ou diferenças decimais que sejam múltiplos ímpares de 0,00001. Seleciona casos em que as duas operações de publicação diferem para a média ou o desvio em dupla precisão. Os critérios de seleção independem das saídas de ambos os motores. Cada par entra como “x e y.”, na ordem do arquivo.
+
+```sh
+python tools/validation/score_limits.py cases "$BM" > pares.jsonl
+# No ambiente de R
+python3 tools/validation/score_limits.py reference < pares.jsonl > valores.jsonl
+# De volta ao host, antes e depois da correção
+python tools/validation/score_limits.py check valores.jsonl "$B_CLI" "$BM"
+```
+
+Os SHA-256 foram `3f20b1dad57baea5f3b87b3a16abcc167c5c7170fa6cefa85858e90221416afd` e `312e7200dbcd235a123ae892c4a09722a27d1cdba5e1a19aaa3aa8f7df44f9a4` para `pares.jsonl` e `valores.jsonl`. A [versão anterior ao ajuste](https://github.com/galdutro13/NILC-CPP/commit/f1c08b9dd7bf8649d5d80ad5416d4909ae4a9caa) apresentou uma diferença de 0,00001 em cada um dos 165 textos que preservaram o par de lemas previsto, 90 acima e 75 abaixo de R. Nos demais 66 textos, a seleção de palavras e lemas afastou o caso do ponto de teste e as saídas coincidiram.
+
+| Dimensão | Diferenças na média | Diferenças no desvio |
+| --- | ---: | ---: |
+| Concretude | 39 | 11 |
+| Imageabilidade | 34 | 7 |
+| Familiaridade | 50 | 10 |
+| Idade de aquisição | 11 | 3 |
+
+Após o ajuste, as 5.544 verificações em R concordaram com o resultado nativo, inclusive nas 16 proporções por texto. Exatamente 165 dos 33.495 campos de `core` mudaram. A nova [recontagem lexical](../tools/validation/lexical_check.py) independente no Carolina reproduziu as 60.000 observações da candidata congelada, incluindo as 9.600 médias e desvios. A frequência de divergências nos casos de fronteira não é uma estimativa para o português brasileiro.
