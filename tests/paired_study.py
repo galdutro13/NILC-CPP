@@ -22,10 +22,29 @@ import resources
 import signature
 import subset
 import timing
+import worker_times
 import workload
 
 
 class Bench(unittest.TestCase):
+    def test_worker_time_controls(self):
+        log = (
+            "startup=1 batch_work=2 other=0\n"
+            "worker_seconds text=0.2 kenlm=0.05 nlpnet=2 lx=0 malt=0 metrics=1.03 "
+            "run_check_wall=0 hits=3 skipped=0 trees=8\n"
+        )
+        parsed = worker_times.worker(log)
+        self.assertEqual((parsed["metrics"], parsed["hits"]), (1.03, 3))
+        for incorrect in (
+            "",
+            log + log,
+            log.replace("lx=0", "lx=nan"),
+            log.replace("trees=8", "trees=2"),
+            log.replace("malt=0", "lx=0"),
+            log.replace("text=0.2", "text=-0.2"),
+        ):
+            self.assertRaises(ValueError, worker_times.worker, incorrect)
+
     def test_workload_partition(self):
         data = {
             "bench": ({"x", "y"}, {"n": 2, "B_words": 17, "input_sha256": "h"}),

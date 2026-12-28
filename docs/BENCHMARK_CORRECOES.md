@@ -182,3 +182,15 @@ python tools/validation/workload.py "$W/data" "$P" "$P/workload.csv" --shared
 ```
 
 O programa rejeita painéis sobrepostos entre as duas reservas, valida a partição do painel proporcional, confere o trabalho de B ao trocar os recursos de A e exige que os totais dos dois subconjuntos reconstruam os totais do painel pai. Com produtos diferentes, o total de trabalho pode mudar. A aceleração é calculada dentro da mesma versão e a vazão entre versões usa a mesma entrada.
+
+## Localizar custos na CLI
+
+O [extrator dos tempos por componente](../tools/validation/worker_times.py) lê o registro `worker_seconds` que a CLI já produz durante a comparação. Informe o mesmo mapa de selos usado no relatório e um diretório novo. O mapa deve ter ao menos uma série da CLI.
+
+```bash
+python tools/validation/worker_times.py "$P/runs" "$P/seals/main.json" "$P/worker-report"
+```
+
+`workers.csv` registra cada passagem válida após o aquecimento. `components.csv` traz a mediana de cada lado e a mediana das diferenças B menos A, com o pareamento original. Os campos `text`, `kenlm`, `nlpnet`, `lx`, `malt` e `metrics` acumulam durações de relógio dos trabalhadores. Várias durações podem transcorrer ao mesmo tempo. A soma não estima o tempo decorrido do processo nem seu consumo de CPU. `run_check_wall` é o tempo de parede da verificação adicional. `hits` conta reaproveitamentos de análise LX no cache e `trees` inclui essas árvores. O extrator confere árvores prontas e omitidas com o controle da versão correspondente.
+
+Esses tempos são diagnósticos. Para decidir sobre desempenho use as medições pareadas da aplicação e os intervalos da seção de critérios de aceitação. Para localizar a causa de um efeito observado, rode instrumentação detalhada em separado.
