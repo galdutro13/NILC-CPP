@@ -16,6 +16,7 @@ import pyarrow.parquet as pq
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/validation/perf"))
 import bench
 import calibrate
+import check_performance
 import report
 import resources
 import signature
@@ -50,6 +51,100 @@ class Bench(unittest.TestCase):
         )
         for d in (self.args.build_a, self.args.build_b):
             d.mkdir()
+
+    def test_public_recalculation(self):
+        summary = []
+        trials = []
+        seals = {}
+        for i, kind in enumerate(("cli", "cli", "api", "index")):
+            name = f"run-{i}"
+            options = {
+                **vars(self.args),
+                "mode": "confirm",
+                "kind": kind,
+                "threads": 2 if i == 1 else 1,
+                "calls": 2 if kind == "api" else 1,
+            }
+            config = {
+                "platform": {"system": "Darwin", "machine": "arm64", "cpus": 10},
+                "options": options,
+                "input": {"n": 8, "bytes": 2**20},
+            }
+            pairs = []
+            for rep in range(10):
+                pair = {}
+                for rank, side in enumerate(("AB", "BA")[rep % 2]):
+                    t = (2.0 + rep / 100 + (side == "B") / 2) / options["threads"]
+                    calls = options["calls"]
+                    pair[side] = {
+                        "start": {
+                            "utc": f"2026-01-01T00:00:{2 * rep + rank:02d}+00:00"
+                        },
+                        "background_cores": 3 if i == 1 else 0.1,
+                        "wall": t + 1,
+                        "startup": 0.5,
+                        "loaded": t,
+                        "rate": 8 * calls / (t + 1),
+                        "mib_s": calls / (t + 1),
+                        "complete_rate": 7 * calls / (t + 1),
+                        "loaded_rate": 8 * calls / t,
+                        "loaded_mib_s": calls / t,
+                        "loaded_complete_rate": 7 * calls / t,
+                        "eligible": 7,
+                        "batch": t - 0.1,
+                        "api_cpu": t,
+                        "rss_mib": 256 + rep,
+                        "cpu": t + 0.5,
+                        "user": t,
+                        "system": 0.5,
+                        "major_faults": 0,
+                        "minor_faults": 0,
+                        "involuntary_switches": 0,
+                        "gpu": {},
+                    }
+                pairs.append(pair)
+            seals[name] = str(i) * 64
+            stats, raw, _ = report.summarize(config, pairs, 0, seals[name], name)
+            summary.append(stats)
+            trials.extend(raw)
+        curves = report.scaling(summary, dict.fromkeys(seals, "same"))
+        tables = {"results": summary, "scaling": curves, "trials": trials}
+
+        def save():
+            hashes = {}
+            for name, rows in tables.items():
+                path = self.p / (name + ".csv")
+                path.unlink(missing_ok=True)
+                report.csv(path, rows)
+                hashes[path.name] = signature.sha(path)
+            (self.p / "manifest.json").write_text(
+                json.dumps({"checksums": seals, "reports": hashes})
+            )
+
+        save()
+        self.assertEqual(
+            check_performance.audit(self.p),
+            {"configurations": 4, "pairs": 40, "scaling": 10},
+        )
+        (self.p / "scaling.csv").write_text("")
+        self.assertRaisesRegex(ValueError, "checksum", check_performance.audit, self.p)
+        for row, key, bad in (
+            (trials[0], "order", "BA"),
+            (trials[10], "side", "A"),
+            (trials[0], "loaded_rate", 1000),
+            (trials[-1], "cpu", 99),
+            (summary[0], "wall_lo", 1),
+            (summary[0], "rate_verdict", "preserved"),
+            (summary[1], "rate_verdict", "regression"),
+            (summary[1], "pressure", "normal"),
+            (summary[2], "loaded_rate_last", 2),
+            (summary[3], "peak_B", 1),
+            (curves[-1], "efficiency", 0),
+            (curves[4], "base", "run-1"),
+        ):
+            with self.subTest(key=key), patch.dict(row, {key: bad}):
+                save()
+                self.assertRaises(ValueError, check_performance.audit, self.p)
 
     def test_input(self):
         def sample(ids, text):

@@ -1,6 +1,6 @@
 # Comparar desempenho entre duas versões com resultados distintos
 
-Este ensaio compara o produto em [9982d77](https://github.com/galdutro13/NILC-CPP/tree/9982d77) e [22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a1704). O [ensaio Linux para programas equivalentes](BENCHMARK_LINUX.md) continua disponível. Neste desenho os dois lados têm controles independentes e uma máscara verificada das diferenças entre eles.
+Este ensaio mede a versão anterior [9982d77](https://github.com/galdutro13/NILC-CPP/tree/9982d77) e a corrigida [96b2be6](https://github.com/galdutro13/NILC-CPP/tree/96b2be6). Os valores esperados de B foram congelados em [22a1704](https://github.com/galdutro13/NILC-CPP/tree/22a1704), antes dos dois ajustes de arredondamento. O painel principal foi [revalidado](CAROLINA.md) e cada aquecimento e repetição da CLI e da biblioteca precisa ainda reproduzir as saídas correspondentes nos painéis de desempenho. O [ensaio Linux para programas equivalentes](BENCHMARK_LINUX.md) continua disponível. Aqui os dois lados têm controles independentes e uma máscara verificada das diferenças entre eles.
 
 ## Preparar o material privado
 
@@ -34,7 +34,7 @@ Mantenha os diretórios originais. Na raiz do repositório, exporte as duas árv
 
 ```bash
 for side in A B; do
-  if [[ $side = A ]]; then rev=9982d77; else rev=22a1704; fi
+  if [[ $side = A ]]; then rev=9982d77; else rev=96b2be6; fi
   mkdir "$P/src-$side"
   git archive "$rev" | tar xf - -C "$P/src-$side"
   git rev-parse "$rev" > "$P/rev-$side"
@@ -64,14 +64,16 @@ for side in A B; do
 done
 ```
 
-**CUDA e os commits históricos.** A e B usam `std::future` e `std::async` nos envios à GPU, mas não incluem `<future>`. Em GCC 14 o erro ocorre no host, mesmo com os seis arquivos CUDA compilados. O [commit b4952c0](https://github.com/galdutro13/NILC-CPP/commit/b4952c029049814ed69b02ee602b0a96e120001a) inclui o cabeçalho somente no caminho CUDA. Para comparar exatamente as duas árvores arquivadas, use o [arquivo de compatibilidade](../tools/validation/cuda_reference.cmake) em lugar de `api.cmake` nos dois lados. O arquivo verifica o SHA-256 de `engine.cpp`, injeta `-include future` apenas nessa unidade de tradução e inclui o mesmo alvo de API. Nenhum dos arquivos arquivados é modificado.
+**CUDA e os commits históricos.** A e o controle histórico de B usam `std::future` e `std::async` nos envios à GPU, mas não incluem `<future>`. Em GCC 14 o erro ocorre no host, mesmo com os seis arquivos CUDA compilados. O [commit b4952c0](https://github.com/galdutro13/NILC-CPP/commit/b4952c029049814ed69b02ee602b0a96e120001a) inclui o cabeçalho no caminho CUDA de B. Use o [arquivo de compatibilidade](../tools/validation/cuda_reference.cmake) somente para `9982d77` ou para reproduzir separadamente o controle `22a1704`. O arquivo verifica o SHA-256 de `engine.cpp`, injeta `-include future` apenas nessa unidade de tradução e inclui o mesmo alvo de API. Nenhum dos arquivos arquivados é modificado.
 
 Após preparar os diretórios `src-A` e `src-B` em um novo espaço de trabalho para GPU, use a arquitetura da placa em `ARCH` e informe `CUDACXX` e `CUDAHOSTCXX` se os caminhos locais forem diferentes dos padrões de `tools/phase2/build.sh`.
 
 ```bash
 for side in A B; do
+  include="$V/api.cmake"
+  if [[ $side = A ]]; then include="$V/../cuda_reference.cmake"; fi
   (cd "$P/src-$side" && Q="$P/$side" bash tools/phase2/build.sh \
-    -DCMAKE_PROJECT_INCLUDE="$V/../cuda_reference.cmake" \
+    -DCMAKE_PROJECT_INCLUDE="$include" \
     -DNILC_CUDA=ON -DNILC_GPU_ARCHS="$ARCH")
   cmake --build "$P/$side/build" --target bench-api
   ln -s "$P/$side/build" "$P/build-$side"
@@ -156,3 +158,15 @@ A regra fixa o número de pares de cada combinação antes das séries confirmat
 No Mac, sinalizamos interferência excessiva se a mediana de carga externa estimada atingir 20% da máquina ou se pelo menos um quarto das passagens atingir 30%. Na máquina de dez núcleos, correspondem a dois e três núcleos em média durante a passagem. A regra é verificada sem consultar qual versão foi mais rápida. Preservar os pares e a classificação estatística bruta (`statistical_verdict`). Sinalizar como inconclusivo o resultado final (`verdict`) com pressão alta ou sem leitura. No Linux o contador global pode incluir processos fora da afinidade do ensaio. A interpretação requer a conferência da alocação.
 
 As verificações operacionais devem ser feitas antes da sessão exclusiva de medição. Em Linux virtualizado, arquivos montados do host podem ter metadados instáveis. Se houver mudança, preservar os registros da falha. Para repetir, copiar os artefatos para o sistema de arquivos local do contêiner, conferir todos os hashes e usar uma nova rodada. Não desabilitar a verificação. Nenhum tempo de teste virtualizado fundamenta conclusões sobre o desempenho nativo.
+
+## Recalcular uma tabela pública
+
+O [verificador independente](../tools/validation/check_performance.py) usa Python e NumPy. Informe a pasta de uma campanha por vez, com um único conjunto de binários por configuração. A conferência no Mac pressupõe dez CPUs lógicas, ajustáveis com `--cpus`.
+
+```bash
+python tools/validation/check_performance.py "$P/report"
+```
+
+O verificador compara os hashes com o manifesto, recompõe a ordem dos pares pelo relógio, confronta as taxas com o volume e os tempos e recalcula a carga externa, as medianas e os intervalos a partir das repetições. Também confere os vereditos, os maiores picos e cada ponto de aceleração e eficiência com base em uma thread. A tolerância relativa de 10⁻¹² cobre apenas as operações de ponto flutuante nas estatísticas de desempenho. As saídas linguísticas usam igualdade estrita.
+
+A conferência dos CSV pode detectar incoerências aritméticas mesmo quando seus hashes são atualizados. Ela não autentica a coleta, os descartes, as saídas dos programas nem a identidade da máquina. Essa verificação depende dos recibos privados e do procedimento completo acima. Para exercitar falhas de integridade e de cálculo com dados sintéticos, execute `python tests/paired_study.py`.
