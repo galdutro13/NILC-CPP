@@ -42,7 +42,7 @@ def cases():
     return docs
 
 
-def reference(repo, network, docs, log):
+def reference(repo, network, docs, log, metrics=METRICS, memory="600m"):
     proof = verify(repo)
     params = [
         "docker",
@@ -53,9 +53,9 @@ def reference(repo, network, docs, log):
         "--network",
         network,
         "--memory",
-        "600m",
+        memory,
         "--memory-swap",
-        "600m",
+        memory,
         "-i",
         "-e",
         "NILC_REFERENCE_EAGER=0",
@@ -79,18 +79,18 @@ def reference(repo, network, docs, log):
         "python3",
         IMAGE,
         "/audit.py",
-        ",".join(METRICS),
+        ",".join(metrics),
     ]
     payload = "".join(json.dumps([k, v]) + "\n" for k, v in docs.items())
     with log.open("xb") as out:
         subprocess.run(params, input=payload.encode(), stdout=out, check=True)
-    values = events(log, set(METRICS), set(docs))
+    values = events(log, set(metrics), set(docs))
     require(verify(repo) == proof and list(values) == list(docs), "wrong reference run")
     require(
         all(
             r["done"]
-            and set(r["values"]) == set(METRICS)
-            and all(published(x) for x in r["values"].values())
+            and set(r["values"]) == set(metrics)
+            and all(published(r["values"][k]) for k in METRICS)
             for r in values.values()
         ),
         "missing result",

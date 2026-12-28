@@ -28,7 +28,7 @@ A [tabela de alterações](../tests/official_changes.csv) reúne 402 pares de do
 
 O [leitor dos controles](../tests/official.py) identifica a referência histórica ou corrigida pela impressão digital das 1.824 observações e verifica os textos e IDs. Ele reconstrói as três tabelas e exige os três hashes. A comparação da CLI usa **todos** os campos de B. Não há exceções por coluna. O arquivo `official.ref` permanece intacto.
 
-O [controle de separadores](../reports/validation/SEPARADORES.md) acrescenta 365 entradas dirigidas às #27 e #28. Documenta o limite de equivalência em U+180E e verifica sua incidência no quadro completo de amostragem.
+O [controle de separadores](../reports/validation/SEPARADORES.md) acrescenta 365 entradas dirigidas às #27 e #28. Documenta a correção da classificação de U+180E, o efeito sobre as demais métricas e a verificação de sua incidência no quadro completo de amostragem.
 
 ## Execução
 
