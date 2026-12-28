@@ -120,3 +120,39 @@ python tools/validation/device_arithmetic.py /caminho/para/revisao --sanitize
 ```
 
 Os [testes de pares](../../tests/gpu_pairs.cpp) e de [projeção no dispositivo](../../tests/gpu_span.cpp) permanecem necessários em uma GPU compatível. Consulte o [protocolo Linux](../../docs/BENCHMARK_CORRECOES.md).
+
+## Limites de memória para consultar a referência
+
+O maior documento da amostra tem 135.544 sentenças e 1.073.825 tokens segundo o próprio NILC-Metrix. Antes de executar operações que poderiam esgotar a máquina, contamos as posições que a implementação precisa manter em memória. Nos 24 documentos acima de 200 mil caracteres contamos 624.167 sentenças e 4.942.190 tokens. Nenhuma sentença desse grupo tinha zero tokens.
+
+| Operação em R | Mínimo no maior documento | Textos com mínimo acima dos 7,748 GiB da máquina virtual | Acima dos 32 GiB do Mac |
+| --- | ---: | ---: | ---: |
+| Média de todos os pares | 68,44 GiB | 3 | 1 |
+| Desvio de todos os pares | 136,88 GiB | 5 | 1 |
+| Histórico acumulado, `givenness` | 534,65 GiB | 15 | 5 |
+| Projeção sobre o histórico, `span` | 532,25 GiB | 14 | 5 |
+
+São limites inferiores por operação na imagem de referência, em memória de objetos, sem presumir residência integral em RAM. As linhas podem abranger os mesmos textos e não devem ser somadas. Estar abaixo do limite não garante execução. A lista de pares ainda contém objetos numéricos e há outros vetores, índices, modelos e operações temporárias. No ambiente experimental o contêiner também tem limite próprio, sem memória de troca adicional.
+
+- A implementação [enumera cada par uma vez](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/utils.py#L41-L50) e [retém os cossenos em uma lista](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/lsa.py#L42-L53). Só para os endereços, são oito bytes por par. Na [conversão para o cálculo do desvio](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/lsa.py#L196-L197), o vetor de valores em dupla precisão coexiste com a lista.
+- O [cache de vetores](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/tools/lsa.py#L54-L73) guarda uma tupla com **todos** os tokens de cada prefixo, antes da filtragem por comprimento da palavra. Os comprimentos crescem, de modo que essas chaves são distintas. O [histórico acumulado](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/lsa.py#L251-L260) gera prefixos de uma a `n−1` sentenças. A [projeção](https://github.com/galdutro13/nilcmetrix/blob/a0d1f264e12a2d1ae668ac39283bf40702597a84/text_metrics/metrics/lsa.py#L348-L397) gera os de uma a `n−301` com 300 dimensões. Contamos somente os endereços dessas tuplas, mesmo quando representam muitas ocorrências da mesma palavra.
+
+Para repetir a conta na [imagem e revisão fixadas](../../tools/validation/run_python.py), aplique esta função a cada corpo integral de `main-extreme` em R. Os resultados são bytes por documento na ordem da tabela. A máquina virtual expôs 8.319.504.384 bytes.
+
+```python
+from itertools import accumulate
+import sys
+import text_metrics as tm
+from text_metrics.resource_pool import rp
+
+def limites(texto):
+    rp._unpinned_cache.clear()
+    assert sys.getsizeof([None]) - sys.getsizeof([]) == 8
+    assert sys.getsizeof((None,)) - sys.getsizeof(()) == 8
+    finais = list(accumulate(map(len, rp.tokens(tm.Text(texto)))))
+    n = len(finais)
+    pares = n * (n - 1) // 2
+    return 8 * pares, 16 * pares, 8 * sum(set(finais[:-1])), 8 * sum(set(finais[:-301]))
+```
+
+Verificamos a conta em R com 305 sentenças da forma `A casa tem {i} janelas.`, numeradas de zero a 304. Os 46.360 pares usaram 394.912 bytes nas posições reservadas da lista, acima dos 370.880 necessários. O vetor NumPy ocupou exatamente 370.880 bytes de dados. As 304 chaves de prefixos de `givenness` e as quatro de `span` estavam no cache após cada chamada isolada. Descontando as tuplas vazias, medimos 2.225.280 e 480 bytes, respectivamente, como previsto. A verificação de memória não produz escores para preencher lacunas de R.
