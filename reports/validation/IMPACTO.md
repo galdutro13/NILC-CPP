@@ -19,7 +19,7 @@ Em `full`, 46.369 pares numéricos mudaram. Houve 1.922 transições de zero par
 
 Em toda a amostra, 151 das 152 colunas mudaram ao menos uma vez. Apenas `subtitles` ficou invariável. Um efeito raro nas entradas pode atingir muitas colunas no mesmo texto. As contagens de colunas ou famílias não medem a gravidade do erro. A taxa amostral de 100% não exclui documentos inalterados no restante da população.
 
-Uma [contagem exaustiva nas faixas mais curtas](#até-onde-vale-a-taxa-de-100-da-amostra) encontrou 254 textos sem alteração em `core`. Esse censo complementar confere o alcance da estimativa amostral.
+O [censo de 135 métricas comuns](CENSO.md) encontrou pelo menos uma mudança em 436.738 de 436.992 documentos. Os 254 textos restantes estão na primeira faixa, onde [conferimos todas as colunas](#até-onde-vale-a-taxa-de-100-da-amostra). Deles, dois tiveram mudanças apenas em `full`. A média censitária de 32,80 mudanças nessas 135 colunas é comparável à estimativa ponderada de 32,51 para as mesmas métricas. A tabela acima usa os dois perfis completos.
 
 ## Magnitude, direção e reordenação
 
@@ -132,7 +132,7 @@ Em `core`, as três faixas somaram 14.226.205 mudanças. Na terceira faixa, os 4
 
 Amostras podem deixar passar ocorrências raras. Na primeira faixa, 52 métricas com mudança em `full` não tiveram nenhuma alteração entre os 341 sorteados desse grupo. Por exemplo, `hard_conjunctions_ratio` mudou em 268 documentos e `dep_distance` em 27. Já `positive_words` mudou em 136.729. Na segunda faixa, apenas `subtitles` ficou invariável entre as 145 colunas de `core`.
 
-O [verificador](../../tools/validation/short_texts.py) confere a ordem dos documentos, o conteúdo, os 21 arquivos de modelo por versão e o conjunto de colunas. Entre os 739 documentos também presentes na amostra, os valores nas duas versões coincidiram com os do painel principal nos perfis cobertos. A expansão por estrato recuperou as incidências por coluna e as três médias amostrais. Uma segunda contagem, valor por valor, conferiu as **43.268.045 posições** distintas, sem duplicar as 145 colunas comuns. Todas tinham dois números finitos. Os totais incluem cada texto uma vez por perfil, inclusive quando o conteúdo se repete.
+Nas duas primeiras faixas, o [verificador](../../tools/validation/short_texts.py) confere a ordem dos documentos, o conteúdo, os 21 arquivos de modelo por versão e o conjunto de colunas. Entre os 739 documentos também presentes na amostra, os valores nas duas versões coincidiram com os do painel principal nos perfis cobertos. A expansão por estrato recuperou as incidências por coluna e as três médias amostrais. Uma segunda contagem, valor por valor, conferiu as **43.268.045 posições** distintas, sem duplicar as 145 colunas comuns. Todas tinham dois números finitos. Os totais incluem cada texto uma vez por perfil, inclusive quando o conteúdo se repete.
 
 A [consulta direta ao Python corrigido](short-stable.json) reproduziu os 36.830 valores das duas versões de `core` nos 254 textos em que elas coincidiram. Em dois deles, `full` mudou mesmo assim. Nesses [dois documentos](short-syntax.json), a concordância com o Python passou de 297 para **304 de 304**. Yngve e Frazier mudaram nos dois. O mínimo, a média e o máximo do comprimento dos sintagmas nominais mudaram em um deles. A seleção depende da estabilidade de `core` e não estima a taxa de acertos das três versões no universo do Carolina.
 
