@@ -1,5 +1,6 @@
 """Exercise full model loading, token alignment, document-local and strict failures."""
 
+import math
 import os
 import subprocess
 import tempfile
@@ -118,6 +119,25 @@ class Syntax(unittest.TestCase):
                     # Malt sees one word and the original punctuation.
                     self.assertEqual(row["dep_distance"], 0)
 
+    def test_lx_soft_hyphen_retains_leaf(self):
+        # U+00AD survives the reader used in the reference. In contrast
+        # to U+180E, U+200B and U+2060, it is not a word boundary in LX.
+        plain = "A escola."
+        mark = "\u00ad"
+        rows, err = self.run_cli(
+            [plain, mark, mark * 4, "Casa.\n" + mark * 4 + "\n" + plain, plain]
+        )
+        self.assertNotIn("lx_incomplete", err)
+        for row in rows[1:3]:
+            self.assertEqual(row["words"], 1)
+            self.assertEqual(row["lx_trees"], 1)
+            self.assertEqual(row["lx_max_tokens"], 1)
+            self.assertEqual([row[m] for m in LX], [0, 2.5, 1, 1, 1, 0])
+            self.assertEqual(row["dep_distance"], 0)
+        self.assertEqual(rows[3]["lx_trees"], 3)
+        self.assertEqual([rows[3][m] for m in LX], [0.5, 2.5, 1, 2, 1.33333, 0.4714])
+        self.assertEqual([rows[0][m] for m in LX], [rows[-1][m] for m in LX])
+
     def test_lx_empty_after_split(self):
         plain = "A escola."
         rows, err = self.run_cli(
@@ -227,8 +247,9 @@ class Syntax(unittest.TestCase):
                 self.assertIsNotNone(b["dep_distance"])
                 b["dep_distance"] = None
             for k, v in b.items():
-                if isinstance(v, float) and v != v:
-                    self.assertNotEqual(a[k], a[k])
+                if isinstance(v, float) and math.isnan(v):
+                    self.assertIsInstance(a[k], float, k)
+                    self.assertTrue(math.isnan(a[k]), k)
                 else:
                     self.assertEqual(a[k], v, k)
         self.assertTrue(all(actual[2][k] is None for k in LX))

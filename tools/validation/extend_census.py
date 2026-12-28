@@ -14,6 +14,7 @@ from pathlib import Path
 import carolina
 import pyarrow as pa
 import pyarrow.parquet as pq
+from census_recovery import historical
 from collect import model_hashes
 from lx_census import save
 from panel import REPORTS, check_inputs, inventory, require, sha
@@ -128,6 +129,12 @@ def instances(a, meta, target, check=True):
         output = {}
         receipts = []
         for side, (exe, models, expected) in builds.items():
+            if side == "A" and profile == "full":
+                output[side], digest = historical(
+                    src, ids, dest, exe, models, expected, check
+                )
+                receipts.append(digest)
+                continue
             output[side], digest = evaluate(
                 src,
                 ids,

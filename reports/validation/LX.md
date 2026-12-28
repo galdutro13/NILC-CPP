@@ -52,6 +52,29 @@ python "$V/spacing_effects.py" native "$CLI_CCEBC8B" "$CLI_LX" \
 python "$V/spacing_effects.py" direct "$OUT/efeito-lx" "$R" "$REDE" --memory 2950m --lx
 ```
 
+## Hífen opcional em uma linha isolada
+
+O caractere U+00AD revelou outra consequência da [segunda tokenização antiga](https://github.com/galdutro13/NILC-CPP/issues/30). Na extensão dos contrastes a 35.907 documentos, um lote de 4.096 terminou com `LX tree has no leaves` em 9982d77. Uma linha de um texto continha exatamente quatro hifens opcionais. Apagando só esses caracteres, a versão anterior completou a análise. Preservando-os, a falha se repetiu com o documento isolado. Um único U+00AD já basta para reproduzi-la.
+
+O [tokenizador anterior](https://github.com/galdutro13/NILC-CPP/blob/477292980739a5c75d7fb206abb51c4adadf93cf/src/ptb.hpp) retirava o hífen opcional. Um terminal vazio ficava [sem folha](https://github.com/galdutro13/NILC-CPP/blob/477292980739a5c75d7fb206abb51c4adadf93cf/src/search.hpp#L224-L232) e, se não houvesse outras, o cálculo dos escores da árvore [interrompia o processamento](https://github.com/galdutro13/NILC-CPP/blob/477292980739a5c75d7fb206abb51c4adadf93cf/src/lx.hpp#L192-L194). A interrupção ainda ocorreu em 4772929. A [correção da #30](https://github.com/galdutro13/NILC-CPP/commit/3fe19e6d05ce9dbf5018fc74d643c300ce1fdea7) preservou o terminal e já produziu os mesmos resultados do motor final nos cinco casos. A mudança posterior da #31 protege os demais documentos quando há uma falha real de análise.
+
+**A conferência direta reproduziu [45 de 45 valores de R](soft-hyphen.json)**. Foram três exemplos sintéticos, o documento completo e uma cópia de controle sem os quatro caracteres. Consultamos as seis métricas do LX, `dep_distance`, `words` e `sentences`. O documento completo produziu 17 árvores e o controle, 16. Para `Casa.`, uma linha com quatro U+00AD e `A escola.`, as três sentenças têm médias de tamanho dos sintagmas 1, 1 e 2. A média é 4/3 e o desvio padrão populacional é √2/3. Os valores publicados foram 1,33333 e 0,47140.
+
+A entrada com um único U+00AD recebe uma palavra, uma sentença e uma árvore nos dois motores. Essa equivalência tem uma limitação linguística. Uma marca de formatação sem texto visível adquire peso nas contagens e nos agregados por sentença. A regra dos três separadores do LX foi mantida. Remover o hífen opcional na limpeza geral mudaria a definição operacional de outras métricas.
+
+O [teste de regressão](../../tests/syntax_regression.py) inclui controles válidos antes e depois da linha. A [reprodução nos textos](../../tools/validation/soft_hyphen.py) usa o mesmo ambiente e os mesmos modelos do [censo](IMPACTO.md#como-refazer-o-censo), depois de `extend_census.py extract`. O diretório privado em `OUT` guarda as saídas individuais. O teste espera uma pasta `models` dentro de `D`.
+
+```bash
+mkdir "$OUT/hifen-teste"
+ln -s "$BM" "$OUT/hifen-teste/models"
+NILC_CLI="$CLI_LX" D="$OUT/hifen-teste" python tests/syntax_regression.py \
+  Syntax.test_lx_soft_hyphen_retains_leaf
+args=("$PAINEIS/ptbr.parquet" "$OUT/contrastes" "$R" "$OUT/hifen"
+      "$A_BIN" "$AM" "$CLI_LX" "$BM" "$OUT/soft-hyphen.json" "$REDE")
+python tools/validation/soft_hyphen.py "${args[@]}"
+python tools/validation/soft_hyphen.py "${args[@]}" --check
+```
+
 ## Avaliação dos documentos expostos no Carolina
 
 A amostra principal contém apenas um texto com U+200B. Por isso fizemos uma segunda análise em todos os corpos elegíveis que contêm uma ou mais marcas. Trata-se de uma enumeração adicional das ocorrências na edição congelada, separada das estimativas ponderadas dos 1.200 documentos. Os 554 arquivos passam pela mesma conferência de hashes, língua, extração de parágrafos e ordem do quadro original. Cada corpo entra uma única vez. Comparamos as duas revisões com os mesmos modelos e exigimos igualdade de todas as posições de `core`, da distância de dependência em `full` e das colunas comuns entre os perfis. Contamos alterações nas seis colunas do LX separadamente de mudanças nos diagnósticos técnicos. Uma árvore pode ter mais posições sem que isso altere um escore publicado.
