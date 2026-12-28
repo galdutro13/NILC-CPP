@@ -188,18 +188,35 @@ def cpu_ticks():
             fields = list(map(int, stream.readline().split()[1:9]))
         idle = fields[3] + fields[4]
         return sum(fields) - idle, idle
-    # mach/host_info.h and mach/machine.h, HOST_CPU_LOAD_INFO.
+    # mach/processor_info.h, PROCESSOR_CPU_LOAD_INFO. Sum the four ticks
+    # of each processor. host_statistics can return a cached snapshot
+    # across an entire short trial. Never infer zero pressure from that.
     lib = ctypes.CDLL(None)
     port = lib.mach_host_self()
-    data = (ctypes.c_uint * 4)()
-    count = ctypes.c_uint(4)
+    task = ctypes.c_uint.in_dll(lib, "mach_task_self_")
+    cpus, count = ctypes.c_uint(), ctypes.c_uint()
+    data = ctypes.POINTER(ctypes.c_uint)()
     try:
-        result = lib.host_statistics(port, 3, data, ctypes.byref(count))
-        check(result == 0 and count.value == 4, "Mach processor load unavailable")
-        return sum(data) - data[2], data[2]
+        rc = lib.host_processor_info(
+            port, 2, ctypes.byref(cpus), ctypes.byref(data), ctypes.byref(count)
+        )
+        check(rc == 0 and bool(data), "Mach processor load unavailable")
+        try:
+            return processor_ticks(data[: count.value], cpus.value)
+        finally:
+            size = ctypes.c_size_t(count.value * ctypes.sizeof(ctypes.c_uint))
+            check(lib.vm_deallocate(task, data, size) == 0, "Mach array release")
     finally:
-        task = ctypes.c_uint.in_dll(lib, "mach_task_self_")
         lib.mach_port_deallocate(task, port)
+
+
+def processor_ticks(readings, cpus):
+    check(
+        cpus == os.cpu_count() and len(readings) == 4 * cpus and cpus > 0,
+        "unexpected Mach processor array",
+    )
+    idle = sum(readings[2::4])
+    return sum(readings) - idle, idle
 
 
 def background(before, after, cpu, elapsed):

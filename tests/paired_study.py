@@ -303,6 +303,12 @@ class Bench(unittest.TestCase):
         with patch("os.cpu_count", return_value=8):
             self.assertEqual(timing.background((100, 200), (500, 600), 3, 1), 1)
             self.assertIsNone(timing.background((100, 200), (99, 200), 3, 1))
+            self.assertIsNone(timing.background((100, 200), (100, 200), 3, 1))
+        with patch("os.cpu_count", return_value=2):
+            ticks = [3, 4, 5, 6, 7, 8, 9, 10]
+            self.assertEqual(timing.processor_ticks(ticks, 2), (38, 14))
+            self.assertRaises(ValueError, timing.processor_ticks, ticks, 1)
+            self.assertRaises(ValueError, timing.processor_ticks, ticks[:-1], 2)
         out, err = self.p / "o", self.p / "e"
         out.write_text("10 2 5")
         err.write_text("startup=1 batch_work=0.9 other=0.1\n")
